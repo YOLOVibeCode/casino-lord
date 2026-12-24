@@ -7,6 +7,7 @@ export {
   type NumberGridWheel,
 } from "./NumberGrid.js";
 export { OutcomeChips, type OutcomeChipsProps } from "./OutcomeChips.js";
+export { contrastRatio, readableTextOn, relativeLuminance } from "./contrast.js";
 export type { PickedCard, OutcomeChipDef, CardRank, CardSuit } from "./types.js";
 export { DicePicker, type DicePickerProps, type DieFace } from "./DicePicker.js";
 export { Die, type DieProps, type DieSize } from "./Die.js";
