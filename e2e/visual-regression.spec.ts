@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 import {
   createTable,
+  dismissCardPicker,
   prepareForScreenshot,
   recordBaccaratQuick,
+  recordBlackjackQuick,
+  recordCrapsTotal,
+  recordRoulettePocket,
   screenshotOptions,
   startFreshSolo,
 } from "./helpers.js";
@@ -15,7 +19,40 @@ async function seedBaccaratDisplay(page: import("@playwright/test").Page): Promi
   await page.getByTestId("display-shell").waitFor();
 }
 
+/** A few results per game, recorded on Solo's dealer pane, for its 1080p TV baseline. */
+const DISPLAY_SEEDS: Record<string, (page: import("@playwright/test").Page) => Promise<void>> = {
+  roulette: async (page) => {
+    for (const pocket of ["17", "0", "32"]) await recordRoulettePocket(page, pocket);
+    // The board counts a spin once the wheel has landed.
+    await expect(page.getByTestId("display-shell").getByText("Spins 3")).toBeVisible();
+  },
+  craps: async (page) => {
+    for (const total of [7, 4, 9]) await recordCrapsTotal(page, total);
+  },
+  blackjack: async (page) => {
+    await recordBlackjackQuick(page, "20");
+    // The picker opens by itself for the next hand and would cover Solo's display pane.
+    await dismissCardPicker(page);
+  },
+};
+
 test.describe("visual regression", () => {
+  for (const [game, seed] of Object.entries(DISPLAY_SEEDS)) {
+    test(`${game} display shell at 1920x1080`, async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await startFreshSolo(page, game);
+      await seed(page);
+      await page.getByTestId("display-shell").waitFor();
+      await prepareForScreenshot(page);
+
+      await expect(page.getByTestId("display-shell")).toHaveScreenshot(
+        `display-${game}-1920x1080.png`,
+        screenshotOptions(page),
+      );
+    });
+  }
+
   test("display shell at 1280x720", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await seedBaccaratDisplay(page);
