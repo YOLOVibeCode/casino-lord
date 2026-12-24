@@ -194,6 +194,33 @@ describe("synced store", () => {
     display.destroy();
   });
 
+  it("a screen that joins after the dealer's live input keeps the table state", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url, {
+      game: "roulette",
+      participation: PLAYER_MODE_PARTICIPATION,
+    });
+    const dealer = await openDealer(server.url, code, dealerToken);
+    const early = await openDisplay(server.url, code);
+    // The roulette dealer previews the pocket before confirming it; the server keeps that
+    // last live input and hands its payload to every screen that joins later.
+    dealer.emit({ type: "LIVE_INPUT", payload: { pending: 17 }, source: "dealer" });
+    dealer.record({ pocket: 17 }, { quick: false });
+    await waitForFingerprint(early, composedStateFingerprint(dealer));
+
+    const display = await openDisplay(server.url, code);
+    const composed = display.getComposed();
+    expect(composed.platform.code).toBe(code);
+    expect(composed.platform.rounds).toEqual(expect.any(Array));
+    const spins = (composed.module as { spins?: { data: { pocket: number } }[] }).spins;
+    expect(spins?.[0]?.data).toEqual({ pocket: 17 });
+    await waitForFingerprint(display, composedStateFingerprint(dealer));
+
+    dealer.destroy();
+    early.destroy();
+    display.destroy();
+  });
+
   it("roulette undo uses platform currentSeriesResults", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url, {

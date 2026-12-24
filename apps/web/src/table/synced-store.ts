@@ -380,7 +380,15 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
     if (msg.live && typeof msg.live === "object") {
       invalidateComposedCache();
-      liveInput = { seq: latestSeq + 1, at: now(), ...(msg.live as object) } as TableEvent;
+      // The server sends the last live input's payload, not the event: wrap it, or the
+      // replay reads it as an unknown event and the whole table state is lost.
+      liveInput = {
+        type: "LIVE_INPUT",
+        payload: msg.live,
+        source: "dealer",
+        seq: latestSeq + 1,
+        at: now(),
+      };
     }
 
     if (msg.virtual && typeof msg.virtual === "object") {
