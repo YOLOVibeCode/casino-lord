@@ -46,6 +46,7 @@ import { isSyncStore, type ConnectionState } from "../table/sync-store-types.js"
 import { routePlayerAct } from "./player-act.js";
 import "./player-shell.css";
 import "./player-settings-sheet.css";
+import { useBottomInset } from "../ui/bottom-inset.js";
 
 export interface PlayerShellProps {
   store: TableStore;
@@ -350,6 +351,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastKind, setToastKind] = useState<"error" | "success">("error");
   const [activeTab, setActiveTab] = useState<FooterTab>("play");
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const [settlementFlash, setSettlementFlash] = useState<"win" | "lose" | null>(null);
   const [settlementByZone, setSettlementByZone] = useState<Record<string, "win" | "lose">>({});
   const [settlementSummary, setSettlementSummary] = useState<string | null>(null);
@@ -1127,6 +1130,9 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       ? "Offline — bets can't be placed"
       : "Reconnecting…";
 
+  const blocked = !module || playerRemoved || playerPending || !me || !bettingContext;
+  useBottomInset([bottomBarRef, footerRef], `${activeTab}:${blocked}`);
+
   if (!module) {
     return (
       <div class="player-shell" data-testid="player-shell">
@@ -1337,7 +1343,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
               })}
             </main>
 
-            <div class="player-shell__bottom" data-testid="player-bottom-bar">
+            <div class="player-shell__bottom" data-testid="player-bottom-bar" ref={bottomBarRef}>
               {toastMsg && (
                 <div
                   class={`player-shell__toast${toastKind === "success" ? " player-shell__toast--success" : ""}`}
@@ -1495,6 +1501,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       </PlayerBettingContext.Provider>
 
       <footer
+        ref={footerRef}
         class="player-shell__footer"
         role="tablist"
         aria-label="Player sections"

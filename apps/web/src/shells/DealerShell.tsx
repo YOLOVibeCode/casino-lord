@@ -37,6 +37,7 @@ import { usePrompt } from "../ui/PromptSheet.js";
 import { useToast } from "../ui/Toast.js";
 import "../ui/sheet.css";
 import "./dealer-shell.css";
+import { useBottomInset } from "../ui/bottom-inset.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
 
@@ -148,6 +149,8 @@ export function DealerShell({
   const confirmStarted = useRef(0);
   const lastToastedRejectRef = useRef<string | null>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  useBottomInset([bottomBarRef]);
   const prevSessionEndedRef = useRef(sessionEnded);
   const [forceTapped, setForceTapped] = useState(false);
   const [optimisticDealing, setOptimisticDealing] = useState(false);
@@ -662,7 +665,7 @@ export function DealerShell({
         />
       )}
 
-      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar">
+      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar" ref={bottomBarRef}>
         <div class="dealer-shell__toolbar">
           {!sessionEnded && playerModeOn && (
             <>
