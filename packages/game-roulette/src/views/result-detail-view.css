@@ -39,7 +39,7 @@
 
 .game-roulette .result-detail__props dt {
   color: #9ca3af;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .game-roulette .result-detail__props dd {

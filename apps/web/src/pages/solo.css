@@ -90,7 +90,7 @@
 .solo__field-help {
   margin: 0.25rem 0 0;
   max-width: 16rem;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -103,7 +103,7 @@
   padding: 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .solo__local-link h2 {
@@ -114,7 +114,7 @@
 .solo__local-links-note {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted);
   line-height: 1.4;
 }

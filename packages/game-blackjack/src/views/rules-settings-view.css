@@ -11,7 +11,7 @@
 
 .game-blackjack .rules-settings__label {
   display: block;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--bj-muted, #9aa0a6);

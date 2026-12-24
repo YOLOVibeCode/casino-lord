@@ -17,7 +17,7 @@
 }
 
 .game-blackjack .result-detail__section-title {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--bj-muted, #9aa0a6);
@@ -34,7 +34,7 @@
 
 .game-blackjack .result-detail__outcome {
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .game-blackjack .result-detail__quick-note {
@@ -43,6 +43,6 @@
 }
 
 .game-blackjack .result-detail__tag {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   color: var(--bj-blackjack, #d4af37);
 }

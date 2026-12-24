@@ -39,7 +39,7 @@
 .game-baccarat .result-detail__badge {
   padding: 2px 0.5rem;
   border-radius: 0.25rem;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   background: rgba(212, 175, 55, 0.2);
   color: var(--baccarat-gold);

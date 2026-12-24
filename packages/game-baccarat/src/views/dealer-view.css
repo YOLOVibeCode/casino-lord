@@ -77,7 +77,7 @@
 }
 
 .game-baccarat .dealer-view__slot-value {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   opacity: 0.7;
   margin-top: 2px;
 }
@@ -92,14 +92,14 @@
   right: -0.5rem;
   background: #ffd866;
   color: #111;
-  font-size: 0.65rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   padding: 2px 0.25rem;
   border-radius: 0.25rem;
 }
 
 .game-baccarat .dealer-view__error-msg {
-  font-size: 0.65rem;
+  font-size: max(0.875rem, 14px);
   color: #ff8a8a;
   text-align: center;
   max-width: 100%;

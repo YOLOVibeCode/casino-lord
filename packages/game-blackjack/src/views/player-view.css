@@ -7,7 +7,7 @@
 }
 
 .game-blackjack .blackjack-player-view__section-label {
-  font-size: 0.7rem;
+  font-size: max(0.875rem, 14px);
   letter-spacing: 0.08em;
   color: #9aa0a6;
   margin-bottom: 0.35rem;
@@ -48,7 +48,7 @@
 }
 
 .game-blackjack .blackjack-player-view__hand-label {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   color: #9aa0a6;
   margin-bottom: 0.25rem;
 }
@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
   color: #d4af37;
   margin-top: 0.35rem;
 }
@@ -98,7 +98,7 @@
 }
 
 .game-blackjack .blackjack-player-view__seat-pick-taken {
-  font-size: 0.65rem;
+  font-size: max(0.875rem, 14px);
   color: #9aa0a6;
 }
 
@@ -113,7 +113,7 @@
 
 .game-blackjack .blackjack-player-view__prompt {
   text-align: center;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
   letter-spacing: 0.06em;
   color: #d4af37;
   margin-bottom: 0.5rem;
@@ -152,7 +152,7 @@
   border-radius: 0.35rem;
   background: transparent;
   color: #9aa0a6;
-  font-size: 0.8rem;
+  font-size: max(0.875rem, 14px);
   cursor: pointer;
 }
 
@@ -160,7 +160,7 @@
   margin: 0.35rem 0 0;
   padding-left: 1.25rem;
   color: #ede6d6;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .game-blackjack .felt-zones__zone--main {

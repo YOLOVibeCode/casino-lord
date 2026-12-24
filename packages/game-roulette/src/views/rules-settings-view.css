@@ -12,7 +12,7 @@
 }
 
 .game-roulette .rules-settings__label {
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 600;
   color: #9ca3af;
 }

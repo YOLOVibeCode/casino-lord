@@ -43,7 +43,7 @@
 }
 
 .game-craps .dealer-view__history {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   color: #94a3b8;
   overflow-x: auto;
   white-space: nowrap;
