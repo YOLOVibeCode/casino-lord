@@ -17,6 +17,7 @@ import {
 import { GAMES, getGame } from "../table/games.js";
 import "./landing.css";
 import { openFeedback } from "../feedback.js";
+import { GameArt } from "./GameArt.js";
 
 type SheetMode = "create" | "join" | null;
 
@@ -160,6 +161,7 @@ export function LandingPage(_props: { path?: string }) {
       <div class="landing__games">
         {GAMES.map((game) => (
           <article key={game.id} class="landing__card">
+            <GameArt game={game.id} />
             <h2>{game.name}</h2>
             <a href={`/solo/${game.id}`} class="landing__solo-link">
               Solo

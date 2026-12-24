@@ -22,6 +22,7 @@
 }
 
 .landing__card {
+  container-type: inline-size;
   padding: 1rem;
   background: var(--panel-bg);
   border: 1px solid var(--gold-hairline);
@@ -30,7 +31,34 @@
 
 .landing__card h2 {
   margin: 0 0 0.75rem;
-  font-size: 1rem;
+  font-size: max(1.125rem, 18px);
+}
+
+/* Game pictures: vector cards, dice, chip and wheel, sized from the card's width. */
+.game-art {
+  --g: clamp(0.75rem, 7cqi, 1.25rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: calc(var(--g) * 4.75);
+  margin-bottom: 0.75rem;
+}
+
+.game-art--fan .playing-card + .playing-card {
+  margin-left: calc(var(--g) * -1.4);
+  transform: rotate(8deg) translateY(calc(var(--g) * 0.2));
+}
+
+.game-art--fan .chip {
+  margin-left: calc(var(--g) * -0.6);
+  align-self: flex-end;
+}
+
+.game-art__wheel {
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 0.125rem 0.375rem rgba(0, 0, 0, 0.45));
 }
 
 .landing__soon {
