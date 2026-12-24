@@ -127,9 +127,10 @@ export function forbiddenPx(value: string): string[] {
 
 function scanCss(file: string, raw: string): Violation[] {
   const found: Violation[] = [];
-  const text = stripComments(raw, true).replace(/@(media|container|supports)[^{]*\{/g, (m) =>
-    m.replace(/[^\n{]/g, " "),
-  );
+  const text = stripComments(raw, true)
+    .replace(/@(media|container|supports)[^{]*\{/g, (m) => m.replace(/[^\n{]/g, " "))
+    // @property registers a type; its initial-value must be absolute and is never a size.
+    .replace(/@property[^{]*\{[^}]*\}/g, (m) => m.replace(/[^\n]/g, " "));
   for (const m of text.matchAll(/([a-z-]+)\s*:\s*([^;{}]+)/gi)) {
     const prop = m[1]!.toLowerCase();
     const value = m[2]!;

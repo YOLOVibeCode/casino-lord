@@ -2,7 +2,7 @@
   display: inline-block;
   line-height: 0;
   vertical-align: bottom;
-  --playing-card-h: 4.25rem;
+  --playing-card-h: calc(var(--g, 1rem) * 4.25);
 }
 
 .playing-card svg {
@@ -13,19 +13,19 @@
 }
 
 .playing-card--sm {
-  --playing-card-h: 2.4rem;
+  --playing-card-h: calc(var(--g, 1rem) * 2.4);
 }
 
 .playing-card--md {
-  --playing-card-h: 4.25rem;
+  --playing-card-h: calc(var(--g, 1rem) * 4.25);
 }
 
 .playing-card--lg {
-  --playing-card-h: 5.5rem;
+  --playing-card-h: calc(var(--g, 1rem) * 5.5);
 }
 
 .playing-card--xl {
-  --playing-card-h: 7rem;
+  --playing-card-h: calc(var(--g, 1rem) * 7);
 }
 
 .playing-card--highlight svg {
@@ -38,6 +38,6 @@
 
 @media (min-width: 768px) {
   .playing-card--lg {
-    --playing-card-h: 6rem;
+    --playing-card-h: calc(var(--g, 1rem) * 6);
   }
 }

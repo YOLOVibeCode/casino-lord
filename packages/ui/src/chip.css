@@ -2,7 +2,7 @@
   display: inline-block;
   line-height: 0;
   vertical-align: middle;
-  --chip-h: 2.25rem;
+  --chip-h: calc(var(--g, 1rem) * 2.25);
 }
 
 .chip svg {
@@ -13,19 +13,19 @@
 }
 
 .chip--xs {
-  --chip-h: 1.15rem;
+  --chip-h: calc(var(--g, 1rem) * 1.15);
 }
 
 .chip--sm {
-  --chip-h: 1.65rem;
+  --chip-h: calc(var(--g, 1rem) * 1.65);
 }
 
 .chip--md {
-  --chip-h: 2.25rem;
+  --chip-h: calc(var(--g, 1rem) * 2.25);
 }
 
 .chip--lg {
-  --chip-h: 3.5rem;
+  --chip-h: calc(var(--g, 1rem) * 3.5);
 }
 
 .chip-stack {

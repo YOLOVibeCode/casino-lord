@@ -2,7 +2,7 @@
   display: inline-block;
   line-height: 0;
   vertical-align: middle;
-  --die-h: 2.75rem;
+  --die-h: calc(var(--g, 1rem) * 2.75);
 }
 
 .die svg {
@@ -13,13 +13,13 @@
 }
 
 .die--sm {
-  --die-h: 1.5rem;
+  --die-h: calc(var(--g, 1rem) * 1.5);
 }
 
 .die--md {
-  --die-h: 2.75rem;
+  --die-h: calc(var(--g, 1rem) * 2.75);
 }
 
 .die--lg {
-  --die-h: 4.25rem;
+  --die-h: calc(var(--g, 1rem) * 4.25);
 }
