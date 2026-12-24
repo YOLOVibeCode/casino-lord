@@ -1,4 +1,4 @@
-.dealer-view {
+.game-baccarat .dealer-view {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -6,33 +6,33 @@
   min-height: 100%;
 }
 
-.dealer-view__columns {
+.game-baccarat .dealer-view__columns {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.dealer-view__column {
+.game-baccarat .dealer-view__column {
   display: flex;
   flex-direction: column;
   gap: 8px;
   width: 100%;
 }
 
-.dealer-view__side-label {
+.game-baccarat .dealer-view__side-label {
   font-size: max(0.875rem, 16px);
   font-weight: 700;
   letter-spacing: 0.05em;
   opacity: 0.8;
 }
 
-.dealer-view__slots {
+.game-baccarat .dealer-view__slots {
   display: flex;
   gap: 8px;
   width: 100%;
 }
 
-.dealer-view__slot {
+.game-baccarat .dealer-view__slot {
   position: relative;
   flex: 1;
   min-width: 0;
@@ -50,43 +50,43 @@
   padding: 0.35rem 0.15rem;
 }
 
-.dealer-view__slot--empty {
+.game-baccarat .dealer-view__slot--empty {
   border-style: dashed;
   opacity: 0.6;
 }
 
-.dealer-view__slot--pulse {
-  animation: dealer-slot-pulse 1.2s ease-in-out infinite;
+.game-baccarat .dealer-view__slot--pulse {
+  animation: baccarat-dealer-slot-pulse 1.2s ease-in-out infinite;
   border-color: #6ab0ff;
 }
 
-.dealer-view__slot--disabled {
+.game-baccarat .dealer-view__slot--disabled {
   opacity: 0.3;
   cursor: not-allowed;
   pointer-events: none;
 }
 
-.dealer-view__slot--draw {
+.game-baccarat .dealer-view__slot--draw {
   border-color: #ffd866;
   box-shadow: 0 0 8px rgba(255, 216, 102, 0.5);
 }
 
-.dealer-view__slot--error {
+.game-baccarat .dealer-view__slot--error {
   border-color: #e5322d;
   background: #3a1a1a;
 }
 
-.dealer-view__slot-value {
+.game-baccarat .dealer-view__slot-value {
   font-size: 0.75rem;
   opacity: 0.7;
   margin-top: 2px;
 }
 
-.dealer-view__slot--red {
+.game-baccarat .dealer-view__slot--red {
   color: #e5322d;
 }
 
-.dealer-view__draw-badge {
+.game-baccarat .dealer-view__draw-badge {
   position: absolute;
   top: -8px;
   right: -8px;
@@ -98,7 +98,7 @@
   border-radius: 4px;
 }
 
-.dealer-view__error-msg {
+.game-baccarat .dealer-view__error-msg {
   font-size: 0.65rem;
   color: #ff8a8a;
   text-align: center;
@@ -106,19 +106,19 @@
   line-height: 1.2;
 }
 
-.dealer-view__total {
+.game-baccarat .dealer-view__total {
   font-size: 1.5rem;
   font-weight: 600;
 }
 
-.dealer-view__hint {
+.game-baccarat .dealer-view__hint {
   text-align: center;
   font-size: max(1rem, 16px);
   padding: 4px 0;
   min-height: 1.5em;
 }
 
-.dealer-view__quick-entry {
+.game-baccarat .dealer-view__quick-entry {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -126,14 +126,14 @@
   flex-shrink: 0;
 }
 
-.dealer-view__pair-menu {
+.game-baccarat .dealer-view__pair-menu {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
 }
 
-.dealer-view__pair-btn {
+.game-baccarat .dealer-view__pair-btn {
   min-height: 48px;
   min-width: 48px;
   padding: 0 12px;
@@ -144,7 +144,7 @@
   cursor: pointer;
 }
 
-@keyframes dealer-slot-pulse {
+@keyframes baccarat-dealer-slot-pulse {
   0%,
   100% {
     box-shadow: 0 0 0 0 rgba(106, 176, 255, 0.4);
@@ -155,7 +155,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dealer-view__slot--pulse {
+  .game-baccarat .dealer-view__slot--pulse {
     animation: none;
     border-color: #6ab0ff;
     box-shadow: 0 0 0 2px rgba(106, 176, 255, 0.5);

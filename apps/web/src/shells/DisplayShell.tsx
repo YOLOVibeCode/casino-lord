@@ -435,7 +435,7 @@ export function DisplayShell({
   return (
     <div
       ref={rootRef}
-      class={`display-shell${cursorHidden ? " display-shell--cursor-hidden" : ""}${idleAttractActive ? " display-shell--idle-attract" : ""}`}
+      class={`display-shell game-${module.id}${cursorHidden ? " display-shell--cursor-hidden" : ""}${idleAttractActive ? " display-shell--idle-attract" : ""}`}
       data-testid="display-shell"
       onClick={() => {
         unlockSound();

@@ -1,4 +1,4 @@
-.display-view {
+.game-roulette .display-view {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -9,13 +9,13 @@
   box-sizing: border-box;
 }
 
-.display-view__header {
+.game-roulette .display-view__header {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 
-.display-view__body {
+.game-roulette .display-view__body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(6.5rem, 0.16fr);
   gap: 0.4rem;
@@ -24,20 +24,20 @@
   align-items: stretch;
 }
 
-.display-view__section-label {
+.game-roulette .display-view__section-label {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   color: #9ca3af;
   margin-bottom: 0.35rem;
 }
 
-.display-view__history-col {
+.game-roulette .display-view__history-col {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.display-view__chip {
+.game-roulette .display-view__chip {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -51,25 +51,25 @@
     0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.display-view__chip--red {
+.game-roulette .display-view__chip--red {
   background: var(--roulette-red);
 }
 
-.display-view__chip--black {
+.game-roulette .display-view__chip--black {
   background: var(--roulette-black);
   box-shadow: inset 0 0 0 1px var(--roulette-black-chip);
 }
 
-.display-view__chip--green {
+.game-roulette .display-view__chip--green {
   background: var(--roulette-green);
 }
 
-.display-view__chip--void {
+.game-roulette .display-view__chip--void {
   background: var(--roulette-void);
   color: #e5e7eb;
 }
 
-.display-view__wheel-col {
+.game-roulette .display-view__wheel-col {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,38 +78,38 @@
   container-type: size;
 }
 
-.wheel-graphic {
+.game-roulette .wheel-graphic {
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
 }
 
-.display-view__stats-col {
+.game-roulette .display-view__stats-col {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.display-view__hotcold {
+.game-roulette .display-view__hotcold {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
 
-.display-view__hotcold-title {
+.game-roulette .display-view__hotcold-title {
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   margin-bottom: 0.25rem;
 }
 
-.display-view__hotcold-row {
+.game-roulette .display-view__hotcold-row {
   display: flex;
   justify-content: space-between;
   font-size: 0.85rem;
   padding: 0.15rem 0;
 }
 
-.display-view__percentages {
+.game-roulette .display-view__percentages {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -117,24 +117,24 @@
   line-height: 1.35;
 }
 
-.display-view--results-focus .display-view__body {
+.game-roulette .display-view--results-focus .display-view__body {
   grid-template-columns: minmax(8rem, 0.45fr) minmax(6rem, 0.25fr) minmax(8rem, 0.3fr);
 }
 
-.display-view--wheel-focus .display-view__body {
+.game-roulette .display-view--wheel-focus .display-view__body {
   grid-template-columns: minmax(3rem, 0.1fr) minmax(12rem, 0.55fr) minmax(8rem, 0.35fr);
 }
 
-.display-view--wheel-focus .wheel-graphic {
+.game-roulette .display-view--wheel-focus .wheel-graphic {
   width: min(100%, 96vmin);
 }
 
-.display-view--portrait .display-view__body {
+.game-roulette .display-view--portrait .display-view__body {
   grid-template-columns: 1fr;
   grid-template-rows: auto auto auto;
 }
 
-.display-view--portrait .display-view__history-col {
+.game-roulette .display-view--portrait .display-view__history-col {
   flex-direction: row;
   flex-wrap: wrap;
 }

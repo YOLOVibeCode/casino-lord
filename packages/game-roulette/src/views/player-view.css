@@ -1,6 +1,6 @@
 @import "./roulette-tokens.css";
 
-.roulette-player-view {
+.game-roulette .roulette-player-view {
   --felt-cell: 3rem;
   --felt-gap: 2px;
   display: flex;
@@ -12,21 +12,21 @@
   background: var(--roulette-panel);
 }
 
-.roulette-player-view__body {
+.game-roulette .roulette-player-view__body {
   display: flex;
   flex-direction: row;
   gap: 0.5rem;
   align-items: flex-start;
 }
 
-.roulette-player-view__sidebar {
+.game-roulette .roulette-player-view__sidebar {
   flex: 0 0 3.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.roulette-player-view__main {
+.game-roulette .roulette-player-view__main {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -34,19 +34,19 @@
   gap: 0.5rem;
 }
 
-.roulette-player-view__history-col {
+.game-roulette .roulette-player-view__history-col {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.roulette-player-view__section-label {
+.game-roulette .roulette-player-view__section-label {
   font-size: 0.65rem;
   letter-spacing: 0.08em;
   opacity: 0.7;
 }
 
-.roulette-player-view__chip {
+.game-roulette .roulette-player-view__chip {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
@@ -58,38 +58,38 @@
   border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
-.roulette-player-view__chip--red {
+.game-roulette .roulette-player-view__chip--red {
   background: var(--roulette-red);
 }
 
-.roulette-player-view__chip--black {
+.game-roulette .roulette-player-view__chip--black {
   background: var(--roulette-black-chip);
 }
 
-.roulette-player-view__chip--green {
+.game-roulette .roulette-player-view__chip--green {
   background: var(--roulette-green);
 }
 
-.roulette-player-view__chip--void {
+.game-roulette .roulette-player-view__chip--void {
   background: var(--roulette-void);
 }
 
-.roulette-player-view__hotcold-panel {
+.game-roulette .roulette-player-view__hotcold-panel {
   font-size: 0.65rem;
 }
 
-.roulette-player-view__hotcold-title {
+.game-roulette .roulette-player-view__hotcold-title {
   font-weight: 700;
   margin-bottom: 0.15rem;
 }
 
-.roulette-player-view__hotcold-row {
+.game-roulette .roulette-player-view__hotcold-row {
   display: flex;
   justify-content: space-between;
   gap: 0.25rem;
 }
 
-.player-felt {
+.game-roulette .player-felt {
   background: radial-gradient(ellipse at 50% 20%, rgba(11, 61, 46, 0.35), transparent 70%);
   border: 1px solid var(--gold-hairline, rgba(184, 148, 90, 0.3));
   border-radius: 0.5rem;
@@ -98,18 +98,18 @@
   gap: var(--felt-gap);
 }
 
-.player-felt__grid-wrap {
+.game-roulette .player-felt__grid-wrap {
   position: relative;
 }
 
-.player-felt__grid {
+.game-roulette .player-felt__grid {
   display: grid;
   grid-template-columns: var(--felt-cell) repeat(12, minmax(var(--felt-cell), 1fr)) var(--felt-cell);
   grid-template-rows: repeat(3, minmax(var(--felt-cell), auto));
   gap: var(--felt-gap);
 }
 
-.player-felt__zero-col {
+.game-roulette .player-felt__zero-col {
   grid-row: 1 / span 3;
   grid-column: 1;
   display: flex;
@@ -117,13 +117,13 @@
   gap: var(--felt-gap);
 }
 
-.player-felt__zero {
+.game-roulette .player-felt__zero {
   flex: 1;
   min-height: var(--felt-cell);
   min-width: var(--felt-cell);
 }
 
-.player-felt__number {
+.game-roulette .player-felt__number {
   min-height: max(var(--felt-cell), 48px);
   min-width: max(var(--felt-cell), 48px);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -136,58 +136,58 @@
   position: relative;
 }
 
-.player-felt__number--red {
+.game-roulette .player-felt__number--red {
   background: var(--roulette-red);
 }
 
-.player-felt__number--black {
+.game-roulette .player-felt__number--black {
   background: var(--roulette-black);
 }
 
-.player-felt__number--green {
+.game-roulette .player-felt__number--green {
   background: var(--roulette-green);
 }
 
-.player-felt__column-bet {
+.game-roulette .player-felt__column-bet {
   grid-row: 1 / span 3;
   display: flex;
   flex-direction: column;
   gap: var(--felt-gap);
 }
 
-.player-felt__column-btn {
+.game-roulette .player-felt__column-btn {
   flex: 1;
   min-height: var(--felt-cell);
   min-width: var(--felt-cell);
 }
 
-.player-felt__dozens {
+.game-roulette .player-felt__dozens {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--felt-gap);
 }
 
-.player-felt__dozen {
+.game-roulette .player-felt__dozen {
   min-height: 2.5rem;
 }
 
-.player-felt__outsides {
+.game-roulette .player-felt__outsides {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--felt-gap);
 }
 
-.player-felt__outside {
+.game-roulette .player-felt__outside {
   min-height: 3.5rem;
 }
 
-.player-felt__hits {
+.game-roulette .player-felt__hits {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.player-felt__hit {
+.game-roulette .player-felt__hit {
   position: absolute;
   pointer-events: auto;
   border: none;
@@ -199,17 +199,17 @@
   z-index: 2;
 }
 
-.player-felt__hit:focus-visible {
+.game-roulette .player-felt__hit:focus-visible {
   outline: 2px solid var(--roulette-gold);
   outline-offset: 1px;
 }
 
-.player-felt__hit--disabled {
+.game-roulette .player-felt__hit--disabled {
   pointer-events: none;
   opacity: 0.35;
 }
 
-.player-felt__hit-stake {
+.game-roulette .player-felt__hit-stake {
   position: absolute;
   bottom: 0;
   right: 0;
@@ -222,7 +222,7 @@
   border-radius: 0.15rem;
 }
 
-.player-felt__magnifier {
+.game-roulette .player-felt__magnifier {
   position: fixed;
   bottom: 5rem;
   left: 50%;
@@ -238,15 +238,15 @@
   pointer-events: none;
 }
 
-.player-felt__actions {
+.game-roulette .player-felt__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
 
-.player-felt__repeat,
-.player-felt__racetrack-toggle {
+.game-roulette .player-felt__repeat,
+.game-roulette .player-felt__racetrack-toggle {
   padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -256,12 +256,12 @@
   cursor: pointer;
 }
 
-.player-felt__repeat:disabled {
+.game-roulette .player-felt__repeat:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.player-felt__racetrack {
+.game-roulette .player-felt__racetrack {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -270,13 +270,13 @@
   border-radius: 0.5rem;
 }
 
-.player-felt__racetrack-sectors {
+.game-roulette .player-felt__racetrack-sectors {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.player-felt__sector-btn {
+.game-roulette .player-felt__sector-btn {
   padding: 0.35rem 0.5rem;
   font-size: 0.7rem;
   border-radius: 0.25rem;
@@ -286,13 +286,13 @@
   cursor: pointer;
 }
 
-.player-felt__racetrack-numbers {
+.game-roulette .player-felt__racetrack-numbers {
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem;
 }
 
-.player-felt__track-num {
+.game-roulette .player-felt__track-num {
   width: 1.75rem;
   height: 1.75rem;
   font-size: 0.6rem;
@@ -302,43 +302,43 @@
   color: #fff;
 }
 
-.player-felt__track-num--red {
+.game-roulette .player-felt__track-num--red {
   background: var(--roulette-red);
 }
 
-.player-felt__track-num--black {
+.game-roulette .player-felt__track-num--black {
   background: var(--roulette-black);
 }
 
-.player-felt__track-num--green {
+.game-roulette .player-felt__track-num--green {
   background: var(--roulette-green);
 }
 
 @media (min-width: 360px) {
-  .roulette-player-view {
+  .game-roulette .roulette-player-view {
     --felt-cell: 3rem;
   }
 }
 
 @media (orientation: landscape) and (min-width: 640px) {
-  .roulette-player-view__body {
+  .game-roulette .roulette-player-view__body {
     flex-direction: row-reverse;
   }
 }
 
 @media (min-width: 768px) {
-  .roulette-player-view {
+  .game-roulette .roulette-player-view {
     --felt-cell: 4.75rem;
     padding: 0.5rem 0.75rem;
   }
 
-  .player-felt__track-num {
+  .game-roulette .player-felt__track-num {
     width: 2.5rem;
     height: 2.5rem;
     font-size: 0.8rem;
   }
 
-  .player-felt__sector-btn {
+  .game-roulette .player-felt__sector-btn {
     padding: 0.5rem 0.75rem;
     font-size: 0.8rem;
   }

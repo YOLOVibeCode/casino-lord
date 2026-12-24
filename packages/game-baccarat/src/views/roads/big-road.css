@@ -1,4 +1,4 @@
-.big-road__ring {
+.game-baccarat .big-road__ring {
   width: calc(var(--road-cell-size) - 6px);
   height: calc(var(--road-cell-size) - 6px);
   border-radius: 50%;
@@ -12,17 +12,17 @@
   font-weight: 700;
 }
 
-.big-road__ring--P {
+.game-baccarat .big-road__ring--P {
   border-color: var(--baccarat-player);
   color: var(--baccarat-player);
 }
 
-.big-road__ring--B {
+.game-baccarat .big-road__ring--B {
   border-color: var(--baccarat-banker);
   color: var(--baccarat-banker);
 }
 
-.big-road__leading-tie {
+.game-baccarat .big-road__leading-tie {
   width: calc(var(--road-cell-size) - 6px);
   height: calc(var(--road-cell-size) - 6px);
   border-radius: 50%;
@@ -36,7 +36,7 @@
   position: relative;
 }
 
-.big-road__leading-tie::after {
+.game-baccarat .big-road__leading-tie::after {
   content: "";
   position: absolute;
   width: 70%;
@@ -45,13 +45,13 @@
   transform: rotate(-45deg);
 }
 
-.big-road__tie-slash {
+.game-baccarat .big-road__tie-slash {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.big-road__tie-slash::before {
+.game-baccarat .big-road__tie-slash::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -62,7 +62,7 @@
   transform: rotate(-45deg);
 }
 
-.big-road__tie-count {
+.game-baccarat .big-road__tie-count {
   position: absolute;
   top: 0;
   right: 0;
@@ -72,20 +72,20 @@
   line-height: 1;
 }
 
-.big-road__pair-dot {
+.game-baccarat .big-road__pair-dot {
   position: absolute;
   width: calc(var(--road-cell-size) * 0.22);
   height: calc(var(--road-cell-size) * 0.22);
   border-radius: 50%;
 }
 
-.big-road__pair-dot--player {
+.game-baccarat .big-road__pair-dot--player {
   top: 0;
   left: 0;
   background: var(--baccarat-player);
 }
 
-.big-road__pair-dot--banker {
+.game-baccarat .big-road__pair-dot--banker {
   bottom: 0;
   right: 0;
   background: var(--baccarat-banker);

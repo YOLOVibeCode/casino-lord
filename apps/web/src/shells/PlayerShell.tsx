@@ -1200,7 +1200,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const playerActions = module.playerActions ?? [];
 
   return (
-    <div class="player-shell" data-testid="player-shell">
+    <div class={`player-shell game-${module.id}`} data-testid="player-shell">
       <div ref={overlayRef} class="player-shell__animation-overlay" aria-hidden="true">
         <AnimationLayer segments={activeSegments} />
       </div>

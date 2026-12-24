@@ -1,4 +1,4 @@
-.mini-big-road {
+.game-baccarat .mini-big-road {
   overflow-x: auto;
   padding: 8px;
   background: #1a1a1a;
@@ -6,12 +6,12 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.mini-big-road__grid {
+.game-baccarat .mini-big-road__grid {
   display: grid;
   gap: 2px;
 }
 
-.mini-big-road__cell {
+.game-baccarat .mini-big-road__cell {
   width: 20px;
   height: 20px;
   display: flex;
@@ -19,24 +19,24 @@
   justify-content: center;
 }
 
-.mini-big-road__dot {
+.game-baccarat .mini-big-road__dot {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   border: 2px solid;
 }
 
-.mini-big-road__dot--P {
+.game-baccarat .mini-big-road__dot--P {
   border-color: #2563eb;
   background: rgba(37, 99, 235, 0.35);
 }
 
-.mini-big-road__dot--B {
+.game-baccarat .mini-big-road__dot--B {
   border-color: #e5322d;
   background: rgba(229, 50, 45, 0.35);
 }
 
-.mini-big-road__tie {
+.game-baccarat .mini-big-road__tie {
   font-size: 0.55rem;
   color: #16a34a;
   font-weight: 700;

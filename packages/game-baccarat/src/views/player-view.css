@@ -1,4 +1,4 @@
-.baccarat-player-view {
+.game-baccarat .baccarat-player-view {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -8,11 +8,11 @@
   overflow: hidden;
 }
 
-.baccarat-player-view__road-wrap {
+.game-baccarat .baccarat-player-view__road-wrap {
   flex-shrink: 0;
 }
 
-.baccarat-player-view__last-hand {
+.game-baccarat .baccarat-player-view__last-hand {
   font-size: max(0.8125rem, 13px);
   opacity: 0.9;
   text-align: center;
@@ -20,35 +20,35 @@
   flex-shrink: 0;
 }
 
-.baccarat-player-view__last-hand p {
+.game-baccarat .baccarat-player-view__last-hand p {
   margin: 0.25rem 0 0;
 }
 
-.baccarat-player-view__last-cards {
+.game-baccarat .baccarat-player-view__last-cards {
   display: flex;
   justify-content: center;
   gap: 0.25rem;
   flex-wrap: wrap;
 }
 
-.baccarat-player-view__road-label {
+.game-baccarat .baccarat-player-view__road-label {
   font-size: max(0.75rem, 12px);
   opacity: 0.7;
   text-align: center;
 }
 
-.felt-zones__zone--player {
+.game-baccarat .felt-zones__zone--player {
   border-color: #2563eb !important;
 }
 
-.felt-zones__zone--tie {
+.game-baccarat .felt-zones__zone--tie {
   border-color: #16a34a !important;
 }
 
-.felt-zones__zone--banker {
+.game-baccarat .felt-zones__zone--banker {
   border-color: #e5322d !important;
 }
 
-.felt-zones__zone--side {
+.game-baccarat .felt-zones__zone--side {
   min-height: 3rem;
 }

@@ -1,4 +1,4 @@
-.current-hand-panel {
+.game-baccarat .current-hand-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -10,7 +10,7 @@
   border-radius: 8px;
 }
 
-.current-hand-panel__row {
+.game-baccarat .current-hand-panel__row {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -20,32 +20,32 @@
   background: rgba(0, 0, 0, 0.18);
 }
 
-.current-hand-panel__side {
+.game-baccarat .current-hand-panel__side {
   font-weight: 700;
   min-width: 4rem;
   font-size: 0.85rem;
 }
 
-.current-hand-panel__side--P {
+.game-baccarat .current-hand-panel__side--P {
   color: var(--baccarat-player);
 }
 
-.current-hand-panel__side--B {
+.game-baccarat .current-hand-panel__side--B {
   color: var(--baccarat-banker);
 }
 
-.current-hand-panel__cards {
+.game-baccarat .current-hand-panel__cards {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
   align-items: flex-end;
 }
 
-.current-hand-panel__card {
+.game-baccarat .current-hand-panel__card {
   animation: card-flip-in 200ms ease-out;
 }
 
-.current-hand-panel__card--third {
+.game-baccarat .current-hand-panel__card--third {
   transform: rotate(90deg);
   transform-origin: center;
 }
@@ -62,37 +62,37 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .current-hand-panel__card {
+  .game-baccarat .current-hand-panel__card {
     animation: none;
   }
 }
 
-.current-hand-panel__total {
+.game-baccarat .current-hand-panel__total {
   margin-left: auto;
   font-weight: 700;
   color: var(--gold-accent, #d4af37);
 }
 
-.current-hand-panel__hint {
+.game-baccarat .current-hand-panel__hint {
   font-size: 0.85rem;
   opacity: 0.9;
 }
 
-.current-hand-panel__banner {
+.game-baccarat .current-hand-panel__banner {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--baccarat-gold);
   margin-top: 4px;
 }
 
-.current-hand-panel__banner--P {
+.game-baccarat .current-hand-panel__banner--P {
   color: var(--baccarat-player);
 }
 
-.current-hand-panel__banner--B {
+.game-baccarat .current-hand-panel__banner--B {
   color: var(--baccarat-banker);
 }
 
-.current-hand-panel__banner--T {
+.game-baccarat .current-hand-panel__banner--T {
   color: var(--baccarat-tie);
 }

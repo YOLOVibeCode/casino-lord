@@ -1,4 +1,4 @@
-.display-view {
+.game-craps .display-view {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -7,21 +7,21 @@
   background: var(--craps-surface);
 }
 
-.craps-display__header {
+.game-craps .craps-display__header {
   display: flex;
   justify-content: space-between;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.craps-puck-board {
+.game-craps .craps-puck-board {
   display: flex;
   gap: 0.5rem;
   align-items: flex-end;
   position: relative;
 }
 
-.craps-puck-board__box {
+.game-craps .craps-puck-board__box {
   flex: 1;
   min-height: 3.4rem;
   border: 1.5px solid var(--gold-hairline, rgba(184, 148, 90, 0.5));
@@ -35,22 +35,22 @@
     linear-gradient(180deg, rgba(12, 58, 44, 0.55), rgba(4, 22, 16, 0.8)), var(--craps-panel);
 }
 
-.craps-puck-board__box--active {
+.game-craps .craps-puck-board__box--active {
   border-color: var(--craps-gold);
 }
 
-.craps-puck-board__num {
+.game-craps .craps-puck-board__num {
   font-size: 1.25rem;
   font-weight: 700;
 }
 
-.craps-puck-board__puck {
+.game-craps .craps-puck-board__puck {
   font-size: 0.55rem;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
 
-.craps-puck-board__puck--on {
+.game-craps .craps-puck-board__puck--on {
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 50%;
@@ -63,7 +63,7 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.craps-puck-board__puck--off {
+.game-craps .craps-puck-board__puck--off {
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 50%;
@@ -75,45 +75,45 @@
   border: 2px solid #4b5563;
 }
 
-.craps-puck-board__made {
+.game-craps .craps-puck-board__made {
   position: absolute;
   bottom: 0.125rem;
   color: var(--craps-gold);
   font-size: 0.75rem;
 }
 
-.craps-puck-board__off {
+.game-craps .craps-puck-board__off {
   position: absolute;
   right: 0;
   top: -0.85rem;
 }
 
-.craps-display__body {
+.game-craps .craps-display__body {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 0.75rem;
 }
 
-.display-view--history-focus .craps-display__body {
+.game-craps .display-view--history-focus .craps-display__body {
   grid-template-columns: 1fr;
 }
 
-.display-view--puck-focus .craps-display__body {
+.game-craps .display-view--puck-focus .craps-display__body {
   display: none;
 }
 
-.display-view--portrait .craps-display__body {
+.game-craps .display-view--portrait .craps-display__body {
   grid-template-columns: 1fr;
 }
 
-.craps-history {
+.game-craps .craps-history {
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
   padding: 0.5rem 0;
 }
 
-.craps-history__item {
+.game-craps .craps-history__item {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -123,19 +123,19 @@
   white-space: nowrap;
 }
 
-.craps-history__badge {
+.game-craps .craps-history__badge {
   font-weight: 700;
   color: var(--craps-gold);
 }
 
-.craps-distribution {
+.game-craps .craps-distribution {
   display: flex;
   align-items: flex-end;
   gap: 0.25rem;
   height: 5rem;
 }
 
-.craps-distribution__bar-wrap {
+.game-craps .craps-distribution__bar-wrap {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -145,7 +145,7 @@
   justify-content: flex-end;
 }
 
-.craps-distribution__ref {
+.game-craps .craps-distribution__ref {
   position: absolute;
   bottom: 1rem;
   width: 100%;
@@ -153,18 +153,18 @@
   border: 1px dashed #475569;
 }
 
-.craps-distribution__bar {
+.game-craps .craps-distribution__bar {
   width: 100%;
   background: var(--craps-gold);
   min-height: 2px;
 }
 
-.craps-distribution__label {
+.game-craps .craps-distribution__label {
   font-size: 0.625rem;
   margin-top: 0.125rem;
 }
 
-.craps-display__footer {
+.game-craps .craps-display__footer {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -172,21 +172,21 @@
   color: #94a3b8;
 }
 
-.craps-fire__dot {
+.game-craps .craps-fire__dot {
   opacity: 0.3;
 }
 
-.craps-fire__dot--on {
+.game-craps .craps-fire__dot--on {
   color: #ff6a00;
   opacity: 1;
 }
 
-.craps-display__live {
+.game-craps .craps-display__live {
   display: flex;
   justify-content: center;
 }
 
-.craps-display__last-roll {
+.game-craps .craps-display__last-roll {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--craps-gold);

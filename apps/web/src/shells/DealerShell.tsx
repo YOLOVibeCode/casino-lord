@@ -549,7 +549,7 @@ export function DealerShell({
           : "Local / Solo";
 
   return (
-    <div class="dealer-shell" data-testid="dealer-shell">
+    <div class={`dealer-shell game-${module.id}`} data-testid="dealer-shell">
       {!rotateHintDismissed && (
         <div class="dealer-shell__rotate-hint" data-testid="rotate-hint" role="status">
           <span>Rotate to portrait for the best dealer experience.</span>
