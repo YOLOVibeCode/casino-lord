@@ -133,6 +133,7 @@ export const blackjackModule: GameModule<
   },
 
   playerActions,
+  drawsPlayerActions: true,
   turn(state) {
     return blackjackTurn(state, DEFAULT_BLACKJACK_RULES);
   },

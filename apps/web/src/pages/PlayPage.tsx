@@ -466,7 +466,8 @@ export function PlayPage(_props: { path?: string }) {
           Waiting for the dealer to approve
         </p>
         <PlayerShell store={store} playerName={playerName} />
-        <div class="play-page__diag-overlay">
+        {/* The waiting screen has room: diagnostics stay at hand, open after a slow join. */}
+        <div class="play-page__diag">
           <JoinDiagnosticsPanel report={diagnosticsReport()} defaultOpen={enteredOnTimeout} />
         </div>
       </main>
@@ -476,15 +477,18 @@ export function PlayPage(_props: { path?: string }) {
   if (phase === "playing" && store) {
     return (
       <main class="play-page play-page--embedded" data-testid="play-page">
+        {/* Diagnostics only after a join that needed them, above the shell, never over it. */}
         {enteredOnTimeout && (
-          <p class="play-page__timeout-banner" data-testid="entered-on-timeout">
-            Joined — still connecting to the live table
-          </p>
+          <>
+            <p class="play-page__timeout-banner" data-testid="entered-on-timeout">
+              Joined — still connecting to the live table
+            </p>
+            <div class="play-page__diag">
+              <JoinDiagnosticsPanel report={diagnosticsReport()} />
+            </div>
+          </>
         )}
         <PlayerShell store={store} playerName={playerName || "Player"} />
-        <div class="play-page__diag-overlay">
-          <JoinDiagnosticsPanel report={diagnosticsReport()} defaultOpen={enteredOnTimeout} />
-        </div>
       </main>
     );
   }

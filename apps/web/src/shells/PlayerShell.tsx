@@ -1356,7 +1356,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
                 </div>
               )}
 
-              {isMyTurn && playerActions.length > 0 && (
+              {isMyTurn && playerActions.length > 0 && !module.drawsPlayerActions && (
                 <ActionButtons
                   actions={playerActions.map((a) => ({
                     id: a.id,
@@ -1474,8 +1474,11 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         )}
 
         {activeTab === "rules" && (
-          <div class="player-shell__panel player-shell__panel--readonly" data-testid="player-rules">
-            <RulesView rules={rules} onChange={() => {}} />
+          <div class="player-shell__panel" data-testid="player-rules">
+            {/* Read-only: the panel scrolls, the controls inside are disabled. */}
+            <fieldset class="player-shell__readonly" disabled>
+              <RulesView rules={rules} onChange={() => {}} />
+            </fieldset>
           </div>
         )}
 

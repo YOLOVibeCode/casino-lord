@@ -81,6 +81,11 @@ export interface GameModule<Rules, Result, LiveInput, State, BetTarget = unknown
   }): Settlement<BetTarget>[];
 
   playerActions?: ActionDef<Action>[];
+  /**
+   * The PlayerView draws its own buttons for playerActions, so the player shell shows
+   * none of its generic ones (which would duplicate them).
+   */
+  drawsPlayerActions?: boolean;
   turn?(state: State): { playerId: string | null; prompt: string; deadlineMs?: number } | null;
   seats?: { max: number; assign: "dealer" | "player" | "auto" };
 

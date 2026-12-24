@@ -47,13 +47,13 @@
 
 .game-craps .craps-player-view__come-chip,
 .game-craps .craps-player-view__place-chip {
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   margin-top: 0.15rem;
 }
 
 .game-craps .craps-player-view__come-mark {
   margin-left: 0.15rem;
-  font-size: 0.625rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   color: var(--craps-gold, #d4af37);
 }
@@ -113,7 +113,7 @@
   right: 0.2rem;
   padding: 0.1rem 0.3rem;
   border-radius: 0.25rem;
-  font-size: 0.65rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 800;
 }
 
@@ -134,14 +134,14 @@
 
 .game-craps .craps-player-view__zone-label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 600;
 }
 
 .game-craps .craps-player-view__zone-reason {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.625rem;
+  font-size: max(0.875rem, 14px);
   line-height: 1.2;
   opacity: 0.9;
 }
@@ -172,10 +172,17 @@
 }
 
 .game-craps .craps-player-view__working,
+/* The shooter's ROLL stays on screen at the bottom while the bets above it scroll. */
 .game-craps .craps-player-view__shooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-inline: -0.5rem;
+  padding: 0.5rem;
+  background: linear-gradient(to bottom, transparent, var(--felt-bottom, #0b4f34) 1rem);
 }
 
 .game-craps .craps-player-view__working button,
@@ -193,7 +200,8 @@
 .game-craps .craps-player-view__roll-btn {
   flex: 1 1 100%;
   min-height: 4.5rem !important;
-  font-size: 1.25rem;
+  font-size: max(1.375rem, 22px);
+  font-weight: 800 !important;
   background: var(--craps-gold, #d4af37) !important;
   color: #1a1a1a !important;
 }
@@ -202,7 +210,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .game-craps .craps-player-view__history-item {

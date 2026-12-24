@@ -5,8 +5,8 @@
   border: 1px solid var(--line, rgba(255, 255, 255, 0.24));
 }
 
-/* Twelve columns across the phone, up to a comfortable cell size on wider screens. */
-.game-baccarat .mini-big-road__svg {
-  max-width: 24rem;
+/* Stays mini: about 10rem tall at most (cells near 1.7rem), centred, however wide the phone. */
+.game-baccarat .mini-big-road__svg.road-svg--fluid {
+  width: min(100%, calc(10rem * var(--road-cols) / var(--road-rows)));
   margin-inline: auto;
 }
