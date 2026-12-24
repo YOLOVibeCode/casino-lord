@@ -1,6 +1,7 @@
 import type { DerivedCell, RoadGrid } from "../../roads/types.js";
 import { derivedCellAriaLabel } from "./road-aria.js";
 import { useRoadScroll } from "./road-scroll.js";
+import { RoadCell, RoadDisc, RoadFrame, RoadRing, RoadSlash } from "./RoadSvg.js";
 import "./road-grid.css";
 import "./derived-road.css";
 
@@ -14,16 +15,15 @@ interface DerivedRoadProps {
   newColCount?: number;
 }
 
-function renderMark(cell: DerivedCell, variant: DerivedRoadVariant) {
+function Mark({ cell, variant }: { cell: DerivedCell; variant: DerivedRoadVariant }) {
   if (cell.kind !== "mark") return null;
-  const colour = cell.colour;
   switch (variant) {
     case "big-eye-boy":
-      return <div class={`derived-road__ring derived-road__ring--${colour}`} />;
+      return <RoadRing tone={cell.colour} width={0.13} />;
     case "small-road":
-      return <div class={`derived-road__disc derived-road__disc--${colour}`} />;
+      return <RoadDisc tone={cell.colour} r={0.38} />;
     case "cockroach-pig":
-      return <div class={`derived-road__slash derived-road__slash--${colour}`} />;
+      return <RoadSlash tone={cell.colour} width={0.14} inset={0.16} />;
   }
 }
 
@@ -36,7 +36,6 @@ export function DerivedRoad({
 }: DerivedRoadProps) {
   const displayGrid = predictions ?? grid;
   const baseCols = grid.cols;
-  const predCols = predictions ? predictions.cols - baseCols : 0;
   const totalCols = Math.max(displayGrid.cols, 1);
   const { ref } = useRoadScroll(displayGrid.cols);
 
@@ -44,13 +43,7 @@ export function DerivedRoad({
     <div class="derived-road" data-testid={`derived-road-${variant}`}>
       {label && <div class="derived-road__label">{label}</div>}
       <div class="road-grid" ref={ref}>
-        <div
-          class="road-grid__inner"
-          style={{
-            gridTemplateColumns: `repeat(${totalCols}, var(--road-cell-size))`,
-            gridTemplateRows: `repeat(${displayGrid.rows}, var(--road-cell-size))`,
-          }}
-        >
+        <RoadFrame cols={totalCols} rows={displayGrid.rows}>
           {Array.from({ length: displayGrid.rows }, (_, row) =>
             Array.from({ length: totalCols }, (_, col) => {
               const cell = displayGrid.cells[row]?.[col];
@@ -60,14 +53,14 @@ export function DerivedRoad({
                   ? "B"
                   : "P"
                 : undefined;
-              const isNew = newColCount > 0 && !isPrediction && col >= baseCols - newColCount;
               return (
-                <div
+                <RoadCell
                   key={`${row}-${col}`}
-                  class={`road-grid__cell${isNew ? " road-grid__cell--enter" : ""}${isPrediction ? " derived-road__prediction" : ""}`}
-                  data-row={row}
-                  data-col={col}
-                  aria-label={
+                  row={row}
+                  col={col}
+                  isNew={newColCount > 0 && !isPrediction && col >= baseCols - newColCount}
+                  {...(isPrediction ? { class: "derived-road__prediction" } : {})}
+                  label={
                     cell
                       ? derivedCellAriaLabel(cell, predSide)
                       : isPrediction
@@ -75,18 +68,34 @@ export function DerivedRoad({
                         : "Empty derived cell"
                   }
                 >
-                  {isPrediction && row === 0 && (
-                    <span class="derived-road__prediction-label" aria-hidden="true">
-                      {predSide === "B" ? "B?" : "P?"}
-                    </span>
+                  {isPrediction && (
+                    <rect
+                      class="derived-road__prediction-box"
+                      x="0.06"
+                      y="0.06"
+                      width="0.88"
+                      height="0.88"
+                      rx="0.12"
+                    />
                   )}
-                  {!isPrediction && cell && renderMark(cell, variant)}
-                  {isPrediction && cell && renderMark(cell, variant)}
-                </div>
+                  {isPrediction && row === 0 && (
+                    <text
+                      class="road-letter derived-road__prediction-label"
+                      x="0.5"
+                      y="0.5"
+                      dy="0.35em"
+                      text-anchor="middle"
+                      font-size="0.36"
+                    >
+                      {predSide === "B" ? "B?" : "P?"}
+                    </text>
+                  )}
+                  {cell && <Mark cell={cell} variant={variant} />}
+                </RoadCell>
               );
             }),
           )}
-        </div>
+        </RoadFrame>
       </div>
     </div>
   );

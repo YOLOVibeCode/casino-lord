@@ -1,0 +1,102 @@
+.game-baccarat .road-svg {
+  display: block;
+  width: calc(var(--road-cell-size) * var(--road-cols));
+  height: calc(var(--road-cell-size) * var(--road-rows));
+  overflow: visible;
+}
+
+/* Fills its box's width; height follows from the viewBox. */
+.game-baccarat .road-svg--fluid {
+  width: 100%;
+  height: auto;
+}
+
+.game-baccarat .road-svg__lines {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 0.03;
+}
+
+.game-baccarat .road-cell__box {
+  fill: transparent;
+}
+
+.game-baccarat .road-letter {
+  fill: #ffffff;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-weight: 800;
+}
+
+.game-baccarat .road-fill--P,
+.game-baccarat .road-fill--blue {
+  fill: var(--baccarat-player);
+}
+
+.game-baccarat .road-fill--B,
+.game-baccarat .road-fill--red {
+  fill: var(--baccarat-banker);
+}
+
+.game-baccarat .road-fill--T {
+  fill: var(--baccarat-tie);
+}
+
+.game-baccarat .road-stroke--P,
+.game-baccarat .road-stroke--blue {
+  stroke: var(--baccarat-player);
+}
+
+.game-baccarat .road-stroke--B,
+.game-baccarat .road-stroke--red {
+  stroke: var(--baccarat-banker);
+}
+
+.game-baccarat .road-stroke--T {
+  stroke: var(--baccarat-tie);
+}
+
+.game-baccarat .road-ink--P {
+  fill: var(--baccarat-player);
+}
+
+.game-baccarat .road-ink--B {
+  fill: var(--baccarat-banker);
+}
+
+.game-baccarat .road-ink--T {
+  fill: var(--baccarat-tie);
+}
+
+/* A dark edge keeps pair dots visible where they overlap a disc of the same colour. */
+.game-baccarat .road-pair-dot {
+  stroke: var(--baccarat-panel);
+  stroke-width: 0.04;
+}
+
+.game-baccarat .road-cell__mark--enter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: road-cell-enter 180ms ease-out;
+}
+
+@keyframes road-cell-enter {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-baccarat .road-cell__mark--enter {
+    animation: none;
+  }
+}

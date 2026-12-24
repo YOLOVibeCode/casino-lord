@@ -1,43 +1,12 @@
 .game-baccarat .mini-big-road {
-  overflow-x: auto;
-  padding: 8px;
-  background: #1a1a1a;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.5rem;
+  background: var(--panel-sunken, #0a1f17);
+  border-radius: 0.5rem;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.24));
 }
 
-.game-baccarat .mini-big-road__grid {
-  display: grid;
-  gap: 2px;
-}
-
-.game-baccarat .mini-big-road__cell {
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.game-baccarat .mini-big-road__dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid;
-}
-
-.game-baccarat .mini-big-road__dot--P {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.35);
-}
-
-.game-baccarat .mini-big-road__dot--B {
-  border-color: #e5322d;
-  background: rgba(229, 50, 45, 0.35);
-}
-
-.game-baccarat .mini-big-road__tie {
-  font-size: 0.55rem;
-  color: #16a34a;
-  font-weight: 700;
+/* Twelve columns across the phone, up to a comfortable cell size on wider screens. */
+.game-baccarat .mini-big-road__svg {
+  max-width: 24rem;
+  margin-inline: auto;
 }
