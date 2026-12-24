@@ -8,8 +8,6 @@ Casino Lord is a browser-based, multi-game electronic casino table system. A dea
 
 "Working" means: the behaviour described in the specs is implemented by pure, deterministic engines with tests, rendered by Preact views inside the platform shells, and synchronised through an append-only event log. Every device replaying the same log reaches byte-identical state.
 
-<<<<<<< Updated upstream
-=======
 ## Noctusoft platforms
 
 This product does not sign up for OpenAI, Twilio, or SendGrid. It calls two Noctusoft platforms. The product id is the only difference.
@@ -20,7 +18,6 @@ This product does not sign up for OpenAI, Twilio, or SendGrid. It calls two Noct
 - **One store** — the product's billing alias on noctusoft-relay. Square item codes are `NOCTU-{PRODUCT}-…`. The Square category is `Noctusoft — {brand}`.
 - **Marketplace** — Connect Hub, the FieldView shape: `POST /connect/{productKey}/recipients/{seller}/charge`. The seller is the merchant. The fee lives on that product's `connect_apps` row.
 
->>>>>>> Stashed changes
 ## Where the truth is
 
 The specifications are the source of truth and are more detailed than any prompt you will receive. When a request is ambiguous, the spec decides.
@@ -86,6 +83,15 @@ Integration branch: **`main`**. Work on a feature branch (`feat/<topic>`, `fix/<
 - Naming follows the specs exactly (`RESULT_RECORDED`, `BETS_OPENED`, `PlacedBet`, `Settlement`, …). Do not invent synonyms.
 - Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), imperative, one concern per commit. Scope with the package: `feat(game-craps): pass-line state machine`.
 - No `console.log` in library code. Apps use a logger when one exists.
+
+## Scalable graphics (hard rule)
+
+Every screen scales from a 360px phone to a 4K TV, and stays bright and big. There is no allowlist: fix the violation.
+
+- **Graphics are vector.** Every picture, icon, symbol and game marker is inline SVG drawn by a Preact component (`Icon`, `SuitShape`, `NumberDisc`, `Puck`, `PlayingCard`, `Chip`, `Die` in `packages/ui`; `QrCode` in `apps/web/src/sync`; the baccarat roads and the roulette wheel in their game views). No raster images, no `<canvas>`, and no emoji or pictographic Unicode in UI text or CSS `content`. Panels, buttons and borders stay CSS boxes, and text stays text. The one exception is the three home-screen PNGs that iOS and Android require (`apps/web/public/icon-*.png`), rendered from `icon.svg` and `icon-maskable.svg` with `pnpm icons`.
+- **Sizes come from the screen or the box.** No fixed px on anything visible, except hairlines (2px or less) and px floors inside `max()` or as the first argument of `clamp()`, like the 44px tap size `--tap`. Size an `<svg>` in CSS, not with `width`/`height` attributes. Phone text is at least 14px.
+- **The TV board scales with no ceiling.** Size everything on the TV from `--u`, 1% of the short side of the box the board is drawn in (the screen, or Solo's display pane), so 4K is exactly twice 1080p. TV text is at least 2.2u (`--t-min`).
+- **Checks.** In `pnpm check`: `apps/web/src/scalable-rule.test.ts` lists every violation with its file and line, and `apps/web/src/styles/theme-contrast.test.ts` holds each theme to its contrast targets. In the e2e job: `e2e/scalable-graphics.spec.ts` plays a round of each game and checks its screens from a 360px phone to a 4K TV and portrait (vector only, no sideways scroll, controls on screen and uncovered, text sizes, 4K at twice 1080p, roulette taps landing on the number drawn).
 
 ## Never
 
