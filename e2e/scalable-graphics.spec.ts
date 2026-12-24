@@ -568,15 +568,53 @@ test("start, create, table-created and join pages fit phones", async ({ browser 
   await page.context().close();
 });
 
+/**
+ * Solo's display pane is nearly square, so its tiles go below the board and leave a board
+ * wider than tall: the board still gets a big wheel, and the baccarat board and each of its
+ * roads fit their areas.
+ */
+async function expectSoloBoard(page: Page, game: string): Promise<void> {
+  const where = `${game} Solo board`;
+  if (game === "roulette") {
+    const share = await page.evaluate(() => {
+      const pane = document.querySelector(".solo__display")?.getBoundingClientRect();
+      const wheel = document.querySelector(".wheel-graphic")?.getBoundingClientRect();
+      if (!pane || !wheel) return 0;
+      return Math.min(wheel.width, wheel.height) / Math.min(pane.width, pane.height);
+    });
+    expect(share, `${where}: wheel size / pane short side`).toBeGreaterThanOrEqual(0.35);
+  }
+  if (game === "baccarat") {
+    const spills = await page.evaluate(() =>
+      [
+        ".baccarat-display",
+        ".display-view__bead",
+        ".display-view__big-road-wrap",
+        ".display-view__eye",
+        ".display-view__small",
+        ".display-view__pig",
+      ].flatMap((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return [`${sel} missing`];
+        return el.scrollHeight > el.clientHeight + 1
+          ? [`${sel} ${el.scrollHeight}px in ${el.clientHeight}px`]
+          : [];
+      }),
+    );
+    expect(spills, `${where}: the board or a road spilling out of its area`).toEqual([]);
+  }
+}
+
 test("Solo stays vector and fits a phone and a laptop", async ({ browser }) => {
   test.setTimeout(120_000);
   const page = await newPage(browser, [390, 844]);
   for (const game of GAMES) {
     await resize(page, [390, 844]);
     await startFreshSolo(page, game);
-    for (const size of [[390, 844], LAPTOP] as Size[]) {
+    for (const size of [[390, 844], LAPTOP, [1920, 1080]] as Size[]) {
       await resize(page, size);
       expectVector(await probe(page), `${game} Solo ${size[0]}×${size[1]}`);
+      if (size[0] >= LAPTOP[0]) await expectSoloBoard(page, game);
     }
   }
   await page.context().close();
