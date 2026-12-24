@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { createElement } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -554,7 +555,7 @@ export function DealerShell({
         <div class="dealer-shell__rotate-hint" data-testid="rotate-hint" role="status">
           <span>Rotate to portrait for the best dealer experience.</span>
           <button type="button" aria-label="Dismiss" onClick={dismissRotateHint}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -586,7 +587,11 @@ export function DealerShell({
             <span>
               {module.resultLabel} {table.resultIndex}
             </span>
-            {playerModeOn && <span class="dealer-shell__player-count">👥 {table.playerCount}</span>}
+            {playerModeOn && (
+              <span class="dealer-shell__player-count with-icon">
+                <Icon name="players" label="Players" /> {table.playerCount}
+              </span>
+            )}
             {virtualTable && seriesCommit && (
               <span class="dealer-shell__virtual-badge" data-testid="virtual-commit">
                 VIRTUAL · FAIR · {seriesCommit.slice(0, 8)}
@@ -671,7 +676,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("players")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  👥
+                  <Icon name="players" />
                 </span>
                 <span class="dealer-shell__tool-label">Players</span>
               </button>
@@ -685,7 +690,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("bank")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  🏦
+                  <Icon name="bank" />
                 </span>
                 <span class="dealer-shell__tool-label">Bank</span>
               </button>
@@ -702,7 +707,7 @@ export function DealerShell({
               onClick={() => setMenuOpen((o) => !o)}
             >
               <span class="dealer-shell__tool-icon" aria-hidden="true">
-                ⚙
+                <Icon name="menu" />
               </span>
               <span class="dealer-shell__tool-label">Menu</span>
             </button>
@@ -929,8 +934,9 @@ export function DealerShell({
                       style={{ transform: `scaleX(${confirmProgress})` }}
                     />
                   )}
-                  <span>
-                    {editingEnvelope ? "✓ SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                  <span class="with-icon">
+                    <Icon name="check" />
+                    {editingEnvelope ? "SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
                     {confirmState?.badges && (
                       <span class="dealer-shell__badges"> · {confirmState.badges.join(" · ")}</span>
                     )}

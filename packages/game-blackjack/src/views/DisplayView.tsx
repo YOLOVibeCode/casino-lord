@@ -7,7 +7,7 @@ import type { HandInput, Seat, SeatOutcome } from "../types.js";
 import { PlayingCard } from "@casino-lord/ui";
 import {
   dealerStatusLabel,
-  formatCardGlyph,
+  cardLabel,
   handTotalLabel,
   outcomeColor,
   outcomeDisplayLabel,
@@ -30,7 +30,7 @@ function renderCard(card: { rank: string; suit: string | null }, faceDown = fals
       suit={card.suit}
       faceDown={faceDown}
       size="md"
-      label={faceDown ? "Face-down card" : formatCardGlyph(card as import("../types.js").Card)}
+      label={faceDown ? "Face-down card" : cardLabel(card as import("../types.js").Card)}
     />
   );
 }

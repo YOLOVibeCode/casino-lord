@@ -1,9 +1,11 @@
+import { Icon } from "@casino-lord/ui";
 import type { BetsView, LayoutPreset, TableMeta } from "@casino-lord/core";
 import { theoreticalDistribution } from "../engine.js";
 import type { CrapsRules } from "../rules.js";
 import type { CrapsState, Point, RollRecord } from "../types.js";
 import { DicePair } from "./DiceFace.js";
 import { rollBadge } from "./dice-display.js";
+import { RollBadge } from "./RollBadge.js";
 import "./craps-tokens.css";
 import "./display-view.css";
 
@@ -51,7 +53,11 @@ function PuckBoard({ state, compact }: { state: CrapsState; compact?: boolean })
                 ON
               </span>
             )}
-            {made && <span class="craps-puck-board__made">✔</span>}
+            {made && (
+              <span class="craps-puck-board__made">
+                <Icon name="check" label={`${box} made`} />
+              </span>
+            )}
           </div>
         );
       })}
@@ -73,7 +79,7 @@ function HistoryStrip({ rolls }: { rolls: RollRecord[] }) {
           <span key={roll.id} class="craps-history__item" data-testid={`history-roll-${roll.id}`}>
             <DicePair a={roll.a} b={roll.b} />
             <span class="craps-history__total">{roll.total}</span>
-            {badge && <span class="craps-history__badge">{badge}</span>}
+            {badge && <RollBadge kind={badge} class="craps-history__badge" />}
           </span>
         );
       })}
@@ -115,11 +121,11 @@ function FireProgress({ state, rules }: { state: CrapsState; rules: CrapsRules }
   if (!rules.trackFire) return null;
   const filled = state.shooter.distinctPointsMade.length;
   return (
-    <div class="craps-fire" data-testid="fire-progress">
+    <div class="craps-fire" data-testid="fire-progress" aria-label={`Fire bet: ${filled} of 6`}>
       FIRE{" "}
       {Array.from({ length: 6 }, (_, i) => (
         <span key={i} class={i < filled ? "craps-fire__dot--on" : "craps-fire__dot"}>
-          ●
+          <Icon name={i < filled ? "dot" : "ring"} />
         </span>
       ))}
     </div>

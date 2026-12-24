@@ -1,15 +1,10 @@
+import { useId } from "preact/hooks";
+import { cardName, isRedSuit, SuitPaths } from "./SuitShape.js";
 import "./playing-card.css";
 
-const SUIT_GLYPH: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-
-function isRedSuit(suit: string | null | undefined): boolean {
-  return suit === "H" || suit === "D";
-}
-
-function suitGlyph(suit: string | null | undefined): string {
-  if (!suit) return "";
-  return SUIT_GLYPH[suit] ?? "";
-}
+/** Card ranks and court letters are text in the system font (fonts are vector). */
+const RANK_FONT =
+  "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 export function playingCardLabel(
   rank?: string,
@@ -19,8 +14,7 @@ export function playingCardLabel(
 ): string {
   if (empty) return "Empty card";
   if (faceDown) return "Face-down card";
-  if (!rank) return "Card";
-  return `${rank}${suitGlyph(suit)}`;
+  return cardName(rank, suit);
 }
 
 export type PlayingCardSize = "sm" | "md" | "lg" | "xl";
@@ -37,78 +31,81 @@ export interface PlayingCardProps {
   testId?: string;
 }
 
-function Corner({ rank, suit, color }: { rank: string; suit: string; color: string }) {
-  const rankSize = rank === "10" ? 9 : 11;
+/** Rank over suit, in the top-left corner of a 70×100 card. */
+function Corner({ rank, suit }: { rank: string; suit: string | null }) {
   return (
     <g>
       <text
-        x="9"
-        y="14"
+        x="11.5"
+        y="21"
         text-anchor="middle"
-        fill={color}
-        font-size={rankSize}
-        font-weight="700"
-        font-family="Georgia, 'Times New Roman', serif"
+        fill="currentColor"
+        font-size={rank.length > 1 ? 16 : 20}
+        font-weight="800"
+        font-family={RANK_FONT}
       >
         {rank}
       </text>
-      <text
-        x="9"
-        y="26"
-        text-anchor="middle"
-        fill={color}
-        font-size="11"
-        font-family="Georgia, 'Times New Roman', serif"
-      >
-        {suit}
-      </text>
+      <g transform="translate(4.5 24.5) scale(0.58)">
+        <SuitPaths suit={suit} />
+      </g>
     </g>
   );
 }
 
-function FaceArt({ rank, suit, color }: { rank: string; suit: string; color: string }) {
-  const court = rank === "J" || rank === "Q" || rank === "K";
-  if (court) {
+function Centre({ rank, suit }: { rank: string; suit: string | null }) {
+  if (rank === "J" || rank === "Q" || rank === "K") {
     return (
       <g>
         <rect
-          x="22"
-          y="34"
-          width="26"
-          height="32"
-          rx="3"
+          x="19"
+          y="27"
+          width="32"
+          height="46"
+          rx="4"
           fill="none"
-          stroke={color}
-          stroke-width="1.2"
+          stroke="currentColor"
+          stroke-width="1.4"
         />
         <text
           x="35"
-          y="56"
+          y="54"
           text-anchor="middle"
-          fill={color}
-          font-size="18"
-          font-weight="700"
-          font-family="Georgia, 'Times New Roman', serif"
+          fill="currentColor"
+          font-size="28"
+          font-weight="800"
+          font-family={RANK_FONT}
         >
           {rank}
         </text>
-        <text x="35" y="68" text-anchor="middle" fill={color} font-size="10">
-          {suit}
-        </text>
+        <g transform="translate(28.4 57.5) scale(0.55)">
+          <SuitPaths suit={suit} />
+        </g>
       </g>
     );
   }
+  if (!suit) {
+    return (
+      <text
+        x="35"
+        y="60"
+        text-anchor="middle"
+        fill="currentColor"
+        font-size="30"
+        font-weight="800"
+        font-family={RANK_FONT}
+      >
+        {rank}
+      </text>
+    );
+  }
+  // One big pip, larger for the ace: readable at the smallest card size.
+  const size = rank === "A" ? 42 : 36;
+  const offset = (s: number, centre: number) => centre - s / 2;
   return (
-    <text
-      x="35"
-      y="62"
-      text-anchor="middle"
-      fill={color}
-      font-size={rank === "10" ? 22 : 28}
-      font-family="Georgia, 'Times New Roman', serif"
-    >
-      {suit || rank}
-    </text>
+    <g transform={`translate(${offset(size, 35)} ${offset(size, 50)}) scale(${size / 24})`}>
+      <SuitPaths suit={suit} />
+    </g>
   );
 }
 
@@ -123,18 +120,19 @@ export function PlayingCard({
   class: extraClass,
   testId,
 }: PlayingCardProps) {
+  // Unique per card, so two cards on one page never share a pattern id.
+  const latticeId = `playing-card-lattice-${useId()}`;
   const aria = label ?? playingCardLabel(rank, suit, faceDown, empty);
   const classes = [
     "playing-card",
     `playing-card--${size}`,
+    isRedSuit(suit) ? "playing-card--red" : "playing-card--black",
     highlight ? "playing-card--highlight" : "",
     empty ? "playing-card--empty" : "",
     extraClass ?? "",
   ]
     .filter(Boolean)
     .join(" ");
-  const color = isRedSuit(suit) ? "#c8102e" : "#161616";
-  const glyph = suitGlyph(suit);
   const shownRank = rank ?? "";
 
   return (
@@ -145,72 +143,68 @@ export function PlayingCard({
       {...(testId ? { "data-testid": testId } : {})}
     >
       <svg viewBox="0 0 70 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <pattern
-            id="playing-card-lattice"
-            width="8"
-            height="8"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <rect width="8" height="8" fill="#1b2744" />
-            <path d="M0 0 L8 8 M8 0 L0 8" stroke="#c9a227" stroke-width="0.6" opacity="0.85" />
-          </pattern>
-        </defs>
         {empty ? (
           <rect
+            class="playing-card__slot"
             x="1.5"
             y="1.5"
             width="67"
             height="97"
             rx="6"
-            fill="rgba(244,234,208,0.08)"
-            stroke="rgba(245,245,240,0.45)"
             stroke-width="1.5"
             stroke-dasharray="4 3"
           />
         ) : faceDown ? (
           <>
+            <defs>
+              <pattern
+                id={latticeId}
+                width="8"
+                height="8"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect class="playing-card__back" width="8" height="8" />
+                <path class="playing-card__lattice" d="M0 0 L8 8 M8 0 L0 8" stroke-width="0.7" />
+              </pattern>
+            </defs>
             <rect
+              class="playing-card__back playing-card__back-edge"
               x="1"
               y="1"
               width="68"
               height="98"
               rx="6"
-              fill="#1b2744"
-              stroke="#c9a227"
               stroke-width="2"
             />
-            <rect x="6" y="6" width="58" height="88" rx="3" fill="url(#playing-card-lattice)" />
-            <circle cx="35" cy="50" r="10" fill="#1b2744" stroke="#c9a227" stroke-width="1.4" />
-            <text
-              x="35"
-              y="54"
-              text-anchor="middle"
-              fill="#c9a227"
-              font-size="12"
-              font-family="Georgia, 'Times New Roman', serif"
-            >
-              ♠
-            </text>
+            <rect x="6" y="6" width="58" height="88" rx="3" fill={`url(#${latticeId})`} />
+            <circle
+              class="playing-card__back playing-card__back-edge"
+              cx="35"
+              cy="50"
+              r="11"
+              stroke-width="1.4"
+            />
+            <g class="playing-card__back-mark" transform="translate(27.5 42.5) scale(0.625)">
+              <SuitPaths suit="S" />
+            </g>
           </>
         ) : (
           <>
             <rect
+              class="playing-card__face"
               x="1"
               y="1"
               width="68"
               height="98"
               rx="6"
-              fill="#f4ead0"
-              stroke="#1a1a1a"
               stroke-width="1.4"
             />
-            <Corner rank={shownRank} suit={glyph} color={color} />
+            <Corner rank={shownRank} suit={suit} />
             <g transform="rotate(180 35 50)">
-              <Corner rank={shownRank} suit={glyph} color={color} />
+              <Corner rank={shownRank} suit={suit} />
             </g>
-            <FaceArt rank={shownRank} suit={glyph} color={color} />
+            <Centre rank={shownRank} suit={suit} />
           </>
         )}
       </svg>

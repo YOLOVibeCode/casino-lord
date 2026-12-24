@@ -173,12 +173,11 @@
 }
 
 .game-craps .craps-fire__dot {
-  opacity: 0.3;
+  color: var(--text-secondary);
 }
 
 .game-craps .craps-fire__dot--on {
-  color: #ff6a00;
-  opacity: 1;
+  color: #ff7a1a;
 }
 
 .game-craps .craps-display__live {

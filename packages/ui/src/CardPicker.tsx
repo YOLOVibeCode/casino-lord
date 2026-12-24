@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { tapHaptic } from "./haptics.js";
+import { Icon } from "./icons/Icon.js";
+import { isRedSuit, SuitShape } from "./SuitShape.js";
 import type { PickedCard } from "./types.js";
 import "./card-picker.css";
 
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"] as const;
 const SUITS = [
-  { id: "S", glyph: "♠", red: false, name: "Spades" },
-  { id: "H", glyph: "♥", red: true, name: "Hearts" },
-  { id: "D", glyph: "♦", red: true, name: "Diamonds" },
-  { id: "C", glyph: "♣", red: false, name: "Clubs" },
+  { id: "S", red: false, name: "Spades" },
+  { id: "H", red: true, name: "Hearts" },
+  { id: "D", red: true, name: "Diamonds" },
+  { id: "C", red: false, name: "Clubs" },
 ] as const;
 
 const RANK_NAMES: Record<string, string> = {
@@ -62,14 +64,6 @@ export interface CardPickerProps {
   onUndoLast?: () => void;
   onClose: () => void;
   haptics?: boolean;
-}
-
-function suitGlyph(suit: string | null): string {
-  return SUITS.find((s) => s.id === suit)?.glyph ?? "";
-}
-
-function isRedSuit(suit: string | null): boolean {
-  return suit === "H" || suit === "D";
 }
 
 export function CardPicker({
@@ -248,7 +242,7 @@ export function CardPicker({
             aria-label="Close"
             data-testid="card-picker-close"
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
 
@@ -287,7 +281,7 @@ export function CardPicker({
         </div>
 
         <div class="card-picker__suits">
-          {SUITS.map(({ id, glyph, red, name }) => (
+          {SUITS.map(({ id, red, name }) => (
             <button
               key={id}
               type="button"
@@ -296,7 +290,7 @@ export function CardPicker({
               onClick={() => handleSuitSelect(id)}
               data-testid={`suit-${id}`}
             >
-              {glyph}
+              <SuitShape suit={id} />
             </button>
           ))}
         </div>
@@ -309,7 +303,7 @@ export function CardPicker({
             {previewRank ? (
               <>
                 {previewRank}
-                {suitGlyph(previewSuit)}
+                <SuitShape suit={previewSuit} />
                 <span class="card-picker__preview-sub">{valueOf(previewRank)}</span>
               </>
             ) : (
@@ -342,9 +336,10 @@ export function CardPicker({
             class="card-picker__btn card-picker__btn--confirm"
             onClick={handleCommit}
             disabled={!canConfirm()}
+            aria-label="Confirm card"
             data-testid="card-picker-commit"
           >
-            ✓
+            <Icon name="check" />
           </button>
         </div>
       </div>

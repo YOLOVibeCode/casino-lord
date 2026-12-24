@@ -9,6 +9,7 @@ import type { CrapsRules } from "../rules.js";
 import type { CrapsState, Point, RollRecord } from "../types.js";
 import { DicePair } from "./DiceFace.js";
 import { puckLabel, rollBadge } from "./dice-display.js";
+import { RollBadge } from "./RollBadge.js";
 import {
   PROP_BET_IDS,
   SIDE_BET_IDS,
@@ -290,7 +291,7 @@ function HistoryStrip({ rolls }: { rolls: RollRecord[] }) {
           <span key={roll.id} class="craps-player-view__history-item">
             <DicePair a={roll.a} b={roll.b} />
             <span>{roll.total}</span>
-            {badge && <span class="craps-player-view__history-badge">{badge}</span>}
+            {badge && <RollBadge kind={badge} class="craps-player-view__history-badge" />}
           </span>
         );
       })}

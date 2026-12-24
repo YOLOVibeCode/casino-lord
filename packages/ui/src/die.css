@@ -23,3 +23,25 @@
 .die--lg {
   --die-h: calc(var(--g, 1rem) * 4.25);
 }
+
+/* Die colours: themeable, bright red body with white pips. */
+.die__bevel-hi {
+  stop-color: var(--die-hi, #ff8a8a);
+}
+
+.die__bevel-mid {
+  stop-color: var(--die-mid, #ef2b2b);
+}
+
+.die__bevel-lo {
+  stop-color: var(--die-lo, #8f1d1d);
+}
+
+.die__face {
+  fill: var(--die-face, #f0263f);
+  stroke: rgba(255, 255, 255, 0.3);
+}
+
+.die__pip {
+  fill: var(--die-pip, #ffffff);
+}

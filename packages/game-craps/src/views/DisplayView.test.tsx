@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import type { LayoutPreset } from "@casino-lord/core";
-import { cleanup, render, screen } from "@testing-library/preact";
+import { cleanup, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_CRAPS_RULES } from "../rules.js";
 import { DisplayView } from "./DisplayView.js";
@@ -47,9 +47,17 @@ describe("DisplayView", () => {
     expect(screen.getByTestId("puck").textContent).toBe("OFF");
   });
 
-  it("shows history badges for point made", () => {
+  it("marks a made point on the puck board", () => {
     renderDisplay("classic", stateWithRollTokens("4-4 4-4"));
-    expect(screen.getByText("✔")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "8 made" })).toBeTruthy();
+  });
+
+  it("shows history badges for point made", () => {
+    // 5-3 then 6-2: an easy 8 made (a hard 4-4 is badged H instead).
+    renderDisplay("classic", stateWithRollTokens("5-3 6-2"));
+    expect(
+      within(screen.getByTestId("roll-history")).getByRole("img", { name: "Point made" }),
+    ).toBeTruthy();
   });
 
   it("switches layout via data-layout", () => {

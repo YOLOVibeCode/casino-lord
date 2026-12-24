@@ -1,4 +1,5 @@
 import { ChipStack } from "./Chip.js";
+import { Icon } from "./icons/Icon.js";
 import { usePlayerBetting } from "./player-betting-context.js";
 import type { FeltZoneDef } from "./felt-zone-types.js";
 import { useLongPress } from "./use-long-press.js";
@@ -92,7 +93,7 @@ function FeltZoneButton({
       {ownStake > 0 && (
         <>
           <span class="felt-zones__stake" data-testid={`felt-zone-stake-${zone.id}`}>
-            ⛁ {ownStake}
+            <Icon name="chip" /> {ownStake}
           </span>
           {ownStake > 0 && <ChipStack amount={ownStake} size="xs" playerColor={playerColor} />}
         </>

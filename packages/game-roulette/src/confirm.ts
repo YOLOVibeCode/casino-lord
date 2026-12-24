@@ -37,7 +37,7 @@ export function rouletteConfirm(
 
   const result: RouletteResult = { pocket: pending };
   return {
-    label: `✓ CONFIRM ${String(pending)} ${colorLabel(info.color)}`,
+    label: `CONFIRM ${String(pending)} ${colorLabel(info.color)}`,
     color: COLOR_HEX[info.color],
     ...(badges.length > 0 ? { badges } : {}),
     enabled: true,

@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { useCallback, useRef, useState } from "preact/hooks";
 import { useDialogA11y } from "./use-dialog-a11y.js";
 import { getBankroll } from "@casino-lord/core";
@@ -168,7 +169,7 @@ export function PlayersDialog({ store, onClose, seatsConfig }: PlayersDialogProp
         <header class="players-dialog__header">
           <h2 id="players-dialog-title">Players</h2>
           <button type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </header>
 

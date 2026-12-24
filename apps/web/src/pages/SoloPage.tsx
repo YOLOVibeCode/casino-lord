@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useRoute } from "preact-iso";
 import type { Participation } from "@casino-lord/core";
@@ -191,7 +192,10 @@ function SoloPanes({
   return (
     <main class="solo">
       <div class="solo__toolbar">
-        <a href="/">← Home</a>
+        <a href="/" class="with-icon">
+          <Icon name="back" />
+          <span>Home</span>
+        </a>
         <span>
           {entry.name} · {store.code}
         </span>

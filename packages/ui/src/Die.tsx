@@ -1,3 +1,4 @@
+import { useId } from "preact/hooks";
 import "./die.css";
 
 export type DieFace = 1 | 2 | 3 | 4 | 5 | 6;
@@ -33,6 +34,8 @@ export interface DieProps {
 }
 
 export function Die({ face, size = "md", class: extraClass, testId }: DieProps) {
+  // Unique per die, so two dice on one page never share a gradient id.
+  const bevelId = `die-bevel-${useId()}`;
   const classes = ["die", `die--${size}`, extraClass ?? ""].filter(Boolean).join(" ");
   const pips = PIP_LAYOUT[face];
 
@@ -45,25 +48,16 @@ export function Die({ face, size = "md", class: extraClass, testId }: DieProps) 
     >
       <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
-          <linearGradient id="die-bevel" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#f87171" />
-            <stop offset="45%" stop-color="#dc2626" />
-            <stop offset="100%" stop-color="#7f1d1d" />
+          <linearGradient id={bevelId} x1="0" y1="0" x2="1" y2="1">
+            <stop class="die__bevel-hi" offset="0%" />
+            <stop class="die__bevel-mid" offset="45%" />
+            <stop class="die__bevel-lo" offset="100%" />
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="36" height="36" rx="6" fill="url(#die-bevel)" />
-        <rect
-          x="4.5"
-          y="4.5"
-          width="31"
-          height="31"
-          rx="4.5"
-          fill="#e11d48"
-          stroke="rgba(255,255,255,0.22)"
-          stroke-width="1"
-        />
+        <rect x="2" y="2" width="36" height="36" rx="6" fill={`url(#${bevelId})`} />
+        <rect class="die__face" x="4.5" y="4.5" width="31" height="31" rx="4.5" stroke-width="1" />
         {PIP_XY.map(([x, y], i) =>
-          pips.includes(i) ? <circle key={i} cx={x} cy={y} r="2.6" fill="#f8fafc" /> : null,
+          pips.includes(i) ? <circle class="die__pip" key={i} cx={x} cy={y} r="3" /> : null,
         )}
       </svg>
     </span>

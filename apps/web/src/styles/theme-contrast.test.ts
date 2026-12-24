@@ -55,6 +55,8 @@ const PAIRS: Array<[string, string, number, string]> = [
   ["--text-primary", "--color-lose", 3, "LOSE badge"],
   ["--text-primary", "--color-push", 3, "PUSH badge"],
   ["--color-black-ring", "--panel-bg", 3, "ring that makes black discs visible"],
+  ["--suit-red-on-dark", "--panel-bg", 4.5, "red suits in card text on panels"],
+  ["--suit-red-on-dark", "--panel-raised", 4.5, "red suits in card text on buttons"],
   ["--disabled-fg", "--disabled-bg", 3, "disabled controls stay readable"],
 ];
 

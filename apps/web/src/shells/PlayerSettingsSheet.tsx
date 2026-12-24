@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import type { DeviceSettings } from "../settings/device-settings.js";
 import "./player-settings-sheet.css";
 
@@ -23,7 +24,7 @@ export function PlayerSettingsSheet({ settings, onChange, onClose }: PlayerSetti
             aria-label="Close settings"
             onClick={onClose}
           >
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="player-settings-sheet__field">

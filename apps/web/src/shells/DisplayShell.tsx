@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import {
   buildBetsView,
   buildLeaderboard,
@@ -454,7 +455,10 @@ export function DisplayShell({
             handleLogoTap();
           }}
         >
-          ♠ CASINO LORD
+          <span class="with-icon">
+            <Icon name="spade" />
+            <span>CASINO LORD</span>
+          </span>
         </button>
         <span>{module.name}</span>
         <span>Table {store.code}</span>

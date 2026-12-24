@@ -22,6 +22,8 @@ import {
   PlayerBettingContext,
   type BetSlipEntry,
   type PlayerBettingContextValue,
+  Icon,
+  type IconName,
 } from "@casino-lord/ui";
 import { createElement, type ComponentType } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -239,11 +241,23 @@ function formatRejectReason(reason: string): string {
   return REJECT_REASON_LABELS[reason] ?? reason.replace(/_/g, " ").toLowerCase();
 }
 
-const FOOTER_TABS: Array<{ id: FooterTab; label: string; ariaLabel: string; title: string }> = [
-  { id: "history", label: "🕐 History", ariaLabel: "History", title: "History" },
-  { id: "leaderboard", label: "🏆 Leaderboard", ariaLabel: "Leaderboard", title: "Leaderboard" },
-  { id: "rules", label: "📋 Rules", ariaLabel: "Rules", title: "Rules" },
-  { id: "info", label: "ℹ Info", ariaLabel: "Information", title: "Information" },
+const FOOTER_TABS: Array<{
+  id: FooterTab;
+  icon: IconName;
+  label: string;
+  ariaLabel: string;
+  title: string;
+}> = [
+  { id: "history", icon: "history", label: "History", ariaLabel: "History", title: "History" },
+  {
+    id: "leaderboard",
+    icon: "trophy",
+    label: "Leaderboard",
+    ariaLabel: "Leaderboard",
+    title: "Leaderboard",
+  },
+  { id: "rules", icon: "rules", label: "Rules", ariaLabel: "Rules", title: "Rules" },
+  { id: "info", icon: "info", label: "Info", ariaLabel: "Information", title: "Information" },
 ];
 
 export function buildHistoryRows(
@@ -1224,7 +1238,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             data-testid="player-bankroll"
             aria-label={`Balance ${bankroll} chips`}
           >
-            Balance ⛁ {displayBankroll.toLocaleString()}
+            Balance <Icon name="chip" /> {displayBankroll.toLocaleString()}
           </span>
         )}
         <span class="player-shell__code">{store.code}</span>
@@ -1235,7 +1249,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
           data-testid="player-settings-open"
           onClick={() => setSettingsOpen(true)}
         >
-          ⚙
+          <Icon name="settings" />
         </button>
       </header>
 
@@ -1337,7 +1351,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
                     aria-label="Dismiss"
                     onClick={() => setToastMsg(null)}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               )}
@@ -1500,7 +1514,10 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             title={tab.title}
             onClick={() => setActiveTab(tab.id)}
           >
-            {tab.label}
+            <span class="player-shell__tab-inner with-icon">
+              <Icon name={tab.icon} />
+              <span>{tab.label}</span>
+            </span>
           </button>
         ))}
         {activeTab !== "play" && (
@@ -1509,7 +1526,10 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             class="player-shell__tab player-shell__tab--back"
             onClick={() => setActiveTab("play")}
           >
-            ← Bets
+            <span class="player-shell__tab-inner with-icon">
+              <Icon name="back" />
+              <span>Bets</span>
+            </span>
           </button>
         )}
       </footer>

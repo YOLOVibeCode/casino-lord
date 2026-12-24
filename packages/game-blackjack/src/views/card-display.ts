@@ -1,21 +1,16 @@
+import { cardName } from "@casino-lord/ui";
 import { formatCard } from "../cards.js";
 import { handValue } from "../engine.js";
 import type { BlackjackRules } from "../rules.js";
 import type { Card, HandInput, SeatOutcome, Suit } from "../types.js";
 
-const SUIT_GLYPH: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-
 export function isRedSuit(suit: Suit | null): boolean {
   return suit === "H" || suit === "D";
 }
 
-export function formatCardGlyph(card: Card): string {
-  const glyph = card.suit ? SUIT_GLYPH[card.suit] : "";
-  return `${card.rank}${glyph}`;
-}
-
-export function formatCardList(cards: Card[]): string {
-  return cards.map(formatCardGlyph).join(" ");
+/** A card in words for screen readers: "King of spades". */
+export function cardLabel(card: Card): string {
+  return cardName(card.rank, card.suit);
 }
 
 export function handTotalLabel(
