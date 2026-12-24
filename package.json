@@ -17,6 +17,7 @@
     "build": "pnpm --filter web build && pnpm --filter sync build",
     "start": "node apps/sync/dist/main.js",
     "stamp": "node scripts/stamp-version.mjs",
+    "icons": "node scripts/build-icons.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "e2e": "playwright test --config e2e/playwright.config.ts",
     "e2e:update": "playwright test --config e2e/playwright.config.ts --update-snapshots"
