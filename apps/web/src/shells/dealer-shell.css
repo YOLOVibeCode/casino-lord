@@ -24,8 +24,8 @@
 
 .dealer-shell__rotate-hint button {
   flex-shrink: 0;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: var(--text-primary);
@@ -47,7 +47,7 @@
   padding: 0;
   width: 100%;
   text-align: left;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
 }
 
 .dealer-shell__header {
@@ -152,16 +152,16 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 56px;
+  min-height: max(3.5rem, 56px);
   padding: 0.25rem 0.75rem;
   border-bottom: 1px solid var(--gold-hairline);
 }
 
 .dealer-shell__tool-btn {
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-size: 1.25rem;
@@ -173,8 +173,8 @@
 .dealer-shell__tool-btn--labeled {
   flex-direction: column;
   gap: 0.125rem;
-  min-width: 56px;
-  min-height: 56px;
+  min-width: max(3.5rem, 56px);
+  min-height: max(3.5rem, 56px);
   padding: 0.25rem 0.375rem;
   font-size: 0.6875rem;
 }
@@ -218,10 +218,10 @@
   -webkit-overflow-scrolling: touch;
   background: var(--panel-bg);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   padding: 0.5rem 0;
   z-index: 20;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0.25rem 1.5rem rgba(0, 0, 0, 0.35);
 }
 
 .dealer-shell__menu-panel button {
@@ -229,7 +229,7 @@
   width: 100%;
   text-align: left;
   padding: 0.75rem 1rem;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: var(--text-primary);
@@ -243,7 +243,7 @@
 .dealer-shell__menu-panel a {
   display: block;
   padding: 0.75rem 1rem;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -256,9 +256,9 @@
 
 .dealer-shell__btn {
   flex: 1;
-  min-height: 56px;
+  min-height: max(3.5rem, 56px);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-size: 1rem;
@@ -269,7 +269,7 @@
   position: relative;
   overflow: hidden;
   flex: 2;
-  min-height: 64px;
+  min-height: max(4rem, 64px);
   font-size: 1.0625rem;
 }
 
@@ -356,6 +356,6 @@
     height: auto;
     max-height: none;
     border: 1px solid var(--gold-hairline);
-    border-radius: 8px;
+    border-radius: 0.5rem;
   }
 }

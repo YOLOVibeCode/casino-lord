@@ -1,14 +1,14 @@
 .game-baccarat .rules-settings {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  gap: 1rem;
+  padding: 1rem;
 }
 
 .game-baccarat .rules-settings__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
 }
 
 .game-baccarat .rules-settings__label {
@@ -18,7 +18,7 @@
 
 .game-baccarat .rules-settings__options {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
@@ -30,5 +30,5 @@
 
 .game-baccarat .rules-settings input[type="range"] {
   width: 100%;
-  max-width: 240px;
+  max-width: 15rem;
 }

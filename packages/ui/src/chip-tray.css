@@ -47,7 +47,7 @@
   width: 4rem;
   height: 4rem;
   border-color: #ffd54f;
-  box-shadow: 0 0 0 3px #ffd54f;
+  box-shadow: 0 0 0 0.1875rem #ffd54f;
   font-size: max(1rem, 16px);
 }
 

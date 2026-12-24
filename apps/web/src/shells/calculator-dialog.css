@@ -11,8 +11,8 @@
 .calculator-dialog {
   background: var(--surface-elevated, #1a1a2e);
   border: 1px solid var(--border, #333);
-  border-radius: 8px;
-  width: min(480px, 95vw);
+  border-radius: 0.5rem;
+  width: min(30rem, 95vw);
   max-height: 90vh;
   display: flex;
   flex-direction: column;

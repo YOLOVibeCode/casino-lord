@@ -64,8 +64,8 @@
 
 .game-craps .dealer-view__mode-toggle,
 .game-craps .dealer-view__seven-out {
-  min-height: 48px;
-  min-width: 48px;
+  min-height: max(3rem, 48px);
+  min-width: max(3rem, 48px);
   padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
   border: 1px solid var(--craps-border);

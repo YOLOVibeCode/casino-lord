@@ -9,7 +9,7 @@
 .pwa-update-prompt__reload {
   padding: 0.5rem 1rem;
   border: 1px solid var(--color-gold, #d4af37);
-  border-radius: 999px;
+  border-radius: 999rem;
   background: var(--color-panel, #0f1412);
   color: var(--color-gold, #d4af37);
   font: inherit;

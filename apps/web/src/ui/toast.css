@@ -37,8 +37,8 @@
 
 .ui-toast-dismiss {
   flex-shrink: 0;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: inherit;

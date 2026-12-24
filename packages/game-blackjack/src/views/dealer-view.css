@@ -23,7 +23,7 @@
   min-width: 3.4rem;
   min-height: 5rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
   cursor: pointer;
@@ -71,11 +71,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  min-height: 48px;
-  min-width: 48px;
+  min-height: max(3rem, 48px);
+  min-width: max(3rem, 48px);
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.2);
   color: inherit;
   cursor: pointer;
@@ -101,17 +101,17 @@
 .game-blackjack .dealer-view__seat-panel {
   padding: 0.75rem;
   background: var(--bj-panel, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 
 .game-blackjack .dealer-view__seat-panel .outcome-chips {
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .game-blackjack .dealer-view__seat-panel .outcome-chips__chip {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 6px 8px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
+  padding: 0.375rem 0.5rem;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -134,11 +134,11 @@
 }
 
 .game-blackjack .dealer-view__action {
-  min-height: 48px;
-  min-width: 48px;
+  min-height: max(3rem, 48px);
+  min-width: max(3rem, 48px);
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
   cursor: pointer;
@@ -159,7 +159,7 @@
 .game-blackjack .dealer-view__error-banner {
   background: rgba(215, 38, 61, 0.2);
   border: 1px solid #d7263d;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   padding: 0.75rem;
   color: #fca5a5;
 }
@@ -175,7 +175,7 @@
   padding: 0.5rem;
   background: #d7263d;
   border: none;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   color: #fff;
   font-weight: 600;
   cursor: pointer;
@@ -197,7 +197,7 @@
     box-shadow: 0 0 0 0 rgba(106, 176, 255, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(106, 176, 255, 0);
+    box-shadow: 0 0 0 0.375rem rgba(106, 176, 255, 0);
   }
 }
 

@@ -11,6 +11,18 @@ import { initialState } from "../state.js";
 import { PlayerView } from "./PlayerView.js";
 import { stateWithSpins } from "./test-helpers.js";
 
+/** A CSS length in px at a 16px root (a 360px phone): px, rem, or max()/min() of them. */
+function lengthPx(value: string): number {
+  const v = value.trim();
+  const fn = /^(max|min)\((.*)\)$/.exec(v);
+  if (fn) {
+    const parts = fn[2]!.split(",").map(lengthPx);
+    return fn[1] === "max" ? Math.max(...parts) : Math.min(...parts);
+  }
+  const m = /^(-?\d*\.?\d+)(px|rem)$/.exec(v);
+  return m ? Number(m[1]) * (m[2] === "rem" ? 16 : 1) : Number.NaN;
+}
+
 const ROUND: BettingRound = {
   id: "r1",
   status: "open",
@@ -88,8 +100,8 @@ describe("PlayerView", () => {
     renderPlayerView();
     const cell = screen.getByTestId("player-felt-number-17");
     const styles = getComputedStyle(cell);
-    expect(parseFloat(styles.minWidth)).toBeGreaterThanOrEqual(48);
-    expect(parseFloat(styles.minHeight)).toBeGreaterThanOrEqual(48);
+    expect(lengthPx(styles.minWidth)).toBeGreaterThanOrEqual(48);
+    expect(lengthPx(styles.minHeight)).toBeGreaterThanOrEqual(48);
   });
 
   it("hides racetrack on American wheel", () => {

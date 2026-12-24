@@ -24,7 +24,7 @@
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.5rem;
-  border-radius: 4px;
+  border-radius: 0.25rem;
 }
 
 .dealer-page__demoted button {
@@ -32,6 +32,6 @@
   color: #333;
   border: none;
   padding: 0.5rem 1rem;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   cursor: pointer;
 }

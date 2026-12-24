@@ -15,7 +15,7 @@
 .sync-error__btn {
   padding: 0.75rem 1.25rem;
   border: none;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: #1b5e20;
   color: #fff;
   font-size: 1rem;

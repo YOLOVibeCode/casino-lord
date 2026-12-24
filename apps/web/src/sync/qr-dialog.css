@@ -11,7 +11,7 @@
 .qr-dialog {
   background: var(--panel-bg, #0f1412);
   border: 1px solid var(--gold-hairline, #b8945a66);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   padding: 1.5rem;
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   max-width: 90vw;

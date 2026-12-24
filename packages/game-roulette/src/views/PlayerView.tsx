@@ -461,8 +461,8 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
                           style={{
                             gridRow: lineIdx + 1,
                             gridColumn: pos.gridCol,
-                            minWidth: "48px",
-                            minHeight: "48px",
+                            minWidth: "max(3rem, 48px)",
+                            minHeight: "max(3rem, 48px)",
                           }}
                         >
                           {n}

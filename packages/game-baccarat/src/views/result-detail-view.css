@@ -1,10 +1,10 @@
 .game-baccarat .result-detail {
-  padding: 16px;
+  padding: 1rem;
   background: var(--baccarat-panel);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .game-baccarat .result-detail__outcome {
@@ -26,19 +26,19 @@
 
 .game-baccarat .result-detail__hand {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: center;
 }
 
 .game-baccarat .result-detail__badges {
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .game-baccarat .result-detail__badge {
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 0.5rem;
+  border-radius: 0.25rem;
   font-size: 0.75rem;
   font-weight: 700;
   background: rgba(212, 175, 55, 0.2);

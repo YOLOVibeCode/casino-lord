@@ -76,7 +76,7 @@ function BetMenuSheet({
             key={row.id}
             type="button"
             class="craps-player-sheet__row"
-            style={{ minHeight: "56px" }}
+            style={{ minHeight: "max(3.5rem, 56px)" }}
             data-testid={`bet-menu-${row.id}`}
             onClick={() => {
               onSelect(row.id);
@@ -149,7 +149,7 @@ function PlaceBox({
       <button
         type="button"
         class={`craps-player-view__place-box${disabled ? " craps-player-view__zone--disabled" : ""}${flashClass}`}
-        style={{ minHeight: "56px" }}
+        style={{ minHeight: "max(3.5rem, 56px)" }}
         data-testid={`place-box-${point}`}
         aria-disabled={disabled}
         aria-label={`Place ${point}${reason ? `, ${reason}` : ""}`}

@@ -7,7 +7,7 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.5rem;
-  min-width: 360px;
+  min-width: max(22.5rem, 360px);
   color: var(--roulette-text);
   background: var(--roulette-panel);
 }
