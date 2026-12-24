@@ -2,6 +2,7 @@ import type { BettingRound, PlacedBet, PlayerState } from "@casino-lord/core";
 import {
   ChipStack,
   FeltZones,
+  NumberDisc,
   PlayerBettingContext,
   usePlayerBetting,
   type FeltZoneDef,
@@ -53,20 +54,23 @@ function historySlice(state: RouletteState) {
 function renderHistoryChip(pocket: Pocket | null, rules: RouletteRules, key: string) {
   if (pocket === null) {
     return (
-      <div key={key} class="roulette-player-view__chip roulette-player-view__chip--void">
-        —
-      </div>
+      <NumberDisc
+        key={key}
+        value="—"
+        tone="void"
+        class="roulette-player-view__chip roulette-player-view__chip--void"
+      />
     );
   }
   const color = pocketColorClass(pocket, rules);
   return (
-    <div
+    <NumberDisc
       key={key}
+      value={formatPocket(pocket)}
+      tone={color}
       class={`roulette-player-view__chip roulette-player-view__chip--${color}`}
-      data-testid={`player-history-${formatPocket(pocket)}`}
-    >
-      {formatPocket(pocket)}
-    </div>
+      testId={`player-history-${formatPocket(pocket)}`}
+    />
   );
 }
 

@@ -115,7 +115,6 @@
   "packages/game-roulette/src/views/dealer-view.css :: fixed 48px on min-width": 1,
   "packages/game-roulette/src/views/dealer-view.css :: fixed 48px on min-height": 1,
   "packages/game-roulette/src/views/dealer-view.css :: fixed 999px on border-radius": 1,
-  "packages/game-roulette/src/views/display-view.css :: fixed 3px on box-shadow": 1,
   "packages/game-roulette/src/views/player-view.css :: fixed 360px on min-width": 1,
   "packages/ui/src/action-buttons.css :: fixed -4px on inset": 1,
   "packages/ui/src/card-picker.css :: fixed 16px on border-radius": 2,

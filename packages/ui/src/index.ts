@@ -52,3 +52,5 @@ export {
   type SuitId,
   type SuitShapeProps,
 } from "./SuitShape.js";
+export { NumberDisc, type NumberDiscProps, type DiscTone } from "./NumberDisc.js";
+export { Puck, type PuckProps } from "./Puck.js";

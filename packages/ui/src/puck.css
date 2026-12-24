@@ -1,0 +1,42 @@
+.puck {
+  display: block;
+  flex: none;
+  width: var(--puck-size, 1.75em);
+  height: var(--puck-size, 1.75em);
+}
+
+.puck__label {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.puck--on .puck__rim {
+  fill: #d5dbe3;
+}
+
+.puck--on .puck__face {
+  fill: #ffffff;
+}
+
+.puck--on .puck__label {
+  fill: var(--text-on-light, #111418);
+}
+
+/* A light rim keeps the black OFF puck visible on the felt. */
+.puck--off .puck__rim {
+  fill: #cfd6df;
+}
+
+.puck--off .puck__face {
+  fill: #12161d;
+}
+
+.puck--off .puck__label {
+  fill: #ffffff;
+}

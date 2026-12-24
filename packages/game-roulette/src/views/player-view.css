@@ -46,34 +46,6 @@
   opacity: 0.7;
 }
 
-.game-roulette .roulette-player-view__chip {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-}
-
-.game-roulette .roulette-player-view__chip--red {
-  background: var(--roulette-red);
-}
-
-.game-roulette .roulette-player-view__chip--black {
-  background: var(--roulette-black-chip);
-}
-
-.game-roulette .roulette-player-view__chip--green {
-  background: var(--roulette-green);
-}
-
-.game-roulette .roulette-player-view__chip--void {
-  background: var(--roulette-void);
-}
-
 .game-roulette .roulette-player-view__hotcold-panel {
   font-size: 0.65rem;
 }
@@ -342,4 +314,8 @@
     padding: 0.5rem 0.75rem;
     font-size: 0.8rem;
   }
+}
+
+.game-roulette .roulette-player-view__chip {
+  --disc-size: 2.25rem;
 }

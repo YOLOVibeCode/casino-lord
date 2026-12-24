@@ -1,4 +1,4 @@
-import { Icon } from "@casino-lord/ui";
+import { Icon, Puck } from "@casino-lord/ui";
 import type { BetsView, LayoutPreset, TableMeta } from "@casino-lord/core";
 import { theoreticalDistribution } from "../engine.js";
 import type { CrapsRules } from "../rules.js";
@@ -49,9 +49,7 @@ function PuckBoard({ state, compact }: { state: CrapsState; compact?: boolean })
           >
             <span class="craps-puck-board__num">{box}</span>
             {puckOn && isPoint && (
-              <span class="craps-puck-board__puck craps-puck-board__puck--on" data-testid="puck">
-                ON
-              </span>
+              <Puck on class="craps-puck-board__puck craps-puck-board__puck--on" testId="puck" />
             )}
             {made && (
               <span class="craps-puck-board__made">
@@ -62,9 +60,11 @@ function PuckBoard({ state, compact }: { state: CrapsState; compact?: boolean })
         );
       })}
       {!puckOn && (
-        <span class="craps-puck-board__off craps-puck-board__puck--off" data-testid="puck">
-          OFF
-        </span>
+        <Puck
+          on={false}
+          class="craps-puck-board__off craps-puck-board__puck craps-puck-board__puck--off"
+          testId="puck"
+        />
       )}
     </div>
   );

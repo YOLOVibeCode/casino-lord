@@ -1,4 +1,5 @@
 import type { BetsView, LayoutPreset, TableMeta } from "@casino-lord/core";
+import { NumberDisc } from "@casino-lord/ui";
 import type { RouletteRules } from "../rules.js";
 import type { RouletteState } from "../state.js";
 import type { Pocket } from "../types.js";
@@ -23,20 +24,24 @@ function historySlice(state: RouletteState, rules: RouletteRules) {
 function renderHistoryChip(pocket: Pocket | null, rules: RouletteRules, key: string) {
   if (pocket === null) {
     return (
-      <div key={key} class="display-view__chip display-view__chip--void" data-testid="history-void">
-        —
-      </div>
+      <NumberDisc
+        key={key}
+        value="—"
+        tone="void"
+        class="display-view__chip display-view__chip--void"
+        testId="history-void"
+      />
     );
   }
   const color = pocketColorClass(pocket, rules);
   return (
-    <div
+    <NumberDisc
       key={key}
+      value={formatPocket(pocket)}
+      tone={color}
       class={`display-view__chip display-view__chip--${color}`}
-      data-testid={`history-chip-${formatPocket(pocket)}`}
-    >
-      {formatPocket(pocket)}
-    </div>
+      testId={`history-chip-${formatPocket(pocket)}`}
+    />
   );
 }
 
