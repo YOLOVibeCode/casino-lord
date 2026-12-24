@@ -61,7 +61,12 @@ function FeltZoneButton({
     <button
       type="button"
       class={`felt-zones__zone${zone.className ? ` ${zone.className}` : ""}${flashClass}${ownClass}${disabledClass}`}
-      style={{ borderColor: zone.color, "--player-color": playerColor } as Record<string, string>}
+      style={
+        { ...zone.style, borderColor: zone.color, "--player-color": playerColor } as Record<
+          string,
+          string
+        >
+      }
       aria-label={ariaLabel}
       aria-disabled={disabled ? "true" : undefined}
       disabled={disabled}

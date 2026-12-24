@@ -5,7 +5,6 @@ import { isEuropeanLayout, type RouletteRules } from "../rules.js";
 import { payoutRatio } from "../payout-table.js";
 import type { Pocket } from "../types.js";
 import { wheelOrder } from "../wheel.js";
-import { columnOf, rowOf } from "../felt.js";
 
 export interface FeltZone {
   zoneId: string;
@@ -308,119 +307,7 @@ export function enumerateFeltZones(rules: RouletteRules): FeltZone[] {
 }
 
 /** Display row 1–3 (top to bottom: col3, col2, col1) and column 1–12 for felt layout. */
-export function pocketDisplayPos(pocket: Pocket): { row: number; col: number } | null {
-  if (pocket === 0 || pocket === "00") return null;
-  if (typeof pocket !== "number") return null;
-  return { row: 4 - columnOf(pocket), col: rowOf(pocket) };
-}
-
-export function buildNumberRows(): number[][] {
-  const rows: number[][] = [];
-  for (let r = 0; r < 12; r++) {
-    const base = r * 3 + 1;
-    rows.push([base, base + 1, base + 2]);
-  }
-  return rows.reverse();
-}
-
-/** Three horizontal lines per SPEC-ROULETTE §13.2 portrait layout (col3, col2, col1). */
-export function portraitNumberLines(): number[][] {
-  const lines: number[][] = [[], [], []];
-  for (let n = 1; n <= 36; n++) {
-    const lineIndex = 3 - columnOf(n);
-    lines[lineIndex]!.push(n);
-  }
-  return lines;
-}
-
-export function numberGridPosition(pocket: number): { gridRow: number; gridCol: number } {
-  return { gridRow: 4 - columnOf(pocket), gridCol: rowOf(pocket) + 1 };
-}
-
-export function dozenForCol(col: number): 1 | 2 | 3 {
-  if (col <= 4) return 1;
-  if (col <= 8) return 2;
-  return 3;
-}
-
-const GRID_W = 14;
-const GRID_H = 3;
-
-function cellCenterFraction(pocket: Pocket): { x: number; y: number } {
-  if (pocket === 0) return { x: 0.5 / GRID_W, y: 0.5 / GRID_H };
-  if (pocket === "00") return { x: 0.5 / GRID_W, y: (2.5 / GRID_H) * (1 / 3) + 2 / GRID_H };
-  const pos = pocketDisplayPos(pocket);
-  if (!pos) return { x: 0.5 / GRID_W, y: 0.5 / GRID_H };
-  return { x: (1 + pos.col - 0.5) / GRID_W, y: (pos.row - 0.5) / GRID_H };
-}
-
-export interface HitZoneStyle {
-  left: string;
-  top: string;
-  width: string;
-  height: string;
-}
-
-export function hitZoneStyle(target: RouletteBetTarget, _rules: RouletteRules): HitZoneStyle {
-  const base = { width: "14%", height: "28%" };
-
-  switch (target.kind) {
-    case "straight": {
-      const c = cellCenterFraction(target.pocket);
-      return {
-        ...base,
-        left: `${c.x * 100}%`,
-        top: `${c.y * 100}%`,
-      };
-    }
-    case "split": {
-      const [a, b] = target.pockets;
-      const ca = cellCenterFraction(a);
-      const cb = cellCenterFraction(b);
-      return {
-        width: "10%",
-        height: "10%",
-        left: `${((ca.x + cb.x) / 2) * 100}%`,
-        top: `${((ca.y + cb.y) / 2) * 100}%`,
-      };
-    }
-    case "street": {
-      const sorted = sortPockets(target.pockets);
-      const mid = sorted[Math.floor(sorted.length / 2)]!;
-      const c = cellCenterFraction(mid);
-      return {
-        width: "8%",
-        height: "12%",
-        left: `${c.x * 100}%`,
-        top: `${c.y * 100}%`,
-      };
-    }
-    case "corner":
-    case "six_line": {
-      const pockets = target.pockets;
-      const cx = pockets.reduce((s: number, p) => s + cellCenterFraction(p).x, 0) / pockets.length;
-      const cy = pockets.reduce((s: number, p) => s + cellCenterFraction(p).y, 0) / pockets.length;
-      return {
-        width: "10%",
-        height: "10%",
-        left: `${cx * 100}%`,
-        top: `${cy * 100}%`,
-      };
-    }
-    case "basket":
-    case "top_line": {
-      return {
-        width: "12%",
-        height: "12%",
-        left: `${(0.5 / GRID_W) * 100}%`,
-        top: `${(0.5 / GRID_H) * 100}%`,
-      };
-    }
-    default:
-      return { width: "10%", height: "10%", left: "50%", top: "50%" };
-  }
-}
-
+/** Inside bets, placed on the felt by felt-layout.ts. */
 export function insideHitZones(rules: RouletteRules): FeltZone[] {
   return enumerateFeltZones(rules).filter((z) =>
     ["straight", "split", "street", "corner", "six_line", "basket", "top_line"].includes(z.type),

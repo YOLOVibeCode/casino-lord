@@ -1,29 +1,71 @@
 @import "./roulette-tokens.css";
 
+/*
+ * Roulette player felt (SPEC-ROULETTE §13.2). Numbers, tap zones and outside bets share one
+ * grid (felt-layout.ts places every item in both orientations), so a tap always lands on
+ * the bet drawn under it. Portrait phones get the vertical table; from 740px wide (room for
+ * twelve 48px numbers) the classic horizontal table.
+ */
 .game-roulette .roulette-player-view {
-  --felt-cell: 3rem;
-  --felt-gap: 2px;
+  container: roulette-felt / inline-size;
+  --felt-line: max(0.25rem, 4px);
+  --felt-rail: max(1.25rem, 20px);
+  --felt-cell: max(3rem, 48px);
+  --felt-out: max(3rem, 48px);
+  --felt-hit: max(1.75rem, 28px);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.5rem;
-  min-width: max(22.5rem, 360px);
   color: var(--roulette-text);
   background: var(--roulette-panel);
 }
 
 .game-roulette .roulette-player-view__body {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   gap: 0.5rem;
-  align-items: flex-start;
 }
 
 .game-roulette .roulette-player-view__sidebar {
-  flex: 0 0 3.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  min-width: 0;
+}
+
+/* Last results: one row of discs, newest first; older ones wrap out of sight. */
+.game-roulette .roulette-player-view__history-col {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  max-height: 2.5rem;
+  overflow: hidden;
+}
+
+.game-roulette .roulette-player-view__section-label {
+  font-size: max(0.875rem, 14px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+/* Hot and cold are on the TV; on a phone they would push the felt down. */
+.game-roulette .roulette-player-view__hotcold-panel {
+  display: none;
+  font-size: max(0.875rem, 14px);
+}
+
+.game-roulette .roulette-player-view__hotcold-title {
+  font-weight: 800;
+  margin-bottom: 0.15rem;
+}
+
+.game-roulette .roulette-player-view__hotcold-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
 }
 
 .game-roulette .roulette-player-view__main {
@@ -34,78 +76,161 @@
   gap: 0.5rem;
 }
 
-.game-roulette .roulette-player-view__history-col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.game-roulette .roulette-player-view__section-label {
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  opacity: 0.7;
-}
-
-.game-roulette .roulette-player-view__hotcold-panel {
-  font-size: 0.65rem;
-}
-
-.game-roulette .roulette-player-view__hotcold-title {
-  font-weight: 700;
-  margin-bottom: 0.15rem;
-}
-
-.game-roulette .roulette-player-view__hotcold-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
 .game-roulette .player-felt {
-  background: radial-gradient(ellipse at 50% 20%, rgba(11, 61, 46, 0.35), transparent 70%);
-  border: 1px solid var(--gold-hairline, rgba(184, 148, 90, 0.3));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* Room for line targets that overhang the table's outer edge. */
+  padding: calc(var(--felt-hit) / 2);
+  background: radial-gradient(ellipse at 50% 20%, rgba(19, 115, 75, 0.45), transparent 70%);
+  border: var(--hairline, 1px) solid var(--gold-hairline);
   border-radius: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--felt-gap);
 }
 
-.game-roulette .player-felt__grid-wrap {
-  position: relative;
-}
+/* ---- The table grid: portrait (default) ---- */
 
-.game-roulette .player-felt__grid {
+.game-roulette .player-felt__table {
   display: grid;
-  grid-template-columns: var(--felt-cell) repeat(12, minmax(var(--felt-cell), 1fr)) var(--felt-cell);
-  grid-template-rows: repeat(3, minmax(var(--felt-cell), auto));
-  gap: var(--felt-gap);
+  /* Even-money bets need room for "BLACK"; dozens wrap to two lines ("2ND / 12"). */
+  grid-template-columns:
+    minmax(4rem, 1fr) minmax(3.25rem, 0.8fr) var(--felt-rail)
+    repeat(3, minmax(0, 1fr) var(--felt-line));
+  grid-template-rows:
+    var(--felt-line) var(--felt-cell) var(--felt-line)
+    repeat(12, var(--felt-cell) var(--felt-line))
+    var(--felt-cell) var(--felt-line);
 }
 
-.game-roulette .player-felt__zero-col {
-  grid-row: 1 / span 3;
-  grid-column: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--felt-gap);
+.game-roulette .player-felt__table .felt-zones,
+.game-roulette .player-felt__table [data-testid="inside-hit-layer"] {
+  display: contents;
 }
 
-.game-roulette .player-felt__zero {
-  flex: 1;
-  min-height: var(--felt-cell);
-  min-width: var(--felt-cell);
+.game-roulette .player-felt__at--cell,
+.game-roulette .player-felt__at--line,
+.game-roulette .player-felt__at--line-start,
+.game-roulette .player-felt__at--upper,
+.game-roulette .player-felt__at--lower,
+.game-roulette .player-felt__at--slot {
+  grid-area: var(--felt-v);
 }
+
+.game-roulette .player-felt__at--line {
+  place-self: center;
+  width: var(--felt-hit);
+  height: var(--felt-hit);
+}
+
+.game-roulette .player-felt__at--line-start {
+  align-self: start;
+  justify-self: center;
+  width: var(--felt-hit);
+  height: var(--felt-hit);
+}
+
+/* 0 and 00 share the zero row: 0 on the left, 00 on the right. */
+.game-roulette .player-felt__at--upper {
+  justify-self: end;
+  width: calc(50% - var(--felt-line) / 2);
+}
+
+.game-roulette .player-felt__at--lower {
+  justify-self: start;
+  width: calc(50% - var(--felt-line) / 2);
+}
+
+.game-roulette .player-felt__at--slot {
+  align-self: center;
+  justify-self: end;
+  width: calc(100% / var(--felt-slots));
+  height: var(--felt-hit);
+  transform: translateX(calc(-100% * var(--felt-slot)));
+}
+
+/* ---- Landscape: the classic horizontal table ---- */
+
+@container roulette-felt (min-width: 740px) {
+  .game-roulette .roulette-player-view__body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .game-roulette .roulette-player-view__sidebar {
+    flex: 0 0 auto;
+    width: 5.5rem;
+  }
+
+  .game-roulette .roulette-player-view__history-col {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: none;
+  }
+
+  .game-roulette .roulette-player-view__hotcold-panel {
+    display: block;
+  }
+
+  .game-roulette .player-felt__table {
+    grid-template-columns:
+      var(--felt-line) var(--felt-cell) var(--felt-line)
+      repeat(12, minmax(0, 1fr) var(--felt-line))
+      var(--felt-cell) var(--felt-line);
+    grid-template-rows:
+      var(--felt-line) var(--felt-cell) var(--felt-line) var(--felt-cell) var(--felt-line)
+      var(--felt-cell) var(--felt-rail) var(--felt-out) var(--felt-out);
+  }
+
+  .game-roulette .player-felt__at--cell,
+  .game-roulette .player-felt__at--line,
+  .game-roulette .player-felt__at--line-start,
+  .game-roulette .player-felt__at--upper,
+  .game-roulette .player-felt__at--lower,
+  .game-roulette .player-felt__at--slot {
+    grid-area: var(--felt-h);
+  }
+
+  .game-roulette .player-felt__at--line-start {
+    align-self: center;
+    justify-self: start;
+  }
+
+  /* 00 above 0 in the zero column. */
+  .game-roulette .player-felt__at--upper,
+  .game-roulette .player-felt__at--lower {
+    justify-self: stretch;
+    width: auto;
+    height: calc(50% - var(--felt-line) / 2);
+  }
+
+  .game-roulette .player-felt__at--upper {
+    align-self: start;
+  }
+
+  .game-roulette .player-felt__at--lower {
+    align-self: end;
+  }
+
+  .game-roulette .player-felt__at--slot {
+    align-self: start;
+    justify-self: center;
+    width: var(--felt-hit);
+    height: calc(100% / var(--felt-slots));
+    transform: translateY(calc(100% * var(--felt-slot)));
+  }
+}
+
+/* ---- Numbers, 2:1 and outside bets ---- */
 
 .game-roulette .player-felt__number {
-  min-height: max(var(--felt-cell), 48px);
-  min-width: max(var(--felt-cell), 48px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.85rem;
-  position: relative;
+  min-width: 0;
+  border: var(--hairline, 1px) solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.3rem;
+  font-size: max(1.125rem, 18px);
+  font-weight: 800;
+  color: #fff;
 }
 
 .game-roulette .player-felt__number--red {
@@ -114,66 +239,71 @@
 
 .game-roulette .player-felt__number--black {
   background: var(--roulette-black);
+  border-color: var(--roulette-black-ring);
 }
 
 .game-roulette .player-felt__number--green {
   background: var(--roulette-green);
 }
 
-.game-roulette .player-felt__column-bet {
-  grid-row: 1 / span 3;
-  display: flex;
-  flex-direction: column;
-  gap: var(--felt-gap);
-}
-
 .game-roulette .player-felt__column-btn {
-  flex: 1;
-  min-height: var(--felt-cell);
-  min-width: var(--felt-cell);
+  background: rgba(0, 0, 0, 0.25);
+  border-color: var(--gold-hairline);
+  font-size: max(1rem, 16px);
+  cursor: pointer;
 }
 
-.game-roulette .player-felt__dozens {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--felt-gap);
+.game-roulette .player-felt__table .felt-zones__zone {
+  min-width: 0;
+  min-height: 0;
+  padding: 0.25rem;
+  border-width: var(--hairline, 1px);
+  border-radius: 0.3rem;
+  font-size: max(0.875rem, 14px);
 }
 
-.game-roulette .player-felt__dozen {
-  min-height: 2.5rem;
+.game-roulette .player-felt__table .felt-zones__label {
+  font-size: max(0.875rem, 14px);
+  letter-spacing: 0;
 }
 
-.game-roulette .player-felt__outsides {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--felt-gap);
+.game-roulette .player-felt__outside--red {
+  background: var(--roulette-red);
 }
 
-.game-roulette .player-felt__outside {
-  min-height: 3.5rem;
+.game-roulette .player-felt__outside--black {
+  background: var(--roulette-black);
 }
 
-.game-roulette .player-felt__hits {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* Gold payouts don't read on red or black fills: white there. */
+.game-roulette .player-felt__outside--red .felt-zones__sublabel,
+.game-roulette .player-felt__outside--black .felt-zones__sublabel {
+  color: #fff;
+  opacity: 1;
 }
+
+/* ---- Tap zones: straights cover their number; line targets sit on top of them ---- */
 
 .game-roulette .player-felt__hit {
-  position: absolute;
-  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+  padding: 0;
   border: none;
+  border-radius: 0.3rem;
   background: transparent;
   cursor: pointer;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0;
-  z-index: 2;
+  touch-action: manipulation;
 }
 
+.game-roulette .player-felt__hit--line {
+  z-index: 2;
+  border-radius: 50%;
+}
+
+.game-roulette .player-felt__hit--line:hover,
 .game-roulette .player-felt__hit:focus-visible {
   outline: 2px solid var(--roulette-gold);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .game-roulette .player-felt__hit--disabled {
@@ -183,15 +313,32 @@
 
 .game-roulette .player-felt__hit-stake {
   position: absolute;
-  bottom: 0;
-  right: 0;
+  right: 0.1rem;
+  bottom: 0.1rem;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.55rem;
-  background: rgba(0, 0, 0, 0.55);
-  padding: 0.1rem;
-  border-radius: 0.15rem;
+  padding: 0.1rem 0.2rem;
+  font-size: max(0.875rem, 14px);
+  font-weight: 800;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 0.2rem;
+  pointer-events: none;
+}
+
+.game-roulette .player-felt__hit--line .player-felt__hit-stake {
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #111;
+  background: var(--roulette-gold);
+  border-radius: 50%;
+}
+
+.game-roulette .player-felt__hit--line .player-felt__hit-stake .chip-stack {
+  display: none;
 }
 
 .game-roulette .player-felt__magnifier {
@@ -219,12 +366,14 @@
 
 .game-roulette .player-felt__repeat,
 .game-roulette .player-felt__racetrack-toggle {
-  padding: 0.5rem 0.75rem;
+  min-height: max(2.75rem, 44px);
+  padding: 0.5rem 0.875rem;
   border-radius: 0.375rem;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.08);
   color: inherit;
-  font-size: 0.8rem;
+  font-size: max(0.9375rem, 15px);
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -249,8 +398,10 @@
 }
 
 .game-roulette .player-felt__sector-btn {
-  padding: 0.35rem 0.5rem;
-  font-size: 0.7rem;
+  min-height: max(2.75rem, 44px);
+  padding: 0.5rem 0.75rem;
+  font-size: max(0.875rem, 14px);
+  font-weight: 700;
   border-radius: 0.25rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.06);
@@ -265,9 +416,10 @@
 }
 
 .game-roulette .player-felt__track-num {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 0.6rem;
+  width: max(2.5rem, 40px);
+  height: max(2.5rem, 40px);
+  font-size: max(0.875rem, 14px);
+  font-weight: 800;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
@@ -284,36 +436,6 @@
 
 .game-roulette .player-felt__track-num--green {
   background: var(--roulette-green);
-}
-
-@media (min-width: 360px) {
-  .game-roulette .roulette-player-view {
-    --felt-cell: 3rem;
-  }
-}
-
-@media (orientation: landscape) and (min-width: 640px) {
-  .game-roulette .roulette-player-view__body {
-    flex-direction: row-reverse;
-  }
-}
-
-@media (min-width: 768px) {
-  .game-roulette .roulette-player-view {
-    --felt-cell: 4.75rem;
-    padding: 0.5rem 0.75rem;
-  }
-
-  .game-roulette .player-felt__track-num {
-    width: 2.5rem;
-    height: 2.5rem;
-    font-size: 0.8rem;
-  }
-
-  .game-roulette .player-felt__sector-btn {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8rem;
-  }
 }
 
 .game-roulette .roulette-player-view__chip {
