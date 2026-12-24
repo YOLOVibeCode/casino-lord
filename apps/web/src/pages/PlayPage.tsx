@@ -1,4 +1,5 @@
 import {
+  PLAYER_COLOR_NAMES,
   PLAYER_COLORS,
   isValidTableCode,
   normalizeTableCode,
@@ -27,21 +28,6 @@ const NAME_MAX_LENGTH = 16;
 function firstAvailableColor(takenColors: string[]): string {
   return PLAYER_COLORS.find((c) => !takenColors.includes(c)) ?? PLAYER_COLORS[0]!;
 }
-
-const COLOR_LABELS = [
-  "Red",
-  "Blue",
-  "Green",
-  "Orange",
-  "Purple",
-  "Pink",
-  "Teal",
-  "Yellow",
-  "Cyan",
-  "Lime",
-  "Indigo",
-  "Rose",
-];
 
 const ACTION_LABELS: Record<SyncErrorAction, string> = {
   retry: "Try again",
@@ -410,7 +396,7 @@ export function PlayPage(_props: { path?: string }) {
         <fieldset class="play-page__colors">
           <legend>Colour</legend>
           <div class="play-page__swatch-row">
-            {PLAYER_COLORS.map((c, i) => {
+            {PLAYER_COLORS.map((c) => {
               const isTaken = takenColors.includes(c);
               return (
                 <div key={c} class="play-page__swatch-wrap">
@@ -418,14 +404,14 @@ export function PlayPage(_props: { path?: string }) {
                     type="button"
                     class={`play-page__swatch${color === c ? " play-page__swatch--selected" : ""}${isTaken ? " play-page__swatch--taken" : ""}`}
                     style={{ background: c }}
-                    aria-label={isTaken ? `${COLOR_LABELS[i] ?? c} taken` : (COLOR_LABELS[i] ?? c)}
+                    aria-label={isTaken ? `${PLAYER_COLOR_NAMES[c]} taken` : PLAYER_COLOR_NAMES[c]}
                     aria-pressed={color === c}
                     disabled={isTaken}
                     onClick={() => setColor(c)}
                     data-testid={`color-${c}`}
                   />
                   <span class="play-page__swatch-label">
-                    {isTaken ? "taken" : (COLOR_LABELS[i] ?? c)}
+                    {isTaken ? "taken" : PLAYER_COLOR_NAMES[c]}
                   </span>
                 </div>
               );
