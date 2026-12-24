@@ -10,6 +10,7 @@
 .bank-panel {
   width: 100%;
   max-height: 85vh;
+  max-height: 85dvh;
   overflow-y: auto;
   background: var(--panel-bg, #1a1a1a);
   border-top: 1px solid var(--gold-hairline, #c9a227);
@@ -97,7 +98,7 @@
 
 .bank-panel__toast {
   position: fixed;
-  bottom: 1rem;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   padding: 0.75rem 1rem;
@@ -106,5 +107,5 @@
   border-radius: 0.5rem;
   z-index: 110;
   max-width: 90vw;
-  font-size: 0.9rem;
+  font-size: max(0.9375rem, 15px);
 }

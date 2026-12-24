@@ -16,6 +16,8 @@
   border: 1px solid var(--gold-hairline, rgba(212, 175, 55, 0.35));
   border-radius: 0.75rem 0.75rem 0 0;
   padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom, 0));
+  max-height: 90dvh;
+  overflow-y: auto;
 }
 
 .ui-sheet__header {
@@ -42,7 +44,7 @@
 
 .ui-sheet__btn {
   flex: 1;
-  min-height: 3rem;
+  min-height: max(3rem, 48px);
   border-radius: 0.5rem;
   border: 1px solid var(--gold-hairline, rgba(212, 175, 55, 0.35));
   background: rgba(255, 255, 255, 0.06);

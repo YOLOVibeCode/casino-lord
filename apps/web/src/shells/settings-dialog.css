@@ -14,6 +14,7 @@
   border-radius: 0.5rem;
   width: min(26.25rem, 95vw);
   max-height: 85vh;
+  max-height: 85dvh;
   display: flex;
   flex-direction: column;
   color: var(--text, #eee);
@@ -94,7 +95,7 @@
 }
 
 .settings-dialog__field label {
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted, #aaa);
 }
 
@@ -146,7 +147,7 @@
 }
 
 .animation-editor__badge {
-  font-size: 0.7rem;
+  font-size: max(0.875rem, 14px);
   text-transform: uppercase;
   color: var(--text-muted, #aaa);
   border: 1px solid var(--border, #444);
@@ -155,7 +156,7 @@
 }
 
 .animation-editor__override {
-  font-size: 0.7rem;
+  font-size: max(0.875rem, 14px);
   color: var(--accent, #c9a227);
 }
 
@@ -167,7 +168,7 @@
 
 .animation-editor__vars {
   color: var(--text-muted, #aaa);
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .animation-editor__actions {
@@ -193,13 +194,13 @@
 
 .settings-dialog__hint {
   margin: 0 0 0.75rem;
-  font-size: 0.8rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted, #aaa);
 }
 
 .settings-dialog__help {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted, #aaa);
   line-height: 1.35;
 }
@@ -215,7 +216,7 @@
 }
 
 .settings-dialog__fieldset legend {
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
   color: var(--text-muted, #aaa);
   margin-bottom: 0.35rem;
 }

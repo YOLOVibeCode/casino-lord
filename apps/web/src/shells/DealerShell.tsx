@@ -1,4 +1,4 @@
-import { Icon } from "@casino-lord/ui";
+import { Icon, readableTextOn } from "@casino-lord/ui";
 import { createElement } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -347,10 +347,6 @@ export function DealerShell({
     [clearConfirmTimer],
   );
 
-  const confirmStyle = confirmState?.color
-    ? { borderColor: confirmState.color, color: confirmState.color }
-    : undefined;
-
   const handleExport = useCallback(
     async (opts?: { toastMessage?: string }) => {
       try {
@@ -486,6 +482,16 @@ export function DealerShell({
   const syncStore = isSyncStore(store) ? store : null;
   const connectionState = syncStore?.getConnectionState() ?? null;
   const readOnly = syncStore?.isReadOnly() ?? false;
+  // Ready to confirm: the button fills with the result's colour, text black or white for
+  // contrast (black pockets and cream chips included). Not ready: the neutral disabled look.
+  const confirmStyle =
+    confirmState?.color && confirmState.enabled && !readOnly
+      ? {
+          background: confirmState.color,
+          borderColor: confirmState.color,
+          color: readableTextOn(confirmState.color),
+        }
+      : undefined;
   const virtualPending = store.getVirtualPending?.() ?? null;
 
   useEffect(() => {
@@ -937,11 +943,13 @@ export function DealerShell({
                       style={{ transform: `scaleX(${confirmProgress})` }}
                     />
                   )}
-                  <span class="with-icon">
-                    <Icon name="check" />
-                    {editingEnvelope ? "SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                  <span class="dealer-shell__confirm-label">
+                    <span class="with-icon">
+                      <Icon name="check" />
+                      {editingEnvelope ? "SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                    </span>
                     {confirmState?.badges && (
-                      <span class="dealer-shell__badges"> · {confirmState.badges.join(" · ")}</span>
+                      <span class="dealer-shell__badges">{confirmState.badges.join(" · ")}</span>
                     )}
                   </span>
                 </button>
