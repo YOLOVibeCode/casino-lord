@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { cleanup, render, screen } from "@testing-library/preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnimationLayer, type ActiveSegment } from "./AnimationLayer.js";
 
 function segment(
@@ -29,9 +29,35 @@ describe("AnimationLayer", () => {
     expect(document.querySelector('[data-style="flash"][data-phase="main"]')).toBeTruthy();
   });
 
-  it("renders burst canvas", () => {
+  it("renders burst as SVG, never a canvas", () => {
     render(<AnimationLayer segments={[segment("burst", { anchor: { x: 10, y: 10 } })]} />);
-    expect(document.querySelector('[data-style="burst"]')).toBeTruthy();
+    expect(document.querySelector('svg[data-style="burst"]')).toBeTruthy();
+    expect(document.querySelector("canvas")).toBeNull();
+  });
+
+  it("draws sparks in the overlay's own coordinates once it has a size", () => {
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 1920, height: 1080, top: 0, left: 0 } as DOMRect);
+    try {
+      render(
+        <AnimationLayer
+          segments={[
+            segment("burst", { anchor: { x: 300, y: 400 } }),
+            segment("particles", { id: "particles-1" }),
+          ]}
+        />,
+      );
+      const burst = document.querySelector('svg[data-style="burst"]')!;
+      expect(burst.getAttribute("viewBox")).toBe("0 0 1920 1080");
+      // Intensity 2: 40 discs, all starting at the anchor.
+      const discs = burst.querySelectorAll("circle");
+      expect(discs).toHaveLength(40);
+      expect(discs[0]!.getAttribute("transform")).toBe("translate(300 400)");
+      expect(document.querySelectorAll('svg[data-style="particles"] rect')).toHaveLength(40);
+    } finally {
+      rect.mockRestore();
+    }
   });
 
   it("renders sweep banner and particles", () => {
@@ -71,6 +97,7 @@ describe("AnimationLayer", () => {
     );
     expect(document.querySelector('[data-style="spin"][data-phase="main"]')).toBeTruthy();
     expect(document.querySelector('[data-style="chips"][data-phase="main"]')).toBeTruthy();
+    expect(document.querySelectorAll("svg.animation-layer__chip").length).toBeGreaterThan(0);
   });
 
   it("renders shake marker and omits none", () => {
