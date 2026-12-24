@@ -49,10 +49,12 @@ function HotColdPanel({
   title,
   pockets,
   counts,
+  rules,
 }: {
   title: string;
   pockets: Pocket[];
   counts: Record<string, number>;
+  rules: RouletteRules;
 }) {
   return (
     <div class="display-view__hotcold-panel">
@@ -63,12 +65,52 @@ function HotColdPanel({
           class="display-view__hotcold-row"
           data-testid={`${title.toLowerCase()}-${pocketKey(p)}`}
         >
-          <span>{formatPocket(p)}</span>
-          <span>×{counts[pocketKey(p)] ?? 0}</span>
+          <NumberDisc
+            value={formatPocket(p)}
+            tone={pocketColorClass(p, rules)}
+            class="display-view__hotcold-disc"
+          />
+          <span class="display-view__hotcold-count">×{counts[pocketKey(p)] ?? 0}</span>
         </div>
       ))}
     </div>
   );
+}
+
+interface PercentCell {
+  label: string;
+  value: number;
+  tone?: "red" | "black" | "green";
+}
+
+/** The percentage board, one row per group: colour, parity, range, dozens, columns. */
+function percentGroups(state: RouletteState): PercentCell[][] {
+  const p = state.percentages;
+  return [
+    [
+      { label: "RED", value: p.red, tone: "red" },
+      { label: "BLACK", value: p.black, tone: "black" },
+      { label: "GREEN", value: p.green, tone: "green" },
+    ],
+    [
+      { label: "ODD", value: p.odd },
+      { label: "EVEN", value: p.even },
+    ],
+    [
+      { label: "LOW", value: p.low },
+      { label: "HIGH", value: p.high },
+    ],
+    [
+      { label: "1st 12", value: p.dozen[0] },
+      { label: "2nd 12", value: p.dozen[1] },
+      { label: "3rd 12", value: p.dozen[2] },
+    ],
+    [
+      { label: "COL 1", value: p.column[0] },
+      { label: "COL 2", value: p.column[1] },
+      { label: "COL 3", value: p.column[2] },
+    ],
+  ];
 }
 
 export function DisplayView({ state, rules, layout }: DisplayViewProps) {
@@ -87,7 +129,8 @@ export function DisplayView({ state, rules, layout }: DisplayViewProps) {
       data-layout={layoutId}
     >
       <header class="display-view__header">
-        Spins {counted} · Last {lastLabel}
+        <span>Spins {counted}</span>
+        <span class="display-view__last">Last {lastLabel}</span>
       </header>
 
       <div class="display-view__body">
@@ -107,29 +150,24 @@ export function DisplayView({ state, rules, layout }: DisplayViewProps) {
 
         <aside class="display-view__stats-col">
           <div class="display-view__hotcold">
-            <HotColdPanel title="HOT" pockets={state.hot} counts={state.counts} />
-            <HotColdPanel title="COLD" pockets={state.cold} counts={state.counts} />
+            <HotColdPanel title="HOT" pockets={state.hot} counts={state.counts} rules={rules} />
+            <HotColdPanel title="COLD" pockets={state.cold} counts={state.counts} rules={rules} />
           </div>
 
           <div class="display-view__percentages" data-testid="display-percentages">
-            <div>
-              RED {state.percentages.red}% · BLACK {state.percentages.black}% · GREEN{" "}
-              {state.percentages.green}%
-            </div>
-            <div>
-              ODD {state.percentages.odd}% · EVEN {state.percentages.even}%
-            </div>
-            <div>
-              LOW {state.percentages.low}% · HIGH {state.percentages.high}%
-            </div>
-            <div>
-              1st 12 {state.percentages.dozen[0]}% · 2nd 12 {state.percentages.dozen[1]}% · 3rd 12{" "}
-              {state.percentages.dozen[2]}%
-            </div>
-            <div>
-              COL 1 {state.percentages.column[0]}% · COL 2 {state.percentages.column[1]}% · COL 3{" "}
-              {state.percentages.column[2]}%
-            </div>
+            {percentGroups(state).map((group) => (
+              <dl key={group[0]!.label} class="display-view__pct-row">
+                {group.map((cell) => (
+                  <div
+                    key={cell.label}
+                    class={`display-view__pct${cell.tone ? ` display-view__pct--${cell.tone}` : ""}`}
+                  >
+                    <dt>{cell.label}</dt>
+                    <dd>{cell.value}%</dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
           </div>
         </aside>
       </div>

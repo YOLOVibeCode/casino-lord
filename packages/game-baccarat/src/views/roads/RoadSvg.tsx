@@ -34,6 +34,7 @@ export function RoadFrame({
     <svg
       class={`road-svg${fluid ? " road-svg--fluid" : ""}${extraClass ? ` ${extraClass}` : ""}`}
       viewBox={`0 0 ${cols} ${rows}`}
+      preserveAspectRatio="xMinYMin meet"
       style={{ "--road-cols": String(cols), "--road-rows": String(rows) }}
       focusable="false"
     >

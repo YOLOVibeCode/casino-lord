@@ -1,12 +1,5 @@
 {
   "apps/web/public/icon-192.png :: home-screen PNG without its SVG master apps/web/public/icon.svg": 1,
   "apps/web/public/icon-512-maskable.png :: home-screen PNG without its SVG master apps/web/public/icon-maskable.svg": 1,
-  "apps/web/public/icon-512.png :: home-screen PNG without its SVG master apps/web/public/icon.svg": 1,
-  "packages/game-baccarat/src/views/display-view.css :: fixed 8px on gap": 3,
-  "packages/game-baccarat/src/views/display-view.css :: fixed 8px on padding": 2,
-  "packages/game-baccarat/src/views/display-view.css :: fixed 16px on gap": 1,
-  "packages/game-baccarat/src/views/display-view.css :: fixed 12px on padding": 1,
-  "packages/game-baccarat/src/views/display-view.css :: fixed 4px on margin-bottom": 2,
-  "packages/game-blackjack/src/views/display-view.css :: fixed 6px on border-radius": 1,
-  "packages/game-blackjack/src/views/display-view.css :: fixed 3px on border-radius": 1
+  "apps/web/public/icon-512.png :: home-screen PNG without its SVG master apps/web/public/icon.svg": 1
 }

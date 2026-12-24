@@ -75,7 +75,10 @@ function SeatPanel({
         return (
           <div class="display-view__hand" key={hi} data-testid={`seat-${seat}-hand-${hi}`}>
             {entryDepth === "full" && hand.cards.length > 0 && (
-              <div class="display-view__hand-cards">
+              <div
+                class="display-view__hand-cards"
+                style={{ "--cards": String(hand.cards.length) }}
+              >
                 {hand.cards.map((c, ci) => (
                   <span key={ci}>{renderCard(c)}</span>
                 ))}
@@ -119,7 +122,10 @@ export function DisplayView({ state, rules, layout }: DisplayViewProps) {
     >
       <div class="display-view__dealer" data-testid="dealer-hand">
         <div class="display-view__dealer-label">DEALER</div>
-        <div class="display-view__dealer-cards">
+        <div
+          class="display-view__dealer-cards"
+          style={{ "--cards": String(Math.max(dealerCards.length, 1)) }}
+        >
           {dealerCards.length === 0 && "—"}
           {dealerCards.map((c, i) => (
             <span key={i}>{renderCard(c, holeHidden && i === 1)}</span>
@@ -161,13 +167,16 @@ export function DisplayView({ state, rules, layout }: DisplayViewProps) {
             Cards {state.cardsSeen} / {state.cardsTotal}
           </div>
         </div>
-        <div class="display-view__stats">
-          {(showLargeStats ? stats : stats.slice(0, 6)).map((row) => (
-            <span class="display-view__stat" key={row.label}>
-              {row.label}: {row.value}
-            </span>
-          ))}
-        </div>
+        {/* The side column shows the headline stats; Stats Focus lists all of them here. */}
+        {showLargeStats && (
+          <div class="display-view__stats">
+            {stats.map((row) => (
+              <span class="display-view__stat" key={row.label}>
+                {row.label}: {row.value}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

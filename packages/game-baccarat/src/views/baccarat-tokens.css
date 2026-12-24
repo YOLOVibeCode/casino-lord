@@ -9,10 +9,6 @@
   --road-cell-size: 1.375rem;
 }
 
-[data-road-fit="true"] .baccarat-display {
-  --road-cell-size: clamp(1.375rem, 2.2vmin, 2rem);
-}
-
 .baccarat-display {
   color: var(--baccarat-text);
 }

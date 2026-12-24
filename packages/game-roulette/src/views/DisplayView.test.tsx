@@ -41,7 +41,7 @@ describe("DisplayView", () => {
     expect(screen.getByTestId("history-chip-1")).toBeTruthy();
     expect(screen.getByTestId("history-chip-0").getAttribute("class")).toContain("--green");
     expect(screen.getByTestId("history-chip-17").getAttribute("class")).toContain("--black");
-    expect(screen.getByRole("img", { name: "17 black" })).toBeTruthy();
+    expect(screen.getByTestId("history-chip-17").getAttribute("aria-label")).toBe("17 black");
   });
 
   it("orders hot numbers by hit count", () => {

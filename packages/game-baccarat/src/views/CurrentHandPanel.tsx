@@ -41,30 +41,30 @@ export function CurrentHandPanel({ state }: CurrentHandPanelProps) {
   return (
     <div class="current-hand-panel" data-testid="current-hand-panel">
       <div class="current-hand-panel__row">
-        <span class="current-hand-panel__side current-hand-panel__side--P">P:</span>
-        <div class="current-hand-panel__cards">
-          {hasLive || result?.cards
-            ? renderCards(displaySlots, PLAYER_SLOTS)
-            : result && !result.cards
-              ? null
-              : null}
+        <div class="current-hand-panel__head">
+          <span class="current-hand-panel__side current-hand-panel__side--P">PLAYER</span>
+          {playerTotal !== null && (
+            <span class="current-hand-panel__total" data-testid="display-player-total">
+              {playerTotal}
+            </span>
+          )}
         </div>
-        {playerTotal !== null && (
-          <span class="current-hand-panel__total" data-testid="display-player-total">
-            = {playerTotal}
-          </span>
-        )}
+        <div class="current-hand-panel__cards">
+          {hasLive || result?.cards ? renderCards(displaySlots, PLAYER_SLOTS) : null}
+        </div>
       </div>
       <div class="current-hand-panel__row">
-        <span class="current-hand-panel__side current-hand-panel__side--B">B:</span>
+        <div class="current-hand-panel__head">
+          <span class="current-hand-panel__side current-hand-panel__side--B">BANKER</span>
+          {bankerTotal !== null && (
+            <span class="current-hand-panel__total" data-testid="display-banker-total">
+              {bankerTotal}
+            </span>
+          )}
+        </div>
         <div class="current-hand-panel__cards">
           {hasLive || result?.cards ? renderCards(displaySlots, BANKER_SLOTS) : null}
         </div>
-        {bankerTotal !== null && (
-          <span class="current-hand-panel__total" data-testid="display-banker-total">
-            = {bankerTotal}
-          </span>
-        )}
       </div>
       {hint && <div class="current-hand-panel__hint">{hint}</div>}
       {!hasLive && result && (
