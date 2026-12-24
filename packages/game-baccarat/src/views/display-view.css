@@ -8,7 +8,8 @@
   gap: var(--s-3);
   height: 100%;
   min-height: 0;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  /* The hand's column is wide enough for three 18u cards beside the side's name and total. */
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "bead big big"
@@ -99,25 +100,29 @@
   grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
 }
 
+/*
+ * Portrait: the hand spans two of three columns and gets 54u of height, so its cards are as
+ * big as in landscape (19u); the three derived roads share one row to leave room for it.
+ */
 .game-baccarat .display-view--portrait {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto minmax(calc(var(--u) * 44), auto) auto auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto minmax(calc(var(--u) * 54), auto) auto auto;
   grid-template-areas:
-    "big big"
-    "bead hand"
-    "eye small"
-    "pig foot";
+    "big big big"
+    "hand hand bead"
+    "eye small pig"
+    "foot foot foot";
 }
 
 @container (orientation: portrait) {
   .game-baccarat .baccarat-display {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto minmax(calc(var(--u) * 44), auto) auto auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(calc(var(--u) * 54), auto) auto auto;
     grid-template-areas:
-      "big big"
-      "bead hand"
-      "eye small"
-      "pig foot";
+      "big big big"
+      "hand hand bead"
+      "eye small pig"
+      "foot foot foot";
   }
 
   .game-baccarat .display-view--roads-only {

@@ -20,8 +20,17 @@
     container-type: size;
   }
 
+  /*
+   * As big as the panel allows, up to 22u: two rows of cards in its height, and across its
+   * width one row of the side's name and total (about 15u) plus three cards, the third
+   * turned sideways (about 2.4 card heights). The hand never spills out of its panel.
+   */
   .game-baccarat .current-hand-panel {
-    --playing-card-h: min(calc(var(--u) * 18), calc((100cqh - var(--u) * 16) / 2));
+    --playing-card-h: min(
+      calc(var(--u) * 22),
+      calc((100cqh - var(--u) * 16) / 2),
+      calc((100cqw - var(--u) * 15) / 2.4)
+    );
   }
 }
 
