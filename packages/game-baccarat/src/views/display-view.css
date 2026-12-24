@@ -3,12 +3,13 @@
  * Sizes are multiples of --u (the board unit), so the board doubles from 1080p to 4K.
  */
 .game-baccarat .baccarat-display {
-  --road-cell-size: calc(var(--u) * 4.6);
+  --road-big-cell: calc(var(--u) * 4.6);
+  --road-cell-size: var(--road-big-cell);
   display: grid;
   gap: var(--s-3);
   height: 100%;
   min-height: 0;
-  /* The hand's column is wide enough for three 18u cards beside the side's name and total. */
+  /* The hand's column is wide enough for three big cards beside the side's name and total. */
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
@@ -51,9 +52,21 @@
   min-width: 0;
 }
 
+/*
+ * Road cells are 4.6u (derived roads 3.2u), or smaller on a board too short to stack all six
+ * roads at that size (Solo's display pane): six big-road rows and twelve derived rows at
+ * 3.2/4.6 of a big cell, plus about 14u of labels and gaps. A TV board (81u tall at 1080p)
+ * always gets the full size.
+ */
+@supports (height: 1cqh) {
+  .game-baccarat .baccarat-display {
+    --road-big-cell: min(calc(var(--u) * 4.6), calc((100cqh - var(--u) * 14) / 14.35));
+  }
+}
+
 /* Derived roads use smaller cells, as on a casino board. */
 .game-baccarat .baccarat-display .derived-road {
-  --road-cell-size: calc(var(--u) * 3.2);
+  --road-cell-size: calc(var(--road-big-cell) * 3.2 / 4.6);
 }
 
 .game-baccarat .display-view__footer {
