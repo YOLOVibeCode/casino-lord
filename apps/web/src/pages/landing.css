@@ -87,7 +87,7 @@
 }
 
 .landing__host-actions button {
-  min-height: 2.75rem;
+  min-height: var(--tap);
   padding: 0 1.25rem;
   border: 1px solid var(--gold-hairline);
   border-radius: 0.5rem;
@@ -118,17 +118,30 @@
 }
 
 .landing__sheet {
+  display: flex;
+  flex-direction: column;
   background: var(--panel-bg);
   border: 1px solid var(--gold-hairline);
-  border-radius: 0.5rem;
-  padding: 1.5rem;
-  max-width: 24rem;
-  width: 90vw;
-  /* Never taller than the screen: the form scrolls inside, so Create is always reachable. */
+  border-radius: 0.75rem;
+  max-width: 26rem;
+  width: 92vw;
+  /* Never taller than the screen: the form scrolls, its buttons stay below it. */
   max-height: calc(100vh - 2rem);
   max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+}
+
+.landing__sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 1.25rem 1.25rem 0.5rem;
+}
+
+.landing__sheet h2 {
+  margin: 0 0 0.5rem;
+  font-size: max(1.375rem, 22px);
 }
 
 .landing__sheet fieldset {
@@ -137,13 +150,115 @@
   padding: 0;
 }
 
+.landing__sheet legend {
+  padding: 0;
+  margin-bottom: 0.375rem;
+  color: var(--gold-accent);
+  font-weight: 700;
+}
+
+/* Each choice is a full-width row you can tap anywhere on. */
 .landing__option {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--tap);
   margin: 0.5rem 0;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landing__option:has(input:checked) {
+  border-color: var(--gold-accent);
+  background: rgba(255, 201, 64, 0.14);
+}
+
+.landing__option:has(input:disabled) {
+  border-style: dashed;
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.landing__option input[type="radio"],
+.landing__option input[type="checkbox"] {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--gold-accent);
+}
+
+.landing__option--nested {
+  margin-left: 1.25rem;
 }
 
 .landing__option--disabled {
   opacity: 0.5;
+}
+
+.landing__field {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+
+.landing__sheet input[type="text"],
+.landing__sheet input[type="number"] {
+  min-height: var(--tap);
+  min-width: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--gold-hairline);
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  /* 16px or more: iPhones zoom into smaller text boxes. */
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+
+.landing__option input[type="number"] {
+  width: 7rem;
+  margin-left: auto;
+}
+
+.landing__code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+
+.landing__sheet button {
+  min-height: var(--tap);
+  padding: 0 1.25rem;
+  border: 1px solid var(--gold-hairline);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.landing__sheet-body button {
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+.landing__sheet .landing__primary {
+  border-color: var(--gold-accent);
+  background: var(--gold-accent);
+  color: #111318;
+  font-weight: 800;
+}
+
+.landing__sheet button:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: progress;
 }
 
 .landing__field-help {
@@ -158,12 +273,13 @@
 }
 
 .landing__error {
-  color: #e57373;
-  font-size: 0.875rem;
+  color: #ff8a80;
+  font-size: max(0.875rem, 14px);
+  font-weight: 600;
 }
 
 .landing__dealer-join {
-  margin-top: 1rem;
+  margin-top: 0.5rem;
 }
 
 .landing__staff {
@@ -173,15 +289,25 @@
 .landing__staff summary {
   cursor: pointer;
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  padding: 0.625rem 0;
 }
 
-.landing__sheet-close {
-  margin-top: 1rem;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
+.landing__sheet-actions {
+  flex: none;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--gold-hairline);
+  background: var(--panel-raised);
+}
+
+.landing__sheet-actions .landing__primary {
+  flex: 1 1 auto;
+}
+
+.landing__sheet-actions .landing__sheet-close {
+  margin-left: auto;
 }
 
 .landing__your-tables {
@@ -236,7 +362,7 @@
 }
 
 .landing__your-tables-actions button {
-  min-height: 2rem;
+  min-height: var(--tap);
   padding: 0 0.75rem;
   border: 1px solid var(--gold-hairline);
   border-radius: 0.375rem;

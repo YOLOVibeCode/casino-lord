@@ -265,194 +265,218 @@ export function LandingPage(_props: { path?: string }) {
             onClick={(e) => e.stopPropagation()}
             data-testid="landing-sheet"
           >
-            {sheet === "create" && (
-              <>
-                <h2>Create table</h2>
-                <fieldset>
-                  <legend>Game</legend>
-                  {GAMES.map((game) => (
-                    <label key={game.id} class="landing__option">
+            <div class="landing__sheet-body">
+              {sheet === "create" && (
+                <>
+                  <h2>Create table</h2>
+                  <fieldset>
+                    <legend>Game</legend>
+                    {GAMES.map((game) => (
+                      <label key={game.id} class="landing__option">
+                        <input
+                          type="radio"
+                          name="game"
+                          value={game.id}
+                          checked={selectedGame === game.id}
+                          disabled={!game.enabled}
+                          onChange={() => setSelectedGame(game.id)}
+                        />
+                        {game.name}
+                        {!game.enabled && " (coming soon)"}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <fieldset>
+                    <legend>Participation</legend>
+                    <p class="landing__field-help" data-testid="participation-help">
+                      Dealer only: a scoreboard — you record results, no phones join. With players:
+                      phones may join as players to bet from their phones.
+                    </p>
+                    <label class="landing__option">
                       <input
                         type="radio"
-                        name="game"
-                        value={game.id}
-                        checked={selectedGame === game.id}
-                        disabled={!game.enabled}
-                        onChange={() => setSelectedGame(game.id)}
+                        name="participation"
+                        checked={!withPlayers}
+                        onChange={() => setWithPlayers(false)}
                       />
-                      {game.name}
-                      {!game.enabled && " (coming soon)"}
+                      Dealer only
                     </label>
-                  ))}
-                </fieldset>
-                <fieldset>
-                  <legend>Participation</legend>
-                  <p class="landing__field-help" data-testid="participation-help">
-                    Dealer only: a scoreboard — you record results, no phones join. With players:
-                    phones may join as players to bet from their phones.
-                  </p>
-                  <label class="landing__option">
-                    <input
-                      type="radio"
-                      name="participation"
-                      checked={!withPlayers}
-                      onChange={() => setWithPlayers(false)}
-                    />
-                    Dealer only
-                  </label>
-                  <label class="landing__option">
-                    <input
-                      type="radio"
-                      name="participation"
-                      checked={withPlayers}
-                      onChange={() => setWithPlayers(true)}
-                    />
-                    With players
-                  </label>
-                  {withPlayers && (
-                    <>
-                      <label class="landing__option landing__option--nested">
-                        <input
-                          type="checkbox"
-                          data-testid="house-bank-checkbox"
-                          checked={houseBank}
-                          onChange={(e) => setHouseBank((e.target as HTMLInputElement).checked)}
-                        />
-                        House bank (issue play chips)
-                      </label>
-                      <p class="landing__field-help" data-testid="house-bank-help">
-                        {houseBank
-                          ? "House bank: you issue play chips; the app tracks bankrolls and settles automatically."
-                          : "No house bank: players track chips themselves; bets are declared for display and the app shows what each bet would pay."}
-                      </p>
-                      {houseBank && (
-                        <label class="landing__option landing__option--nested">
-                          Buy-in chips
-                          <input
-                            type="number"
-                            min={1}
-                            data-testid="buy-in-input"
-                            value={defaultBuyIn}
-                            onInput={(e) =>
-                              setDefaultBuyIn(Number((e.target as HTMLInputElement).value))
-                            }
-                          />
-                        </label>
-                      )}
-                    </>
-                  )}
-                </fieldset>
-                <fieldset>
-                  <legend>Outcome</legend>
-                  <p class="landing__field-help" data-testid="outcome-help">
-                    Physical: you enter real-world results. Virtual: the Virtual Dealer generates
-                    results; players may be the shooter or play their own hands.
-                  </p>
-                  <label class="landing__option">
-                    <input
-                      type="radio"
-                      name="outcome"
-                      data-testid="outcome-physical"
-                      checked={!outcomeVirtual}
-                      onChange={() => setOutcomeVirtual(false)}
-                    />
-                    Physical
-                  </label>
-                  <label class="landing__option">
-                    <input
-                      type="radio"
-                      name="outcome"
-                      data-testid="outcome-virtual"
-                      checked={outcomeVirtual}
-                      disabled={!enableVirtual}
-                      onChange={() => setOutcomeVirtual(true)}
-                    />
-                    Virtual
-                  </label>
-                  {!enableVirtual && (
-                    <p class="landing__sync-note" data-testid="virtual-disabled-note">
-                      Virtual outcomes are disabled on this server.
-                    </p>
-                  )}
-                </fieldset>
-                <p class="landing__field-help landing__field-help--sheet-note">
-                  Play chips only — no real money, ever.
-                </p>
-                {joinError && <p class="landing__error">{joinError}</p>}
-                <button type="button" disabled={creating} onClick={() => void handleCreate()}>
-                  {creating ? "Creating…" : "Create"}
-                </button>
-              </>
-            )}
-
-            {sheet === "join" && (
-              <>
-                <h2>Join table</h2>
-                {!lookup ? (
-                  <>
-                    <label>
-                      Table code
+                    <label class="landing__option">
                       <input
-                        type="text"
-                        value={joinCode}
-                        onInput={(e) => setJoinCode((e.target as HTMLInputElement).value)}
-                        placeholder="K7X2PQ"
-                        data-testid="join-code-input"
+                        type="radio"
+                        name="participation"
+                        checked={withPlayers}
+                        onChange={() => setWithPlayers(true)}
                       />
+                      With players
                     </label>
-                    {joinError && <p class="landing__error">{joinError}</p>}
-                    <button type="button" onClick={() => void handleJoinLookup()}>
-                      Continue
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      Table <strong>{lookup.code}</strong> (
-                      {getGame(lookup.game)?.name ?? lookup.game})
+                    {withPlayers && (
+                      <>
+                        <label class="landing__option landing__option--nested">
+                          <input
+                            type="checkbox"
+                            data-testid="house-bank-checkbox"
+                            checked={houseBank}
+                            onChange={(e) => setHouseBank((e.target as HTMLInputElement).checked)}
+                          />
+                          House bank (issue play chips)
+                        </label>
+                        <p class="landing__field-help" data-testid="house-bank-help">
+                          {houseBank
+                            ? "House bank: you issue play chips; the app tracks bankrolls and settles automatically."
+                            : "No house bank: players track chips themselves; bets are declared for display and the app shows what each bet would pay."}
+                        </p>
+                        {houseBank && (
+                          <label class="landing__option landing__option--nested">
+                            Buy-in chips
+                            <input
+                              type="number"
+                              min={1}
+                              data-testid="buy-in-input"
+                              value={defaultBuyIn}
+                              onInput={(e) =>
+                                setDefaultBuyIn(Number((e.target as HTMLInputElement).value))
+                              }
+                            />
+                          </label>
+                        )}
+                      </>
+                    )}
+                  </fieldset>
+                  <fieldset>
+                    <legend>Outcome</legend>
+                    <p class="landing__field-help" data-testid="outcome-help">
+                      Physical: you enter real-world results. Virtual: the Virtual Dealer generates
+                      results; players may be the shooter or play their own hands.
                     </p>
-                    {lookup.participation.playerMode === "on" ? (
-                      <button type="button" onClick={joinAsPlayer} data-testid="join-player">
-                        Join as Player
-                      </button>
-                    ) : (
-                      <p class="landing__field-help" data-testid="no-player-mode">
-                        This table has no player mode
+                    <label class="landing__option">
+                      <input
+                        type="radio"
+                        name="outcome"
+                        data-testid="outcome-physical"
+                        checked={!outcomeVirtual}
+                        onChange={() => setOutcomeVirtual(false)}
+                      />
+                      Physical
+                    </label>
+                    <label class="landing__option">
+                      <input
+                        type="radio"
+                        name="outcome"
+                        data-testid="outcome-virtual"
+                        checked={outcomeVirtual}
+                        disabled={!enableVirtual}
+                        onChange={() => setOutcomeVirtual(true)}
+                      />
+                      Virtual
+                    </label>
+                    {!enableVirtual && (
+                      <p class="landing__sync-note" data-testid="virtual-disabled-note">
+                        Virtual outcomes are disabled on this server.
                       </p>
                     )}
-                    <details class="landing__staff" data-testid="join-staff">
-                      <summary>Staff</summary>
-                      <button type="button" onClick={joinAsDisplay} data-testid="join-display">
-                        Join as Display
-                      </button>
-                      <div class="landing__dealer-join">
-                        <label>
-                          Dealer token (if needed)
-                          <input
-                            type="text"
-                            value={dealerTokenInput}
-                            onInput={(e) =>
-                              setDealerTokenInput((e.target as HTMLInputElement).value)
-                            }
-                            placeholder={
-                              loadDealerToken(lookup.code) ? "Using saved token" : "Paste token"
-                            }
-                          />
-                        </label>
-                        <button type="button" onClick={joinAsDealer} data-testid="join-dealer">
-                          Join as Dealer
-                        </button>
-                      </div>
-                    </details>
-                    {joinError && <p class="landing__error">{joinError}</p>}
-                  </>
-                )}
-              </>
-            )}
+                  </fieldset>
+                  <p class="landing__field-help landing__field-help--sheet-note">
+                    Play chips only — no real money, ever.
+                  </p>
+                  {joinError && <p class="landing__error">{joinError}</p>}
+                </>
+              )}
 
-            <button type="button" class="landing__sheet-close" onClick={closeSheet}>
-              Cancel
-            </button>
+              {sheet === "join" && (
+                <>
+                  <h2>Join table</h2>
+                  {!lookup ? (
+                    <>
+                      <label class="landing__field">
+                        Table code
+                        <input
+                          type="text"
+                          class="landing__code-input"
+                          autocapitalize="characters"
+                          autocomplete="off"
+                          spellcheck={false}
+                          value={joinCode}
+                          onInput={(e) => setJoinCode((e.target as HTMLInputElement).value)}
+                          placeholder="K7X2PQ"
+                          data-testid="join-code-input"
+                        />
+                      </label>
+                      {joinError && <p class="landing__error">{joinError}</p>}
+                      <button
+                        type="button"
+                        class="landing__primary"
+                        onClick={() => void handleJoinLookup()}
+                      >
+                        Continue
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        Table <strong>{lookup.code}</strong> (
+                        {getGame(lookup.game)?.name ?? lookup.game})
+                      </p>
+                      {lookup.participation.playerMode === "on" ? (
+                        <button
+                          type="button"
+                          class="landing__primary"
+                          onClick={joinAsPlayer}
+                          data-testid="join-player"
+                        >
+                          Join as Player
+                        </button>
+                      ) : (
+                        <p class="landing__field-help" data-testid="no-player-mode">
+                          This table has no player mode
+                        </p>
+                      )}
+                      <details class="landing__staff" data-testid="join-staff">
+                        <summary>Staff</summary>
+                        <button type="button" onClick={joinAsDisplay} data-testid="join-display">
+                          Join as Display
+                        </button>
+                        <div class="landing__dealer-join">
+                          <label class="landing__field">
+                            Dealer token (if needed)
+                            <input
+                              type="text"
+                              value={dealerTokenInput}
+                              onInput={(e) =>
+                                setDealerTokenInput((e.target as HTMLInputElement).value)
+                              }
+                              placeholder={
+                                loadDealerToken(lookup.code) ? "Using saved token" : "Paste token"
+                              }
+                            />
+                          </label>
+                          <button type="button" onClick={joinAsDealer} data-testid="join-dealer">
+                            Join as Dealer
+                          </button>
+                        </div>
+                      </details>
+                      {joinError && <p class="landing__error">{joinError}</p>}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            {/* The buttons stay below the scrolling form, always on screen. */}
+            <div class="landing__sheet-actions">
+              {sheet === "create" && (
+                <button
+                  type="button"
+                  class="landing__primary"
+                  disabled={creating}
+                  onClick={() => void handleCreate()}
+                >
+                  {creating ? "Creating…" : "Create"}
+                </button>
+              )}
+              <button type="button" class="landing__sheet-close" onClick={closeSheet}>
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}
