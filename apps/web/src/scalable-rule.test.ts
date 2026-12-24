@@ -10,13 +10,12 @@
  * each rendered from an SVG master, and Playwright's visual-regression baselines.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const BASELINE_FILE = join(ROOT, "apps/web/src/scalable-rule.baseline.json");
 
 /** Home-screen icons → the SVG master each one is rendered from (`pnpm icons`). */
 const RASTER_ALLOWED: Record<string, string> = {
@@ -210,16 +209,6 @@ export function collectViolations(): Violation[] {
   return found;
 }
 
-function keyOf(v: Violation): string {
-  return `${v.file} :: ${v.kind}`;
-}
-
-function countByKey(list: Violation[]): Record<string, number> {
-  const counts: Record<string, number> = {};
-  for (const v of list) counts[keyOf(v)] = (counts[keyOf(v)] ?? 0) + 1;
-  return counts;
-}
-
 describe("scalable graphics rule", () => {
   it("strips comments without moving lines", () => {
     expect(stripComments("a /* x\ny */ b // c\nhttps://x", false).split("\n")).toHaveLength(3);
@@ -236,30 +225,9 @@ describe("scalable graphics rule", () => {
     expect(forbiddenPx("0 4px 12px rgba(0,0,0,.4)")).toEqual(["4px", "12px"]);
   });
 
-  it("has no violations beyond the shrinking baseline", () => {
+  it("has no violations", () => {
     const found = collectViolations();
-    const counts = countByKey(found);
-
-    if (process.env.UPDATE_SCALABLE_BASELINE) {
-      if (found.length === 0) rmSync(BASELINE_FILE, { force: true });
-      else writeFileSync(BASELINE_FILE, `${JSON.stringify(counts, null, 2)}\n`);
-      return;
-    }
-
-    const baseline: Record<string, number> = existsSync(BASELINE_FILE)
-      ? (JSON.parse(readFileSync(BASELINE_FILE, "utf8")) as Record<string, number>)
-      : {};
-
-    const fresh = found.filter((v) => (counts[keyOf(v)] ?? 0) > (baseline[keyOf(v)] ?? 0));
-    const report = fresh.map((v) => `${v.file}:${v.line} ${v.kind}\n    ${v.text}`).join("\n");
-    expect(fresh.length, `New scalable-rule violations:\n${report}`).toBe(0);
-
-    const stale = Object.entries(baseline)
-      .filter(([key, n]) => (counts[key] ?? 0) < n)
-      .map(([key]) => key);
-    expect(
-      stale,
-      "Fixed violations are still in the baseline — run UPDATE_SCALABLE_BASELINE=1 pnpm vitest run apps/web/src/scalable-rule.test.ts",
-    ).toEqual([]);
+    const report = found.map((v) => `${v.file}:${v.line} ${v.kind}\n    ${v.text}`).join("\n");
+    expect(found.length, `Scalable-rule violations:\n${report}`).toBe(0);
   });
 });
