@@ -456,11 +456,7 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
                       key={n}
                       class={`player-felt__number player-felt__number--${pocketColorClass(n, rules)} ${shapeClass(at)}`}
                       data-testid={`player-felt-number-${n}`}
-                      style={{
-                        ...placementStyle(at),
-                        minWidth: "max(3rem, 48px)",
-                        minHeight: "max(3rem, 48px)",
-                      }}
+                      style={placementStyle(at)}
                     >
                       {n}
                     </div>

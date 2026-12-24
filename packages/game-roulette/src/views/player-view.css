@@ -4,7 +4,9 @@
  * Roulette player felt (SPEC-ROULETTE §13.2). Numbers, tap zones and outside bets share one
  * grid (felt-layout.ts places every item in both orientations), so a tap always lands on
  * the bet drawn under it. Portrait phones get the vertical table; from 740px wide (room for
- * twelve 48px numbers) the classic horizontal table.
+ * twelve numbers of about 46px) the classic horizontal table, and from 900px the last
+ * results and hot/cold numbers move beside it. Drawn numbers fill their grid tracks exactly,
+ * the same tracks as their tap zones: never give them a minimum size of their own.
  */
 .game-roulette .roulette-player-view {
   container: roulette-felt / inline-size;
@@ -150,26 +152,6 @@
 /* ---- Landscape: the classic horizontal table ---- */
 
 @container roulette-felt (min-width: 740px) {
-  .game-roulette .roulette-player-view__body {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  .game-roulette .roulette-player-view__sidebar {
-    flex: 0 0 auto;
-    width: 5.5rem;
-  }
-
-  .game-roulette .roulette-player-view__history-col {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    max-height: none;
-  }
-
-  .game-roulette .roulette-player-view__hotcold-panel {
-    display: block;
-  }
-
   .game-roulette .player-felt__table {
     grid-template-columns:
       var(--felt-line) var(--felt-cell) var(--felt-line)
@@ -216,6 +198,29 @@
     width: var(--felt-hit);
     height: calc(100% / var(--felt-slots));
     transform: translateY(calc(100% * var(--felt-slot)));
+  }
+}
+
+/* Wide enough for the side column too: twelve numbers keep about 48px beside it. */
+@container roulette-felt (min-width: 900px) {
+  .game-roulette .roulette-player-view__body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .game-roulette .roulette-player-view__sidebar {
+    flex: 0 0 auto;
+    width: 5.5rem;
+  }
+
+  .game-roulette .roulette-player-view__history-col {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: none;
+  }
+
+  .game-roulette .roulette-player-view__hotcold-panel {
+    display: block;
   }
 }
 

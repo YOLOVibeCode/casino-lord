@@ -12,17 +12,6 @@ import { PlayerView } from "./PlayerView.js";
 import { stateWithSpins } from "./test-helpers.js";
 
 /** A CSS length in px at a 16px root (a 360px phone): px, rem, or max()/min() of them. */
-function lengthPx(value: string): number {
-  const v = value.trim();
-  const fn = /^(max|min)\((.*)\)$/.exec(v);
-  if (fn) {
-    const parts = fn[2]!.split(",").map(lengthPx);
-    return fn[1] === "max" ? Math.max(...parts) : Math.min(...parts);
-  }
-  const m = /^(-?\d*\.?\d+)(px|rem)$/.exec(v);
-  return m ? Number(m[1]) * (m[2] === "rem" ? 16 : 1) : Number.NaN;
-}
-
 const ROUND: BettingRound = {
   id: "r1",
   status: "open",
@@ -96,12 +85,23 @@ describe("PlayerView", () => {
     expect(screen.getByTestId("player-felt-number-17")).toBeTruthy();
   });
 
-  it("number cells are at least 48px at 360px viewport", () => {
+  it("each number fills its straight tap zone's grid area, with no size of its own", () => {
+    // A size of its own let a number spill out of its column on tablets, off its tap zone.
+    // Real sizes need a layout engine: e2e/scalable-graphics.spec.ts measures every number
+    // on phones (at least 48px, SPEC.md §22) and a tablet, and checks it covers its tap zone.
     renderPlayerView();
-    const cell = screen.getByTestId("player-felt-number-17");
-    const styles = getComputedStyle(cell);
-    expect(lengthPx(styles.minWidth)).toBeGreaterThanOrEqual(48);
-    expect(lengthPx(styles.minHeight)).toBeGreaterThanOrEqual(48);
+    for (const n of [0, 1, 17, 36]) {
+      const cell = screen.getByTestId(`player-felt-number-${n}`);
+      const zone = screen.getByTestId(`felt-hit-straight:${n}`);
+      expect(cell.style.getPropertyValue("--felt-h")).not.toBe("");
+      for (const prop of ["--felt-h", "--felt-v"]) {
+        expect(cell.style.getPropertyValue(prop), `${n} ${prop}`).toBe(
+          zone.style.getPropertyValue(prop),
+        );
+      }
+      expect(cell.style.minWidth).toBe("");
+      expect(cell.style.minHeight).toBe("");
+    }
   });
 
   it("hides racetrack on American wheel", () => {
