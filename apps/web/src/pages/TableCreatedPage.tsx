@@ -3,7 +3,7 @@ import { useRoute } from "preact-iso";
 import { getTableMeta } from "../sync/api.js";
 import { getSyncBaseUrl } from "../sync/config.js";
 import { saveDealerToken } from "../sync/dealer-token.js";
-import { qrDataUrl } from "../sync/qr.js";
+import { QrCode } from "../sync/QrCode.js";
 import { tableUrl } from "../sync/urls.js";
 import "./table-created.css";
 
@@ -37,10 +37,7 @@ export function TableCreatedPage(_props: { path?: string }) {
   const code = params.code ?? "";
   const token = query.t ?? "";
   const game = query.game ?? "";
-  const [displayQr, setDisplayQr] = useState("");
-  const [dealerQr, setDealerQr] = useState("");
-  const [playQr, setPlayQr] = useState("");
-  const [enlargedQr, setEnlargedQr] = useState<string | null>(null);
+  const [enlargedQr, setEnlargedQr] = useState<{ value: string; label: string } | null>(null);
   const [playerModeOn, setPlayerModeOn] = useState<boolean | null>(null);
 
   const displayUrl = tableUrl(`/display/${code}`);
@@ -75,43 +72,17 @@ export function TableCreatedPage(_props: { path?: string }) {
     }
   }, [code, token, game]);
 
-  useEffect(() => {
-    if (playerModeOn === null) return;
+  // The codes appear once the table's player mode is known, so Join never flashes in.
+  const qrReady = playerModeOn !== null;
 
-    let cancelled = false;
-    void (async () => {
-      const qrTasks: Promise<void>[] = [
-        qrDataUrl(displayUrl).then((d) => {
-          if (!cancelled) setDisplayQr(d);
-        }),
-        qrDataUrl(dealerUrl).then((d) => {
-          if (!cancelled) setDealerQr(d);
-        }),
-      ];
-      if (playerModeOn) {
-        qrTasks.push(
-          qrDataUrl(playUrl).then((p) => {
-            if (!cancelled) setPlayQr(p);
-          }),
-        );
-      } else {
-        setPlayQr("");
-      }
-      await Promise.all(qrTasks);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [displayUrl, dealerUrl, playUrl, playerModeOn]);
-
-  const qrButton = (src: string, alt: string, testId: string) => (
+  const qrButton = (value: string, label: string, testId: string) => (
     <button
       type="button"
       class="table-created__qr-button"
-      onClick={() => setEnlargedQr(src)}
-      aria-label={`Enlarge ${alt}`}
+      onClick={() => setEnlargedQr({ value, label })}
+      aria-label={`Enlarge ${label}`}
     >
-      <img src={src} alt={alt} data-testid={testId} />
+      <QrCode value={value} label={label} testId={testId} />
     </button>
   );
 
@@ -134,7 +105,7 @@ export function TableCreatedPage(_props: { path?: string }) {
       <div class="table-created__qrs">
         <section>
           <h2>Display QR</h2>
-          {displayQr && qrButton(displayQr, "Display QR", "display-qr")}
+          {qrReady && qrButton(displayUrl, "Display QR", "display-qr")}
           <CopyButton text={displayUrl} label="Copy Display URL" testId="copy-display-url" />
           <a href={displayUrl} data-testid="open-display">
             Open Display here
@@ -142,7 +113,7 @@ export function TableCreatedPage(_props: { path?: string }) {
         </section>
         <section>
           <h2>Dealer QR</h2>
-          {dealerQr && qrButton(dealerQr, "Dealer QR", "dealer-qr")}
+          {qrReady && qrButton(dealerUrl, "Dealer QR", "dealer-qr")}
           <CopyButton text={dealerUrl} label="Copy Dealer URL" testId="copy-dealer-url" />
           <a href={dealerUrl} data-testid="open-dealer">
             Open Dealer here
@@ -155,7 +126,7 @@ export function TableCreatedPage(_props: { path?: string }) {
         {playerModeOn && (
           <section>
             <h2>Player QR</h2>
-            {playQr && qrButton(playQr, "Player QR", "play-qr")}
+            {qrButton(playUrl, "Player QR", "play-qr")}
             <CopyButton text={playUrl} label="Copy Join URL" testId="copy-play-url" />
             <a href={playUrl} data-testid="open-play">
               Open Join here
@@ -171,7 +142,9 @@ export function TableCreatedPage(_props: { path?: string }) {
           onClick={() => setEnlargedQr(null)}
           role="presentation"
         >
-          <img src={enlargedQr} alt="Enlarged QR code" class="table-created__lightbox-img" />
+          <div class="table-created__lightbox-img">
+            <QrCode value={enlargedQr.value} label={`Enlarged ${enlargedQr.label}`} />
+          </div>
         </div>
       )}
 

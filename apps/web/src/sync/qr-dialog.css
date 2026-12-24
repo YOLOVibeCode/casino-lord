@@ -42,7 +42,7 @@
   word-break: break-all;
 }
 
-.qr-dialog img {
-  max-width: 256px;
-  height: auto;
+.qr-dialog__code {
+  width: min(100%, 18rem);
+  margin: 0.5rem auto;
 }

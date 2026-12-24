@@ -57,10 +57,9 @@
   cursor: pointer;
 }
 
-.table-created__qr-button img {
-  max-width: 100%;
-  height: auto;
-  margin: 0.5rem 0;
+.table-created__qr-button .qr-code {
+  width: min(100%, 18rem);
+  margin: 0.5rem auto;
 }
 
 .table-created__qrs a {
@@ -91,10 +90,9 @@
   cursor: pointer;
 }
 
+/* Big enough to scan from across a table: most of the short side of the screen. */
 .table-created__lightbox-img {
-  max-width: min(90vw, 24rem);
-  max-height: 90vh;
-  height: auto;
+  width: min(90vw, 90vh, 48rem);
 }
 
 @media (max-width: 600px) {

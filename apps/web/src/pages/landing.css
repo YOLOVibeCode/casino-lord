@@ -96,6 +96,11 @@
   padding: 1.5rem;
   max-width: 24rem;
   width: 90vw;
+  /* Never taller than the screen: the form scrolls inside, so Create is always reachable. */
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .landing__sheet fieldset {

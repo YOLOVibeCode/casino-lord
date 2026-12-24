@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createStubModule, houseSettings, STUB_RULES } from "@casino-lord/core/testing";
 import { blackjackModule, DEFAULT_BLACKJACK_RULES } from "@casino-lord/game-blackjack";
@@ -11,7 +11,6 @@ import { asUntypedModule } from "../table/module-types.js";
 import { createTableStore } from "../table/store.js";
 import type { SyncStore } from "../table/sync-store-types.js";
 import { reissuePlayerToken } from "../sync/api.js";
-import { qrDataUrl } from "../sync/qr.js";
 import { PlayersDialog } from "./PlayersDialog.js";
 
 vi.mock("../sync/config.js", () => ({
@@ -24,10 +23,6 @@ vi.mock("../sync/api.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../sync/api.js")>();
   return { ...actual, reissuePlayerToken: vi.fn() };
 });
-
-vi.mock("../sync/qr.js", () => ({
-  qrDataUrl: vi.fn(async () => "data:image/png;base64,test"),
-}));
 
 function wrapSyncStore(store: ReturnType<typeof createTableStore>): SyncStore {
   const sendAdmit = vi.fn();
@@ -312,7 +307,8 @@ describe("PlayersDialog", () => {
     expect(screen.getByTestId("reissue-warning").textContent).toContain(
       "Anyone with this link can join as this player",
     );
-    expect(qrDataUrl).toHaveBeenCalledWith(expect.stringContaining("?t=new-token"));
+    const qr = within(screen.getByTestId("reissue-qr")).getByRole("img", { name: "Join QR" });
+    expect(qr.getAttribute("data-qr-value")).toContain("?t=new-token");
   });
 
   it("approve shows buy-in toast with one-tap issue action", async () => {

@@ -10,10 +10,6 @@ vi.mock("../sync/config.js", () => ({
   getSyncBaseUrl: () => "http://test.local",
 }));
 
-vi.mock("../sync/qr.js", () => ({
-  qrDataUrl: async (url: string) => `data:image/png;base64,${btoa(url)}`,
-}));
-
 vi.mock("../sync/api.js", () => ({
   getTableMeta: vi.fn(async () => ({
     exists: true,
@@ -87,8 +83,8 @@ describe("TableCreatedPage", () => {
 
     const playQr = await screen.findByTestId("play-qr");
     const joinUrl = `${window.location.origin}/play/ABCD23`;
-    // qrDataUrl is mocked to base64 its input, so the image proves what it encodes.
-    expect(playQr.getAttribute("src")).toBe(`data:image/png;base64,${btoa(joinUrl)}`);
+    // QrCode records what it encodes; qr.test.ts proves the drawing matches it.
+    expect(playQr.getAttribute("data-qr-value")).toBe(joinUrl);
   });
 
   it("saves dealer token with game metadata", () => {

@@ -112,10 +112,9 @@
   font-size: 0.85rem;
 }
 
-.players-dialog__reissue img {
-  max-width: 160px;
+.players-dialog__reissue-qr {
+  width: min(100%, 16rem);
   margin: 0.5rem auto;
-  display: block;
 }
 
 .players-dialog__rotation-hint {

@@ -1,0 +1,15 @@
+.qr-code {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Always black on white: some phone cameras will not read an inverted or tinted code. */
+.qr-code__paper {
+  fill: #ffffff;
+}
+
+.qr-code__ink {
+  fill: #000000;
+}

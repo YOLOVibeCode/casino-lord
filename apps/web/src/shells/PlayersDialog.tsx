@@ -6,7 +6,7 @@ import type { BlackjackRules } from "@casino-lord/game-blackjack";
 import type { CrapsState } from "@casino-lord/game-craps";
 import { reissuePlayerToken } from "../sync/api.js";
 import { getSyncBaseUrl } from "../sync/config.js";
-import { qrDataUrl } from "../sync/qr.js";
+import { QrCode } from "../sync/QrCode.js";
 import { tableUrl } from "../sync/urls.js";
 import { getGame } from "../table/games.js";
 import type { SyncStore } from "../table/sync-store-types.js";
@@ -53,7 +53,7 @@ export function PlayersDialog({ store, onClose, seatsConfig }: PlayersDialogProp
     store.game === "blackjack" && seatConfig !== undefined && seatConfig.assign !== "player";
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  const [reissueState, setReissueState] = useState<{ qr: string; url: string } | null>(null);
+  const [reissueState, setReissueState] = useState<{ url: string } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -151,8 +151,7 @@ export function PlayersDialog({ store, onClose, seatsConfig }: PlayersDialogProp
         dealerToken,
       );
       const playUrl = tableUrl(`/play/${store.code}?t=${encodeURIComponent(playerToken)}`);
-      const qr = await qrDataUrl(playUrl);
-      setReissueState({ qr, url: playUrl });
+      setReissueState({ url: playUrl });
     } catch {
       setReissueState(null);
     }
@@ -334,7 +333,9 @@ export function PlayersDialog({ store, onClose, seatsConfig }: PlayersDialogProp
             <p class="players-dialog__reissue-warning" data-testid="reissue-warning">
               Anyone with this link can join as this player.
             </p>
-            <img src={reissueState.qr} alt="Join QR" />
+            <div class="players-dialog__reissue-qr">
+              <QrCode value={reissueState.url} label="Join QR" />
+            </div>
             <a href={reissueState.url} data-testid="reissue-link">
               {reissueState.url}
             </a>

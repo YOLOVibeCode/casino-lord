@@ -2,12 +2,8 @@
  * @vitest-environment jsdom
  */
 import { cleanup, render, screen, waitFor } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { QrBadge } from "./QrBadge.js";
-
-vi.mock("./qr.js", () => ({
-  qrSvg: vi.fn(async () => "<svg data-testid='qr-svg'></svg>"),
-}));
 
 describe("QrBadge", () => {
   afterEach(() => cleanup());
@@ -20,7 +16,9 @@ describe("QrBadge", () => {
     });
 
     const image = screen.getByRole("img", { name: "Join QR for table ABCD12" });
-    expect(image.className).toContain("qr-badge__image");
+    expect(image.tagName.toLowerCase()).toBe("svg");
+    expect(image.closest(".qr-badge__image")).toBeTruthy();
+    expect(image.getAttribute("data-qr-value")).toBe("https://example.com/play/ABCD12");
     expect(screen.getByText("ABCD12")).toBeTruthy();
   });
 

@@ -19,10 +19,6 @@ vi.mock("../shells/DisplayShell.js", () => ({
   DisplayShell: () => <div data-testid="display-shell">Display Shell</div>,
 }));
 
-vi.mock("../sync/qr.js", () => ({
-  qrDataUrl: (url: string) => Promise.resolve(`data:image/png;base64,${url}`),
-}));
-
 const roulette = asUntypedModule(rouletteModule);
 
 const soloStoreRef = vi.hoisted(() => ({ current: null as TableStore | null }));
