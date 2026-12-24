@@ -28,9 +28,9 @@ import { animationSound } from "../animation/sound.js";
 import { useAnimationRuntime } from "../animation/useAnimationRuntime.js";
 import { useStore } from "../hooks/use-store.js";
 import { currentSeriesCommit } from "../table/meta.js";
-import { formatBoardLabel } from "../i18n/board-labels.js";
 import { formatPlural } from "../i18n/plural.js";
 import { BettingStrip } from "./BettingStrip.js";
+import { AllStats, RotatingStats, StatTiles, splitStats } from "./DisplayStats.js";
 import { LeaderboardInterstitial } from "./LeaderboardInterstitial.js";
 import { describeResultLine } from "./PlayerShell.js";
 import "./display-shell.css";
@@ -109,6 +109,9 @@ export interface DisplayShellProps {
   syncBaseUrl?: string;
 }
 
+/** Players listed on the board; the rest are counted ("+3 more"). */
+const MAX_PLAYERS_SHOWN = 6;
+
 export function DisplayShell({
   store,
   module,
@@ -149,6 +152,7 @@ export function DisplayShell({
       : undefined;
   const layout = resolveLayout(module.layouts, deviceSettings.layoutId);
   const stats = module.stats(composed.module, rules);
+  const { tiles: statTiles, more: moreStats } = splitStats(stats);
   const settings = composed.platform.settings;
 
   const betting = useBettingRound({
@@ -416,6 +420,8 @@ export function DisplayShell({
     composed.platform,
     settings.players.playersSort,
   );
+  const shownPlayers = sortedPlayers.slice(0, MAX_PLAYERS_SHOWN);
+  const hiddenPlayers = sortedPlayers.length - shownPlayers.length;
 
   const connectionLabel =
     connectionState === "connected"
@@ -436,7 +442,7 @@ export function DisplayShell({
   return (
     <div
       ref={rootRef}
-      class={`display-shell game-${module.id}${cursorHidden ? " display-shell--cursor-hidden" : ""}${idleAttractActive ? " display-shell--idle-attract" : ""}`}
+      class={`display-shell game-${module.id}${layout.id === "portrait" ? " display-shell--portrait" : ""}${cursorHidden ? " display-shell--cursor-hidden" : ""}${idleAttractActive ? " display-shell--idle-attract" : ""}`}
       data-testid="display-shell"
       onClick={() => {
         unlockSound();
@@ -474,22 +480,6 @@ export function DisplayShell({
             VIRTUAL · FAIR · {seriesCommit.slice(0, 8)}
           </a>
         )}
-        <div class="display-shell__stats">
-          {stats.map((row) => (
-            <span key={row.label}>
-              {formatBoardLabel(row.label, deviceSettings.boardLanguage)}:{" "}
-              <span class="display-shell__stat-value">{row.value}</span>
-            </span>
-          ))}
-        </div>
-        {playUrl && (
-          <QrBadge
-            url={playUrl}
-            title="Join QR"
-            tableCode={store.code}
-            caption={`Scan to join · ${store.code}`}
-          />
-        )}
         {syncStore && connectionState === "reconnecting" && (
           <span class="display-shell__connection-pill" data-testid="connection-pill">
             Reconnecting…
@@ -497,43 +487,39 @@ export function DisplayShell({
         )}
       </header>
 
-      {syncStore && connectionState === "offline" && (
-        <div class="display-shell__connection-banner" data-testid="connection-banner" role="status">
-          Reconnecting to dealer — board may be behind
-        </div>
-      )}
+      <div class="display-shell__notices">
+        {syncStore && connectionState === "offline" && (
+          <div
+            class="display-shell__connection-banner"
+            data-testid="connection-banner"
+            role="status"
+          >
+            Reconnecting to dealer — board may be behind
+          </div>
+        )}
 
-      {dealerBanner && (
-        <div
-          class={`display-shell__dealer-hint${dealerBanner.variant === "waiting" ? " display-shell__dealer-hint--waiting" : ""}`}
-          data-testid={
-            dealerBanner.variant === "waiting" ? "dealer-waiting" : "dealer-disconnected"
-          }
-          role="status"
-        >
-          {dealerBanner.message}
-        </div>
-      )}
+        {dealerBanner && (
+          <div
+            class={`display-shell__dealer-hint${dealerBanner.variant === "waiting" ? " display-shell__dealer-hint--waiting" : ""}`}
+            data-testid={
+              dealerBanner.variant === "waiting" ? "dealer-waiting" : "dealer-disconnected"
+            }
+            role="status"
+          >
+            {dealerBanner.message}
+          </div>
+        )}
 
-      {historyToast && (
-        <div
-          class="display-shell__toast display-shell__toast--info"
-          data-testid="history-toast"
-          role="alert"
-        >
-          {historyToast}
-        </div>
-      )}
-
-      {playerModeOn && (
-        <BettingStrip
-          round={round ?? settledRound ?? null}
-          betsView={betsView}
-          countdownSec={betting.countdownSec}
-          settlementTicker={settlementTicker}
-          betTimerSec={settings.betting?.betTimerSec ?? 0}
-        />
-      )}
+        {historyToast && (
+          <div
+            class="display-shell__toast display-shell__toast--info"
+            data-testid="history-toast"
+            role="alert"
+          >
+            {historyToast}
+          </div>
+        )}
+      </div>
 
       <div
         class={`display-shell__module${boardShaking ? " display-shell__module--shake" : ""}`}
@@ -555,30 +541,63 @@ export function DisplayShell({
         })}
       </div>
 
-      {playerModeOn && sortedPlayers.length > 0 && (
-        <aside class="display-shell__players" data-testid="players-panel">
-          <h3 class="display-shell__players-title">PLAYERS</h3>
-          <ul class="display-shell__players-list">
-            {sortedPlayers.map((p) => {
-              const connected = syncStore
-                ?.getPresence()
-                .players.some((entry) => entry.id === p.id && entry.connected);
-              const away = p.status === "away" || (syncStore ? !connected : false);
-              return (
-                <li key={p.id} class="display-shell__player-row" data-testid={`player-row-${p.id}`}>
-                  <span class="display-shell__player-dot" style={{ background: p.color }} />
-                  <span class="display-shell__player-name">{p.name}</span>
-                  {away && <span class="display-shell__player-away">away</span>}
-                  {showBankrolls && (
-                    <span class="display-shell__player-bankroll" data-testid="player-bankroll">
-                      {getBankroll(composed.platform, p.id).toLocaleString()}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
+      <aside class="display-shell__side" data-testid="display-side">
+        <StatTiles rows={statTiles} language={deviceSettings.boardLanguage} />
+        {playUrl && (
+          <QrBadge
+            url={playUrl}
+            title="Join QR"
+            tableCode={store.code}
+            caption={`Scan to join · ${store.code}`}
+          />
+        )}
+        {playerModeOn && sortedPlayers.length > 0 && (
+          <section class="display-shell__players" data-testid="players-panel">
+            <h3 class="display-shell__players-title">PLAYERS</h3>
+            <ul class="display-shell__players-list">
+              {shownPlayers.map((p) => {
+                const connected = syncStore
+                  ?.getPresence()
+                  .players.some((entry) => entry.id === p.id && entry.connected);
+                const away = p.status === "away" || (syncStore ? !connected : false);
+                return (
+                  <li
+                    key={p.id}
+                    class="display-shell__player-row"
+                    data-testid={`player-row-${p.id}`}
+                  >
+                    <span class="display-shell__player-dot" style={{ background: p.color }} />
+                    <span class="display-shell__player-name">{p.name}</span>
+                    {away && <span class="display-shell__player-away">away</span>}
+                    {showBankrolls && (
+                      <span class="display-shell__player-bankroll" data-testid="player-bankroll">
+                        {getBankroll(composed.platform, p.id).toLocaleString()}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {hiddenPlayers > 0 && (
+              <p class="display-shell__players-more" data-testid="players-more">
+                +{hiddenPlayers} more
+              </p>
+            )}
+          </section>
+        )}
+        <RotatingStats rows={moreStats} language={deviceSettings.boardLanguage} />
+      </aside>
+
+      <AllStats rows={stats} language={deviceSettings.boardLanguage} />
+
+      {playerModeOn && (
+        <BettingStrip
+          round={round ?? settledRound ?? null}
+          betsView={betsView}
+          countdownSec={betting.countdownSec}
+          settlementTicker={settlementTicker}
+          betTimerSec={settings.betting?.betTimerSec ?? 0}
+        />
       )}
 
       {fsHint && (
