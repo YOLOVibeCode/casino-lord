@@ -1,6 +1,7 @@
 import { Icon } from "@casino-lord/ui";
 import type { DeviceSettings } from "../settings/device-settings.js";
 import "./player-settings-sheet.css";
+import { openFeedback } from "../feedback.js";
 
 export interface PlayerSettingsSheetProps {
   settings: DeviceSettings;
@@ -63,6 +64,17 @@ export function PlayerSettingsSheet({ settings, onChange, onClose }: PlayerSetti
             <option value="high">High</option>
           </select>
         </div>
+        <button
+          type="button"
+          class="player-settings-sheet__feedback"
+          data-testid="player-feedback"
+          onClick={() => {
+            openFeedback();
+            onClose();
+          }}
+        >
+          Send feedback
+        </button>
       </div>
     </div>
   );

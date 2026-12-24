@@ -16,6 +16,7 @@ import {
 } from "../sync/dealer-token.js";
 import { GAMES, getGame } from "../table/games.js";
 import "./landing.css";
+import { openFeedback } from "../feedback.js";
 
 type SheetMode = "create" | "join" | null;
 
@@ -458,6 +459,14 @@ export function LandingPage(_props: { path?: string }) {
         <a href="/verify" data-testid="landing-verify-link">
           Verify a virtual series
         </a>
+        <button
+          type="button"
+          class="landing__feedback"
+          data-testid="landing-feedback"
+          onClick={() => openFeedback()}
+        >
+          Send feedback
+        </button>
       </footer>
     </main>
   );

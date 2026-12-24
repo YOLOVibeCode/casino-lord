@@ -37,6 +37,7 @@ import { usePrompt } from "../ui/PromptSheet.js";
 import { useToast } from "../ui/Toast.js";
 import "../ui/sheet.css";
 import "./dealer-shell.css";
+import { openFeedback } from "../feedback.js";
 import { useBottomInset } from "../ui/bottom-inset.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
@@ -843,6 +844,16 @@ export function DealerShell({
                     }}
                   >
                     History
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="menu-feedback"
+                    onClick={() => {
+                      openFeedback();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    Send feedback
                   </button>
                   <button
                     type="button"
