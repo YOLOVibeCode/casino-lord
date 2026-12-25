@@ -1,4 +1,4 @@
-.dealer-view {
+.game-blackjack .dealer-view {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -6,24 +6,24 @@
   color: var(--bj-text, #ede6d6);
 }
 
-.dealer-view__section-label {
-  font-size: 0.7rem;
+.game-blackjack .dealer-view__section-label {
+  font-size: max(0.875rem, 14px);
   letter-spacing: 0.08em;
   color: var(--bj-muted, #9aa0a6);
   margin-bottom: 0.35rem;
 }
 
-.dealer-view__dealer-slots {
+.game-blackjack .dealer-view__dealer-slots {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
 
-.dealer-view__slot {
+.game-blackjack .dealer-view__slot {
   min-width: 3.4rem;
   min-height: 5rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
   cursor: pointer;
@@ -35,174 +35,177 @@
   padding: 0.2rem;
 }
 
-.dealer-view__slot--empty {
+.game-blackjack .dealer-view__slot--empty {
   border-style: dashed;
   opacity: 0.75;
 }
 
-.dealer-view__slot-plus {
+.game-blackjack .dealer-view__slot-plus {
   opacity: 0.35;
   font-size: 1.1rem;
   line-height: 1;
 }
 
-.dealer-view__slot--next {
-  animation: dealer-slot-pulse 1.2s ease-in-out infinite;
+.game-blackjack .dealer-view__slot--next {
+  animation: bj-dealer-slot-pulse 1.2s ease-in-out infinite;
   border-color: var(--bj-slot-next, #6ab0ff);
 }
 
-.dealer-view__slot--hole {
+.game-blackjack .dealer-view__slot--hole {
   background: #1a2744;
 }
 
-.dealer-view__slot--red {
+.game-blackjack .dealer-view__slot--red {
   color: #f87171;
 }
 
-.dealer-view__seat-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+/* Seat tabs share the row and wrap, wide enough for "DOUBLE" under the seat number. */
+.game-blackjack .dealer-view__seat-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(4.5rem, 72px), 1fr));
+  gap: 0.375rem;
 }
 
-.dealer-view__seat-tab {
+.game-blackjack .dealer-view__seat-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  min-height: 48px;
-  min-width: 48px;
+  min-height: max(3rem, 48px);
+  min-width: max(3rem, 48px);
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.2);
   color: inherit;
   cursor: pointer;
 }
 
-.dealer-view__seat-intent {
-  font-size: 0.55rem;
+.game-blackjack .dealer-view__seat-intent {
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--bj-blackjack, #d4af37);
   line-height: 1;
 }
 
-.dealer-view__seat-tab--active {
+.game-blackjack .dealer-view__seat-tab--active {
   border-color: var(--bj-blackjack, #d4af37);
   background: rgba(212, 175, 55, 0.15);
 }
 
-.dealer-view__seat-tab--inactive {
-  opacity: 0.45;
+.game-blackjack .dealer-view__seat-tab--inactive {
+  border-style: dashed;
+  color: var(--text-secondary, #d9f2e6);
+  opacity: 0.75;
 }
 
-.dealer-view__seat-panel {
+.game-blackjack .dealer-view__seat-panel {
   padding: 0.75rem;
   background: var(--bj-panel, rgba(255, 255, 255, 0.06));
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 
-.dealer-view__seat-panel .outcome-chips {
-  gap: 8px;
+.game-blackjack .dealer-view__seat-panel .outcome-chips {
+  gap: 0.5rem;
 }
 
-.dealer-view__seat-panel .outcome-chips__chip {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 6px 8px;
-  font-size: 0.7rem;
+.game-blackjack .dealer-view__seat-panel .outcome-chips__chip {
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
+  padding: 0.375rem 0.5rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
-.dealer-view__hand-row {
+.game-blackjack .dealer-view__hand-row {
   margin-bottom: 0.5rem;
 }
 
-.dealer-view__hand-label {
-  font-size: 0.7rem;
+.game-blackjack .dealer-view__hand-label {
+  font-size: max(0.875rem, 14px);
   color: var(--bj-muted, #9aa0a6);
 }
 
-.dealer-view__actions {
+.game-blackjack .dealer-view__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: 0.5rem;
 }
 
-.dealer-view__action {
-  min-height: 48px;
-  min-width: 48px;
+.game-blackjack .dealer-view__action {
+  min-height: max(3rem, 48px);
+  min-width: max(3rem, 48px);
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--bj-border, rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: max(0.875rem, 14px);
 }
 
-.dealer-view__action:disabled {
+.game-blackjack .dealer-view__action:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-.dealer-view__hint {
-  font-size: 0.85rem;
+.game-blackjack .dealer-view__hint {
+  font-size: max(0.875rem, 14px);
   color: var(--bj-muted, #9aa0a6);
   min-height: 1.25rem;
 }
 
-.dealer-view__error-banner {
+.game-blackjack .dealer-view__error-banner {
   background: rgba(215, 38, 61, 0.2);
   border: 1px solid #d7263d;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   padding: 0.75rem;
   color: #fca5a5;
 }
 
-.dealer-view__error-list {
+.game-blackjack .dealer-view__error-list {
   margin: 0 0 0.5rem;
   padding-left: 1.25rem;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
-.dealer-view__override-btn {
+.game-blackjack .dealer-view__override-btn {
   width: 100%;
   padding: 0.5rem;
   background: #d7263d;
   border: none;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   color: #fff;
   font-weight: 600;
   cursor: pointer;
 }
 
-.dealer-view__quick-entry {
+.game-blackjack .dealer-view__quick-entry {
   margin-top: 0.25rem;
 }
 
-.dealer-view__quick-entry--disabled .outcome-chips__chip {
+.game-blackjack .dealer-view__quick-entry--disabled .outcome-chips__chip {
   pointer-events: none;
   opacity: 0.35;
   cursor: not-allowed;
 }
 
-@keyframes dealer-slot-pulse {
+@keyframes bj-dealer-slot-pulse {
   0%,
   100% {
     box-shadow: 0 0 0 0 rgba(106, 176, 255, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(106, 176, 255, 0);
+    box-shadow: 0 0 0 0.375rem rgba(106, 176, 255, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dealer-view__slot--next {
+  .game-blackjack .dealer-view__slot--next {
     animation: none;
     border-color: var(--bj-slot-next, #6ab0ff);
     box-shadow: 0 0 0 2px rgba(106, 176, 255, 0.5);

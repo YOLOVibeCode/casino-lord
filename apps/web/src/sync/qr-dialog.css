@@ -11,11 +11,12 @@
 .qr-dialog {
   background: var(--panel-bg, #0f1412);
   border: 1px solid var(--gold-hairline, #b8945a66);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   padding: 1.5rem;
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   max-width: 90vw;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow: auto;
 }
 
@@ -38,11 +39,11 @@
 .qr-dialog__url {
   display: block;
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: max(0.875rem, 14px);
   word-break: break-all;
 }
 
-.qr-dialog img {
-  max-width: 256px;
-  height: auto;
+.qr-dialog__code {
+  width: min(100%, 18rem);
+  margin: 0.5rem auto;
 }

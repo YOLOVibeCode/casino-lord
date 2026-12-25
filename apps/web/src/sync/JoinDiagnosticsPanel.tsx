@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { useState } from "preact/hooks";
 import { formatJoinDiagnostics, type JoinDiagnosticReport } from "./join-diagnostics.js";
 
@@ -31,7 +32,10 @@ export function JoinDiagnosticsPanel({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        Join diagnostics {open ? "▾" : "▸"}
+        <span class="with-icon">
+          <span>Join diagnostics</span>
+          <Icon name={open ? "chevron-down" : "chevron-right"} />
+        </span>
       </button>
       {open && (
         <div class="join-diag__body">

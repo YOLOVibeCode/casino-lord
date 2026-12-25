@@ -1,9 +1,8 @@
-import type { RoadGrid } from "../../roads/types.js";
-import type { BeadCell } from "../../roads/types.js";
+import type { BeadCell, RoadGrid } from "../../roads/types.js";
 import { beadCellAriaLabel } from "./road-aria.js";
 import { useRoadScroll } from "./road-scroll.js";
+import { RoadCell, RoadDisc, RoadFrame, RoadLetter, RoadPairDot } from "./RoadSvg.js";
 import "./road-grid.css";
-import "./bead-plate.css";
 
 interface BeadPlateProps {
   grid: RoadGrid<BeadCell>;
@@ -16,47 +15,31 @@ export function BeadPlate({ grid, newColCount = 0 }: BeadPlateProps) {
 
   return (
     <div class="road-grid bead-plate" data-testid="bead-plate" ref={ref}>
-      <div
-        class="road-grid__inner"
-        style={{
-          gridTemplateColumns: `repeat(${cols}, var(--road-cell-size))`,
-          gridTemplateRows: `repeat(${grid.rows}, var(--road-cell-size))`,
-        }}
-      >
+      <RoadFrame cols={cols} rows={grid.rows}>
         {Array.from({ length: grid.rows }, (_, row) =>
           Array.from({ length: cols }, (_, col) => {
             const cell = grid.cells[row]?.[col];
-            const isNew = newColCount > 0 && col >= grid.cols - newColCount;
             return (
-              <div
+              <RoadCell
                 key={`${row}-${col}`}
-                class={`road-grid__cell${isNew ? " road-grid__cell--enter" : ""}`}
-                data-row={row}
-                data-col={col}
-                aria-label={cell ? beadCellAriaLabel(cell) : "Empty bead cell"}
+                row={row}
+                col={col}
+                isNew={newColCount > 0 && col >= grid.cols - newColCount}
+                label={cell ? beadCellAriaLabel(cell) : "Empty bead cell"}
               >
                 {cell?.kind === "result" && (
-                  <div class={`bead-plate__disc bead-plate__disc--${cell.outcome}`}>
-                    {cell.outcome}
-                    {cell.bankerPair && (
-                      <span
-                        class="bead-plate__pair-dot bead-plate__pair-dot--banker"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {cell.playerPair && (
-                      <span
-                        class="bead-plate__pair-dot bead-plate__pair-dot--player"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </div>
+                  <>
+                    <RoadDisc tone={cell.outcome} />
+                    <RoadLetter text={cell.outcome} size={0.52} />
+                    {cell.bankerPair && <RoadPairDot side="B" />}
+                    {cell.playerPair && <RoadPairDot side="P" />}
+                  </>
                 )}
-              </div>
+              </RoadCell>
             );
           }),
         )}
-      </div>
+      </RoadFrame>
     </div>
   );
 }

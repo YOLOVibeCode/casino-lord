@@ -3,20 +3,69 @@
 @import "./themes/crimson.css";
 @import "./themes/high-contrast.css";
 @import "./board-labels.css";
+@import "./scale.css";
 
+/*
+ * Theme tokens. Every theme defines the same set (theme-contrast.test.ts checks the
+ * pairs). Colours are bright by design: no faded text, readable contrast everywhere.
+ */
 :root,
 [data-theme="table-felt"] {
-  --felt-top: #0b3d2e;
-  --felt-bottom: #062418;
-  --panel-bg: #0f1412;
-  --gold-hairline: rgba(184, 148, 90, 0.4);
-  --gold-accent: #d4af37;
-  --color-player: #2f6fe4;
-  --color-banker: #e5322d;
-  --color-tie: #2bb673;
-  --text-primary: #f5f5f0;
-  --text-muted: rgba(245, 245, 240, 0.65);
-  --font-size-base: clamp(14px, 1.2vmin, 24px);
+  color-scheme: dark;
+
+  /* Surfaces */
+  --felt-top: #13734b;
+  --felt-bottom: #0b4f34;
+  --panel-bg: #0f2c20;
+  --panel-raised: #16402f;
+  --panel-sunken: #0a1f17;
+  --line: rgba(255, 255, 255, 0.24);
+  --gold-hairline: rgba(255, 201, 64, 0.55);
+
+  /* Text */
+  --text-primary: #ffffff;
+  --text-secondary: #d9f2e6;
+  --suit-red-on-dark: #ff7a85;
+  --text-on-light: #111418;
+
+  /* Accents and game colours */
+  --gold-accent: #ffc940;
+  --color-player: #3b8bff;
+  --color-banker: #ff3d3d;
+  --color-tie: #17a957;
+  --color-red: #e8243c;
+  --color-black: #1b2029;
+  --color-black-ring: #e6e8ec;
+  --color-green: #12a65a;
+  --color-win: #17a957;
+  --color-lose: #e8243c;
+  --color-push: #5f6b78;
+  --color-danger: #ff4d4f;
+  --color-warning: #ffa726;
+  --color-success: #34d058;
+  --color-info: #5aa9ff;
+  --disabled-bg: #2b3d35;
+  --disabled-fg: #b9c7c0;
+  --glow-color: rgba(255, 201, 64, 0.85);
+}
+
+:root {
+  /* Names some stylesheets used without a definition: aliases, not new colours. */
+  --text-muted: var(--text-secondary);
+  --accent: var(--gold-accent);
+  --border: var(--line);
+  --surface: var(--panel-bg);
+  --surface-elevated: var(--panel-raised);
+  --text: var(--text-primary);
+  --color-gold: var(--gold-accent);
+  --color-panel: var(--panel-bg);
+
+  /*
+   * Phones, tablets and laptops: 16px → 20px, built on rem so the reader's own
+   * font-size setting still applies. The TV board has its own unit (scale.css).
+   */
+  --font-size-base: clamp(1rem, 0.9rem + 0.45vmin, 1.25rem);
+  --tap: max(2.75rem, 44px);
 }
 
 html {

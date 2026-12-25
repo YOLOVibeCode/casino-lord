@@ -36,13 +36,16 @@ export function decisionLabel(decision: RollDecision): string {
   }
 }
 
-export function rollBadge(info: RollInfo): string | null {
+/** H hard way, N natural, C craps; "made" and "out" are drawn as icons (RollBadge). */
+export type RollBadgeKind = "H" | "N" | "C" | "made" | "out";
+
+export function rollBadge(info: RollInfo): RollBadgeKind | null {
   if (info.hard === true) return "H";
   switch (info.decision) {
     case "point_made":
-      return "✔";
+      return "made";
     case "seven_out":
-      return "⊘";
+      return "out";
     case "natural":
       return "N";
     case "craps":

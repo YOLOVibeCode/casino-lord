@@ -24,8 +24,8 @@
 
 .dealer-shell__rotate-hint button {
   flex-shrink: 0;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: var(--text-primary);
@@ -47,7 +47,7 @@
   padding: 0;
   width: 100%;
   text-align: left;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
 }
 
 .dealer-shell__header {
@@ -86,7 +86,7 @@
 .dealer-shell__player-count,
 .dealer-shell__virtual-badge {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: max(0.875rem, 14px);
   opacity: 0.9;
 }
 
@@ -152,16 +152,16 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 56px;
+  min-height: max(3.5rem, 56px);
   padding: 0.25rem 0.75rem;
   border-bottom: 1px solid var(--gold-hairline);
 }
 
 .dealer-shell__tool-btn {
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-size: 1.25rem;
@@ -173,10 +173,10 @@
 .dealer-shell__tool-btn--labeled {
   flex-direction: column;
   gap: 0.125rem;
-  min-width: 56px;
-  min-height: 56px;
+  min-width: max(3.5rem, 56px);
+  min-height: max(3.5rem, 56px);
   padding: 0.25rem 0.375rem;
-  font-size: 0.6875rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .dealer-shell__tool-icon {
@@ -185,7 +185,7 @@
 }
 
 .dealer-shell__tool-label {
-  font-size: max(0.6875rem, 11px);
+  font-size: max(0.875rem, 14px);
   font-weight: 600;
   line-height: 1.1;
 }
@@ -218,10 +218,10 @@
   -webkit-overflow-scrolling: touch;
   background: var(--panel-bg);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   padding: 0.5rem 0;
   z-index: 20;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0.25rem 1.5rem rgba(0, 0, 0, 0.35);
 }
 
 .dealer-shell__menu-panel button {
@@ -229,7 +229,7 @@
   width: 100%;
   text-align: left;
   padding: 0.75rem 1rem;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: var(--text-primary);
@@ -243,7 +243,7 @@
 .dealer-shell__menu-panel a {
   display: block;
   padding: 0.75rem 1rem;
-  min-height: 48px;
+  min-height: max(3rem, 48px);
   color: var(--text-primary);
   text-decoration: none;
 }
@@ -256,9 +256,9 @@
 
 .dealer-shell__btn {
   flex: 1;
-  min-height: 56px;
+  min-height: max(3.5rem, 56px);
   border: 1px solid var(--gold-hairline);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   font-size: 1rem;
@@ -269,13 +269,21 @@
   position: relative;
   overflow: hidden;
   flex: 2;
-  min-height: 64px;
+  min-height: max(4rem, 64px);
   font-size: 1.0625rem;
 }
 
+/* Not ready yet: dashed and quiet, but the label stays readable. */
 .dealer-shell__btn--disabled {
-  opacity: 0.4;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-secondary);
   cursor: not-allowed;
+}
+
+/* A black result fills the button black: a light ring keeps its edge on the dark panel. */
+.dealer-shell__btn--confirm:not(.dealer-shell__btn--disabled) {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
 .dealer-shell__confirm-progress {
@@ -286,10 +294,24 @@
   pointer-events: none;
 }
 
+/* The result on one or two lines, the side bets it settles on one line below it. */
+.dealer-shell__confirm-label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .dealer-shell__badges {
-  display: block;
-  font-size: 0.75rem;
-  opacity: 0.85;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(0.875rem, 14px);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .dealer-shell__session-ended {
@@ -334,7 +356,7 @@
 
 .dealer-shell__session-seed {
   margin: 0 0 1rem;
-  font-size: 0.8125rem;
+  font-size: max(0.875rem, 14px);
   word-break: break-all;
   opacity: 0.9;
 }
@@ -350,12 +372,59 @@
   width: 100%;
 }
 
+/*
+ * Tablets and laptops: still one screen tall, so Undo and Confirm never scroll away, in a
+ * centred column that keeps controls within reach of each other.
+ */
 @media (min-width: 769px) {
   .dealer-shell {
-    min-height: 100%;
-    height: auto;
-    max-height: none;
+    height: calc(100dvh - 1rem);
+    max-height: calc(100dvh - 1rem);
+    max-width: 64rem;
+    margin-inline: auto;
     border: 1px solid var(--gold-hairline);
-    border-radius: 8px;
+    border-radius: 0.5rem;
+  }
+}
+
+/*
+ * Landscape phones: every row of height counts. Tools and Undo/Confirm share one row, so the
+ * game controls keep most of the screen.
+ */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .dealer-shell__bottom {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .dealer-shell__toolbar {
+    flex: none;
+    min-height: 0;
+    padding: 0.25rem 0.5rem;
+    border-bottom: none;
+    border-right: 1px solid var(--gold-hairline);
+  }
+
+  .dealer-shell__menu {
+    margin-left: 0;
+  }
+
+  .dealer-shell__tool-btn--labeled {
+    min-height: max(2.75rem, 44px);
+  }
+
+  .dealer-shell__actions {
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .dealer-shell__btn,
+  .dealer-shell__btn--confirm {
+    min-height: max(2.75rem, 44px);
+  }
+
+  .dealer-shell__header {
+    padding-block: 0.25rem;
   }
 }

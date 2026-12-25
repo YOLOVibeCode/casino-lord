@@ -1,4 +1,5 @@
 import { ChipStack } from "./Chip.js";
+import { Icon } from "./icons/Icon.js";
 import { usePlayerBetting } from "./player-betting-context.js";
 import type { FeltZoneDef } from "./felt-zone-types.js";
 import { useLongPress } from "./use-long-press.js";
@@ -60,7 +61,12 @@ function FeltZoneButton({
     <button
       type="button"
       class={`felt-zones__zone${zone.className ? ` ${zone.className}` : ""}${flashClass}${ownClass}${disabledClass}`}
-      style={{ borderColor: zone.color, "--player-color": playerColor } as Record<string, string>}
+      style={
+        { ...zone.style, borderColor: zone.color, "--player-color": playerColor } as Record<
+          string,
+          string
+        >
+      }
       aria-label={ariaLabel}
       aria-disabled={disabled ? "true" : undefined}
       disabled={disabled}
@@ -92,7 +98,7 @@ function FeltZoneButton({
       {ownStake > 0 && (
         <>
           <span class="felt-zones__stake" data-testid={`felt-zone-stake-${zone.id}`}>
-            ⛁ {ownStake}
+            <Icon name="chip" /> {ownStake}
           </span>
           {ownStake > 0 && <ChipStack amount={ownStake} size="xs" playerColor={playerColor} />}
         </>

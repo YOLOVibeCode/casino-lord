@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { useMemo, useRef, useState } from "preact/hooks";
 import { useDialogA11y } from "./use-dialog-a11y.js";
 import type { UntypedGameModule } from "../table/module-types.js";
@@ -55,7 +56,7 @@ export function CalculatorDialog({ store, module, rules, onClose }: CalculatorDi
         <header class="calculator-dialog__header">
           <span id="calculator-dialog-title">Payout Calculator</span>
           <button type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="calculator-dialog__amount" data-testid="calculator-amount">
@@ -68,9 +69,10 @@ export function CalculatorDialog({ store, module, rules, onClose }: CalculatorDi
               key={key}
               type="button"
               class="calculator-dialog__key"
+              aria-label={key === "clear" ? "Clear" : key === "back" ? "Backspace" : undefined}
               onClick={() => pressKey(key === "clear" ? "clear" : key === "back" ? "back" : key)}
             >
-              {key === "clear" ? "C" : key === "back" ? "⌫" : key}
+              {key === "clear" ? "C" : key === "back" ? <Icon name="backspace" /> : key}
             </button>
           ))}
         </div>

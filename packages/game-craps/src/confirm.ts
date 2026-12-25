@@ -25,32 +25,32 @@ export function crapsConfirm(
 
   switch (info.decision) {
     case "natural":
-      label = `✓ CONFIRM ${info.total} — NATURAL`;
+      label = `CONFIRM ${info.total} — NATURAL`;
       color = "#D4AF37";
       break;
     case "craps":
-      label = `✓ CONFIRM ${info.total} — CRAPS`;
+      label = `CONFIRM ${info.total} — CRAPS`;
       color = "#E08A1E";
       break;
     case "point_established":
-      label = `✓ CONFIRM ${info.total} — POINT ESTABLISHED`;
+      label = `CONFIRM ${info.total} — POINT ESTABLISHED`;
       color = "#EDE6D6";
       break;
     case "point_made":
-      label = `✓ CONFIRM ${info.total} — POINT MADE`;
+      label = `CONFIRM ${info.total} — POINT MADE`;
       color = "#D4AF37";
       break;
     case "seven_out":
-      label = `✓ CONFIRM ${info.total} — SEVEN OUT`;
+      label = `CONFIRM ${info.total} — SEVEN OUT`;
       color = "#D7263D";
       break;
     default:
       if (info.hard === true) {
-        label = `✓ CONFIRM HARD ${info.total}`;
+        label = `CONFIRM HARD ${info.total}`;
         badges.push("HARD");
         color = "#8E5BD9";
       } else {
-        label = `✓ CONFIRM ${info.total}`;
+        label = `CONFIRM ${info.total}`;
         color = "#EDE6D6";
       }
   }

@@ -1,10 +1,17 @@
 import type { BettingRound, PlayerState } from "@casino-lord/core";
-import { FeltZones, PlayingCard, usePlayerBetting, type FeltZoneDef } from "@casino-lord/ui";
+import {
+  CardList,
+  FeltZones,
+  PlayingCard,
+  usePlayerBetting,
+  type FeltZoneDef,
+} from "@casino-lord/ui";
+import { Fragment } from "preact";
 import type { BaccaratBetId } from "../bet-target.js";
 import type { BaccaratRules } from "../rules.js";
 import type { BaccaratState } from "../state.js";
-import type { BaccaratResult } from "../types.js";
-import { BANKER_SLOTS, formatCardList, outcomeDisplayLabel, PLAYER_SLOTS } from "./card-display.js";
+import type { BaccaratResult, SlotId } from "../types.js";
+import { BANKER_SLOTS, outcomeDisplayLabel, PLAYER_SLOTS, slotCards } from "./card-display.js";
 import { MiniBigRoad } from "./MiniBigRoad.js";
 import "./player-view.css";
 
@@ -48,40 +55,37 @@ function lastResult(state: BaccaratState): BaccaratResult | null {
   return last?.data ?? null;
 }
 
-function formatLastHand(result: BaccaratResult): string {
+/** "Last hand: P 7♥ K♠ =7 · B 4♦ 5♣ =9", with the suits drawn as shapes. */
+function LastHand({ result }: { result: BaccaratResult }) {
   const hasCards = result.cards !== null && Object.keys(result.cards).length > 0;
-  const hasPlayerTotal = result.playerTotal !== null;
-  const hasBankerTotal = result.bankerTotal !== null;
+  const side = (letter: "P" | "B", slots: SlotId[], total: number | null) => {
+    const cards = hasCards ? slotCards(result.cards!, slots) : [];
+    if (cards.length > 0) {
+      return (
+        <>
+          {letter} <CardList cards={cards} /> ={total}
+        </>
+      );
+    }
+    return total !== null ? `${letter} =${total}` : null;
+  };
+  const parts = [
+    side("P", PLAYER_SLOTS, result.playerTotal),
+    side("B", BANKER_SLOTS, result.bankerTotal),
+  ].filter((part) => part !== null);
 
-  if (!hasCards && !hasPlayerTotal && !hasBankerTotal) {
-    return `Last hand: ${outcomeDisplayLabel(result.outcome)}`;
-  }
-
-  const parts: string[] = [];
-  if (hasPlayerTotal || hasCards) {
-    const pCards = hasCards ? formatCardList(result.cards!, PLAYER_SLOTS) : "";
-    const pPart = pCards
-      ? `P ${pCards} =${result.playerTotal}`
-      : hasPlayerTotal
-        ? `P =${result.playerTotal}`
-        : "";
-    if (pPart) parts.push(pPart);
-  }
-  if (hasBankerTotal || hasCards) {
-    const bCards = hasCards ? formatCardList(result.cards!, BANKER_SLOTS) : "";
-    const bPart = bCards
-      ? `B ${bCards} =${result.bankerTotal}`
-      : hasBankerTotal
-        ? `B =${result.bankerTotal}`
-        : "";
-    if (bPart) parts.push(bPart);
-  }
-
-  if (parts.length === 0) {
-    return `Last hand: ${outcomeDisplayLabel(result.outcome)}`;
-  }
-
-  return `Last hand: ${parts.join(" · ")}`;
+  if (parts.length === 0) return <>Last hand: {outcomeDisplayLabel(result.outcome)}</>;
+  return (
+    <>
+      Last hand:{" "}
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 export function PlayerView({ state, rules }: PlayerViewProps) {
@@ -161,7 +165,7 @@ export function PlayerView({ state, rules }: PlayerViewProps) {
             </div>
           )}
           <p>
-            {formatLastHand(result)}
+            <LastHand result={result} />
             {result.outcome && hasDetailedHand(result)
               ? ` · ${outcomeDisplayLabel(result.outcome)}`
               : ""}

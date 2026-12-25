@@ -1,7 +1,7 @@
-import { PlayingCard } from "@casino-lord/ui";
+import { PlayingCard, Icon } from "@casino-lord/ui";
 import type { BaccaratState } from "../state.js";
 import type { BaccaratResult, Card, SlotId } from "../types.js";
-import { BANKER_SLOTS, PLAYER_SLOTS, formatSlotCard, outcomeDisplayLabel } from "./card-display.js";
+import { BANKER_SLOTS, PLAYER_SLOTS, outcomeDisplayLabel, slotCardName } from "./card-display.js";
 import "./current-hand-panel.css";
 
 interface CurrentHandPanelProps {
@@ -16,7 +16,7 @@ function renderCards(slots: Partial<Record<SlotId, Card>>, sideSlots: SlotId[]) 
       <span
         key={`${slot}-${card.rank}`}
         class={`current-hand-panel__card${i === 2 ? " current-hand-panel__card--third" : ""}`}
-        aria-label={formatSlotCard(card)}
+        aria-label={slotCardName(card)}
       >
         <PlayingCard rank={card.rank} suit={card.suit} size="lg" />
       </span>
@@ -41,30 +41,30 @@ export function CurrentHandPanel({ state }: CurrentHandPanelProps) {
   return (
     <div class="current-hand-panel" data-testid="current-hand-panel">
       <div class="current-hand-panel__row">
-        <span class="current-hand-panel__side current-hand-panel__side--P">P:</span>
-        <div class="current-hand-panel__cards">
-          {hasLive || result?.cards
-            ? renderCards(displaySlots, PLAYER_SLOTS)
-            : result && !result.cards
-              ? null
-              : null}
+        <div class="current-hand-panel__head">
+          <span class="current-hand-panel__side current-hand-panel__side--P">PLAYER</span>
+          {playerTotal !== null && (
+            <span class="current-hand-panel__total" data-testid="display-player-total">
+              {playerTotal}
+            </span>
+          )}
         </div>
-        {playerTotal !== null && (
-          <span class="current-hand-panel__total" data-testid="display-player-total">
-            = {playerTotal}
-          </span>
-        )}
+        <div class="current-hand-panel__cards">
+          {hasLive || result?.cards ? renderCards(displaySlots, PLAYER_SLOTS) : null}
+        </div>
       </div>
       <div class="current-hand-panel__row">
-        <span class="current-hand-panel__side current-hand-panel__side--B">B:</span>
+        <div class="current-hand-panel__head">
+          <span class="current-hand-panel__side current-hand-panel__side--B">BANKER</span>
+          {bankerTotal !== null && (
+            <span class="current-hand-panel__total" data-testid="display-banker-total">
+              {bankerTotal}
+            </span>
+          )}
+        </div>
         <div class="current-hand-panel__cards">
           {hasLive || result?.cards ? renderCards(displaySlots, BANKER_SLOTS) : null}
         </div>
-        {bankerTotal !== null && (
-          <span class="current-hand-panel__total" data-testid="display-banker-total">
-            = {bankerTotal}
-          </span>
-        )}
       </div>
       {hint && <div class="current-hand-panel__hint">{hint}</div>}
       {!hasLive && result && (
@@ -72,7 +72,7 @@ export function CurrentHandPanel({ state }: CurrentHandPanelProps) {
           class={`current-hand-panel__banner current-hand-panel__banner--${result.outcome}`}
           data-testid="result-banner"
         >
-          ▶ {outcomeDisplayLabel(result.outcome)} WINS
+          <Icon name="play" /> {outcomeDisplayLabel(result.outcome)} WINS
         </div>
       )}
       {!hasLive && result && !result.cards && (

@@ -3,12 +3,13 @@
  */
 import { cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { qrDataUrl } from "./qr.js";
+import { qrPath } from "./qr.js";
 import { QrDialog, buildQrDialogEntries } from "./QrDialog.js";
 
-vi.mock("./qr.js", () => ({
-  qrDataUrl: vi.fn(async (url: string) => `data:image/png;base64,${url}`),
-}));
+vi.mock("./qr.js", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./qr.js")>();
+  return { ...real, qrPath: vi.fn(real.qrPath) };
+});
 
 describe("QrDialog", () => {
   afterEach(() => cleanup());
@@ -18,19 +19,25 @@ describe("QrDialog", () => {
     { label: "Dealer", url: "http://test.local/dealer/ABCD23?t=token" },
   ];
 
-  it("does not re-fetch QR images when entry URLs are unchanged", async () => {
-    vi.mocked(qrDataUrl).mockClear();
-    const { rerender } = render(<QrDialog entries={[...baseEntries]} onClose={() => undefined} />);
-    await vi.waitFor(() => {
-      expect(qrDataUrl).toHaveBeenCalledTimes(2);
-    });
-    vi.mocked(qrDataUrl).mockClear();
-    rerender(<QrDialog entries={[...baseEntries]} onClose={() => undefined} />);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(qrDataUrl).not.toHaveBeenCalled();
+  it("draws one code per entry, each encoding its link", () => {
+    render(<QrDialog entries={[...baseEntries]} onClose={() => undefined} />);
+    const codes = screen.getAllByTestId("qr-image");
+    expect(codes.map((c) => c.getAttribute("data-qr-value"))).toEqual(
+      baseEntries.map((e) => e.url),
+    );
+    expect(screen.getByRole("img", { name: "QR for Display" })).toBeTruthy();
   });
 
-  it("shows Join entry when playerModeOn and joinUrl are set", async () => {
+  it("does not rebuild the codes when entry URLs are unchanged", () => {
+    vi.mocked(qrPath).mockClear();
+    const { rerender } = render(<QrDialog entries={[...baseEntries]} onClose={() => undefined} />);
+    expect(qrPath).toHaveBeenCalledTimes(2);
+    vi.mocked(qrPath).mockClear();
+    rerender(<QrDialog entries={[...baseEntries]} onClose={() => undefined} />);
+    expect(qrPath).not.toHaveBeenCalled();
+  });
+
+  it("shows Join entry when playerModeOn and joinUrl are set", () => {
     render(
       <QrDialog
         entries={baseEntries}
@@ -39,9 +46,7 @@ describe("QrDialog", () => {
         onClose={() => undefined}
       />,
     );
-    await vi.waitFor(() => {
-      expect(screen.getByText("Join (Player)")).toBeTruthy();
-    });
+    expect(screen.getByText("Join (Player)")).toBeTruthy();
     expect(screen.getByText("http://test.local/play/ABCD23")).toBeTruthy();
   });
 

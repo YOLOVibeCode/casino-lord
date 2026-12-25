@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
-import QRCode from "qrcode";
 import { createTable } from "./helpers.js";
 
 /**
@@ -13,37 +12,23 @@ import { createTable } from "./helpers.js";
  * open what it says, so a QR aimed at an unreachable or wrong target fails here.
  */
 
-/** Decode a rendered `qrDataUrl` image exactly as a phone camera would. */
-async function scanQr(image: Locator): Promise<string> {
-  const src = await image.getAttribute("src");
-  expect(src, "QR image has no source").toMatch(/^data:image\/png;base64,/);
-  const png = PNG.sync.read(Buffer.from(src!.split(",")[1]!, "base64"));
+/**
+ * Decode a QR code the way a phone camera does: from a picture of the screen. The codes
+ * are SVG, so this reads what the browser actually drew, at the size it drew it.
+ */
+async function scanQr(code: Locator): Promise<string> {
+  await code.scrollIntoViewIfNeeded();
+  const png = PNG.sync.read(await code.screenshot());
   const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
-  expect(decoded, "QR image could not be scanned").not.toBeNull();
+  expect(decoded, "QR code could not be scanned").not.toBeNull();
   return decoded!.data;
 }
 
-async function expectQrPngEncodes(image: Locator, url: string): Promise<void> {
+async function expectQrEncodes(code: Locator, url: string): Promise<void> {
   expect(
-    await scanQr(image),
+    await scanQr(code),
     `scanning this QR does not lead to ${url} — a phone lands somewhere else`,
   ).toBe(url);
-}
-
-/**
- * The TV badge renders an inline SVG. Its path data is a pure function of the
- * payload, so an identical path proves an identical target.
- * Keep the options in sync with `qrSvg` in apps/web/src/sync/qr.ts.
- */
-function svgPathData(svg: string): string {
-  return svg.match(/\sd="([^"]+)"/)?.[1] ?? "";
-}
-
-async function expectQrSvgEncodes(host: Locator, url: string): Promise<void> {
-  const rendered = svgPathData(await host.innerHTML());
-  const expected = svgPathData(await QRCode.toString(url, { type: "svg", margin: 1, width: 64 }));
-  expect(expected).not.toBe("");
-  expect(rendered, `QR badge does not encode ${url}`).toBe(expected);
 }
 
 async function joinFromScannedUrl(page: Page, qrUrl: string, name: string): Promise<void> {
@@ -89,12 +74,12 @@ test.describe("onboarding by QR", () => {
     const { code } = await createTable(host, { withPlayers: true });
 
     const displayUrl = new URL(`/display/${code}`, host.url()).toString();
-    await expectQrPngEncodes(host.getByTestId("display-qr"), displayUrl);
+    await expectQrEncodes(host.getByTestId("display-qr"), displayUrl);
 
     const dealerHref = await host.getByTestId("open-dealer").getAttribute("href");
     expect(dealerHref).toContain(`/dealer/${code}`);
     expect(dealerHref).toContain("?t=");
-    await expectQrPngEncodes(host.getByTestId("dealer-qr"), dealerHref!);
+    await expectQrEncodes(host.getByTestId("dealer-qr"), dealerHref!);
 
     const tv = await browser.newPage();
     await tv.goto(displayUrl);
@@ -152,9 +137,9 @@ test.describe("onboarding by QR", () => {
     await tv.goto(`/display/${code}`);
     await tv.getByTestId("display-shell").waitFor();
 
-    const badge = tv.getByTestId("display-qr-badge").locator(".qr-badge__image");
+    const badge = tv.getByTestId("display-qr-badge").getByRole("img", { name: /^Join QR/ });
     await expect(badge).toBeVisible();
-    await expectQrSvgEncodes(badge, new URL(`/play/${code}`, tv.url()).toString());
+    await expectQrEncodes(badge, new URL(`/play/${code}`, tv.url()).toString());
     await expect(tv.getByTestId("display-qr-badge")).toContainText(code);
 
     await dealer.getByTestId("players-btn").click();
@@ -186,7 +171,10 @@ test.describe("onboarding by QR", () => {
 
     const reissuedUrl = await dealer.getByTestId("reissue-link").getAttribute("href");
     expect(reissuedUrl).toContain("?t=");
-    await expectQrPngEncodes(dealer.getByTestId("reissue-qr").locator("img"), reissuedUrl!);
+    await expectQrEncodes(
+      dealer.getByTestId("reissue-qr").getByRole("img", { name: "Join QR" }),
+      reissuedUrl!,
+    );
 
     // A fresh device (no stored token) must land in the table, not on the form.
     const replacement = await browser.newContext();

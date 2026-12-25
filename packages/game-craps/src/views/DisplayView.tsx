@@ -1,9 +1,12 @@
+import { Icon, Puck } from "@casino-lord/ui";
+import { useEffect, useRef } from "preact/hooks";
 import type { BetsView, LayoutPreset, TableMeta } from "@casino-lord/core";
 import { theoreticalDistribution } from "../engine.js";
 import type { CrapsRules } from "../rules.js";
 import type { CrapsState, Point, RollRecord } from "../types.js";
 import { DicePair } from "./DiceFace.js";
 import { rollBadge } from "./dice-display.js";
+import { RollBadge } from "./RollBadge.js";
 import "./craps-tokens.css";
 import "./display-view.css";
 
@@ -47,33 +50,44 @@ function PuckBoard({ state, compact }: { state: CrapsState; compact?: boolean })
           >
             <span class="craps-puck-board__num">{box}</span>
             {puckOn && isPoint && (
-              <span class="craps-puck-board__puck craps-puck-board__puck--on" data-testid="puck">
-                ON
+              <Puck on class="craps-puck-board__puck craps-puck-board__puck--on" testId="puck" />
+            )}
+            {made && (
+              <span class="craps-puck-board__made">
+                <Icon name="check" label={`${box} made`} />
               </span>
             )}
-            {made && <span class="craps-puck-board__made">✔</span>}
           </div>
         );
       })}
       {!puckOn && (
-        <span class="craps-puck-board__off craps-puck-board__puck--off" data-testid="puck">
-          OFF
-        </span>
+        <Puck
+          on={false}
+          class="craps-puck-board__off craps-puck-board__puck craps-puck-board__puck--off"
+          testId="puck"
+        />
       )}
     </div>
   );
 }
 
 function HistoryStrip({ rolls }: { rolls: RollRecord[] }) {
+  // Newest at the right (SPEC-CRAPS §4.2): keep it in view as rolls come in.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [rolls.length]);
+
   return (
-    <div class="craps-history" data-testid="roll-history">
+    <div class="craps-history" data-testid="roll-history" ref={ref}>
       {rolls.map((roll) => {
         const badge = rollBadge(roll.info);
         return (
           <span key={roll.id} class="craps-history__item" data-testid={`history-roll-${roll.id}`}>
             <DicePair a={roll.a} b={roll.b} />
             <span class="craps-history__total">{roll.total}</span>
-            {badge && <span class="craps-history__badge">{badge}</span>}
+            {badge && <RollBadge kind={badge} class="craps-history__badge" />}
           </span>
         );
       })}
@@ -81,23 +95,61 @@ function HistoryStrip({ rolls }: { rolls: RollRecord[] }) {
   );
 }
 
+/** Bar width and gap in the distribution's viewBox; 11 totals (2–12) side by side. */
+const BAR = 8;
+const BAR_GAP = 2;
+const BAR_AREA = 48;
+
 function DistributionPanel({ counts }: { counts: number[] }) {
   const theoretical = theoreticalDistribution();
   const max = Math.max(...counts.slice(2, 13), 1);
+  const width = 11 * BAR + 10 * BAR_GAP;
   return (
     <div class="craps-distribution" data-testid="distribution">
-      {Array.from({ length: 11 }, (_, i) => i + 2).map((total) => {
-        const count = counts[total] ?? 0;
-        const height = (count / max) * 100;
-        const refHeight = (theoretical[total] ?? 0) * max * 100;
-        return (
-          <div key={total} class="craps-distribution__bar-wrap">
-            <div class="craps-distribution__ref" style={{ height: `${refHeight}%` }} />
-            <div class="craps-distribution__bar" style={{ height: `${height}%` }} />
-            <span class="craps-distribution__label">{total}</span>
-          </div>
-        );
-      })}
+      <div class="craps-distribution__title">DISTRIBUTION</div>
+      <svg
+        class="craps-distribution__chart"
+        viewBox={`0 0 ${width} ${BAR_AREA + 10}`}
+        role="img"
+        aria-label={`Roll totals: ${Array.from({ length: 11 }, (_, i) => `${i + 2}: ${counts[i + 2] ?? 0}`).join(", ")}`}
+      >
+        {Array.from({ length: 11 }, (_, i) => i + 2).map((total, i) => {
+          const count = counts[total] ?? 0;
+          const x = i * (BAR + BAR_GAP);
+          const h = (count / max) * BAR_AREA;
+          const ref = Math.min(BAR_AREA, (theoretical[total] ?? 0) * max * BAR_AREA);
+          return (
+            <g key={total}>
+              <rect
+                class="craps-distribution__ref"
+                x={x}
+                y={BAR_AREA - ref}
+                width={BAR}
+                height={ref}
+              />
+              {count > 0 && (
+                <rect
+                  class="craps-distribution__bar"
+                  x={x}
+                  y={BAR_AREA - h}
+                  width={BAR}
+                  height={h}
+                  rx="1"
+                />
+              )}
+              <text
+                class="craps-distribution__label"
+                x={x + BAR / 2}
+                y={BAR_AREA + 8}
+                text-anchor="middle"
+                font-size="6.5"
+              >
+                {total}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
@@ -115,11 +167,11 @@ function FireProgress({ state, rules }: { state: CrapsState; rules: CrapsRules }
   if (!rules.trackFire) return null;
   const filled = state.shooter.distinctPointsMade.length;
   return (
-    <div class="craps-fire" data-testid="fire-progress">
+    <div class="craps-fire" data-testid="fire-progress" aria-label={`Fire bet: ${filled} of 6`}>
       FIRE{" "}
       {Array.from({ length: 6 }, (_, i) => (
         <span key={i} class={i < filled ? "craps-fire__dot--on" : "craps-fire__dot"}>
-          ●
+          <Icon name={i < filled ? "dot" : "ring"} />
         </span>
       ))}
     </div>
@@ -178,18 +230,28 @@ export function DisplayView({ state, rules, table, layout }: DisplayViewProps) {
       <HeaderStats state={state} table={table} rules={rules} />
       <PuckBoard state={state} compact={compactPuck} />
 
-      {rules.showLiveDice && (state.liveInput.a !== null || state.liveInput.b !== null) && (
-        <div class="craps-display__live" data-testid="last-roll-dice">
-          <DicePair a={state.liveInput.a} b={state.liveInput.b} size="lg" />
-        </div>
-      )}
-
-      {state.lastRoll && (
-        <div class="craps-display__last-roll">
-          LAST: {state.lastRoll.total}
-          {state.lastRoll.hard === true ? " HARD" : ""}
-        </div>
-      )}
+      <div class="craps-display__now">
+        {rules.showLiveDice && (state.liveInput.a !== null || state.liveInput.b !== null) ? (
+          <div class="craps-display__live" data-testid="last-roll-dice">
+            <DicePair a={state.liveInput.a} b={state.liveInput.b} size="lg" />
+          </div>
+        ) : (
+          state.lastRoll &&
+          state.lastRoll.a !== null &&
+          state.lastRoll.b !== null && (
+            <div class="craps-display__live" data-testid="last-roll">
+              <DicePair a={state.lastRoll.a} b={state.lastRoll.b} size="lg" />
+            </div>
+          )
+        )}
+        {state.lastRoll && (
+          <div class="craps-display__last-roll">
+            <span class="craps-display__last-label">LAST</span>
+            <span class="craps-display__last-total">{state.lastRoll.total}</span>
+            {state.lastRoll.hard === true && <span class="craps-display__last-hard">HARD</span>}
+          </div>
+        )}
+      </div>
 
       <div class="craps-display__body">
         {showHistory && <HistoryStrip rolls={state.shooter.rolls} />}

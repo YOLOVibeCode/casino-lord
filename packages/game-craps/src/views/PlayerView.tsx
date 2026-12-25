@@ -9,6 +9,7 @@ import type { CrapsRules } from "../rules.js";
 import type { CrapsState, Point, RollRecord } from "../types.js";
 import { DicePair } from "./DiceFace.js";
 import { puckLabel, rollBadge } from "./dice-display.js";
+import { RollBadge } from "./RollBadge.js";
 import {
   PROP_BET_IDS,
   SIDE_BET_IDS,
@@ -75,7 +76,7 @@ function BetMenuSheet({
             key={row.id}
             type="button"
             class="craps-player-sheet__row"
-            style={{ minHeight: "56px" }}
+            style={{ minHeight: "max(3.5rem, 56px)" }}
             data-testid={`bet-menu-${row.id}`}
             onClick={() => {
               onSelect(row.id);
@@ -148,7 +149,7 @@ function PlaceBox({
       <button
         type="button"
         class={`craps-player-view__place-box${disabled ? " craps-player-view__zone--disabled" : ""}${flashClass}`}
-        style={{ minHeight: "56px" }}
+        style={{ minHeight: "max(3.5rem, 56px)" }}
         data-testid={`place-box-${point}`}
         aria-disabled={disabled}
         aria-label={`Place ${point}${reason ? `, ${reason}` : ""}`}
@@ -290,7 +291,7 @@ function HistoryStrip({ rolls }: { rolls: RollRecord[] }) {
           <span key={roll.id} class="craps-player-view__history-item">
             <DicePair a={roll.a} b={roll.b} />
             <span>{roll.total}</span>
-            {badge && <span class="craps-player-view__history-badge">{badge}</span>}
+            {badge && <RollBadge kind={badge} class="craps-player-view__history-badge" />}
           </span>
         );
       })}

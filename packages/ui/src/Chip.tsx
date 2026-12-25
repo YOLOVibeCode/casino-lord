@@ -120,7 +120,7 @@ export function ChipStack({
 }: ChipStackProps) {
   const { denoms, overflow } = splitChipAmount(amount);
   if (amount <= 0) return null;
-  const classes = ["chip-stack", extraClass ?? ""].filter(Boolean).join(" ");
+  const classes = ["chip-stack", `chip-stack--${size}`, extraClass ?? ""].filter(Boolean).join(" ");
 
   return (
     <span class={classes} {...(testId ? { "data-testid": testId } : {})}>

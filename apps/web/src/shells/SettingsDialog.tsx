@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { createElement } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { useDialogA11y } from "./use-dialog-a11y.js";
@@ -122,7 +123,7 @@ export function SettingsDialog({
             </button>
           </div>
           <button type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div class="settings-dialog__body">

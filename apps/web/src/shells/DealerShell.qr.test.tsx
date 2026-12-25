@@ -18,11 +18,6 @@ vi.mock("../sync/urls.js", () => ({
   tableUrl: (path: string) => `http://table.local${path}`,
 }));
 
-vi.mock("../sync/qr.js", () => ({
-  qrDataUrl: async (url: string) => `data:qr,${url}`,
-  qrSvg: async () => "<svg></svg>",
-}));
-
 const module = asUntypedModule(createStubModule());
 
 function syncStoreFor(options: { withPlayers: boolean; sessionEnded?: boolean }): SyncStore {
@@ -91,8 +86,8 @@ describe("DealerShell — Show QR", () => {
 
     await vi.waitFor(() => {
       const images = screen.getAllByTestId("qr-image");
-      expect(images.map((img) => img.getAttribute("src"))).toContain(
-        `data:qr,http://table.local/play/${store.code}`,
+      expect(images.map((img) => img.getAttribute("data-qr-value"))).toContain(
+        `http://table.local/play/${store.code}`,
       );
     });
   });

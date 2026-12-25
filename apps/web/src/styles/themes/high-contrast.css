@@ -2,13 +2,32 @@
   --felt-top: #000000;
   --felt-bottom: #000000;
   --panel-bg: #000000;
-  --gold-hairline: rgba(255, 255, 255, 0.8);
+  --panel-raised: #141414;
+  --panel-sunken: #000000;
+  --line: rgba(255, 255, 255, 0.85);
+  --gold-hairline: rgba(255, 255, 255, 0.85);
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --suit-red-on-dark: #ff6666;
+  --text-on-light: #000000;
   --gold-accent: #ffff00;
   --color-player: #0066ff;
-  --color-banker: #ff0000;
-  --color-tie: #00ff00;
-  --text-primary: #ffffff;
-  --text-muted: rgba(255, 255, 255, 0.85);
+  --color-banker: #e00000;
+  --color-tie: #008a00;
+  --color-red: #e00000;
+  --color-black: #000000;
+  --color-black-ring: #ffffff;
+  --color-green: #008a00;
+  --color-win: #008a00;
+  --color-lose: #e00000;
+  --color-push: #595959;
+  --color-danger: #ff3333;
+  --color-warning: #ffcc00;
+  --color-success: #33ff33;
+  --color-info: #66b3ff;
+  --disabled-bg: #333333;
+  --disabled-fg: #ffffff;
+  --glow-color: rgba(255, 255, 0, 0.95);
 }
 
 [data-theme="high-contrast"] .display-shell,

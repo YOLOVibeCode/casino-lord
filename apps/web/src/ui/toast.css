@@ -1,44 +1,53 @@
+/*
+ * Above the shell's bottom bars (the shells publish their height as --ui-bottom-inset) so a
+ * message never covers Undo, Confirm or the chip tray; above dialogs so errors are seen.
+ */
 .ui-toast-host {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 70;
+  bottom: var(--ui-bottom-inset, env(safe-area-inset-bottom, 0px));
+  z-index: 120;
   pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
 }
 
+/* An opaque card: nothing shows through it, whatever it floats over. */
 .ui-toast {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  background: rgba(244, 67, 54, 0.15);
-  color: #f44336;
-  font-size: max(0.875rem, 16px);
-  border-top: 1px solid rgba(244, 67, 54, 0.25);
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  border: 2px solid #ff6b6b;
+  border-radius: 0.625rem;
+  background: #3a1214;
+  color: #ffd2d2;
+  font-size: max(1rem, 16px);
+  font-weight: 600;
+  box-shadow: 0 0.25rem 1.25rem rgba(0, 0, 0, 0.5);
   pointer-events: auto;
 }
 
 .ui-toast--info {
-  background: rgba(255, 152, 0, 0.15);
-  color: #ff9800;
-  border-top-color: rgba(255, 152, 0, 0.25);
+  border-color: #ffb547;
+  background: #3a2a0a;
+  color: #ffe2b0;
 }
 
 .ui-toast--success {
-  background: rgba(76, 175, 80, 0.15);
-  color: #81c784;
-  border-top-color: rgba(76, 175, 80, 0.25);
+  border-color: #4cd27f;
+  background: #0f3a22;
+  color: #c9f7d9;
 }
 
 .ui-toast-dismiss {
   flex-shrink: 0;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: max(3rem, 48px);
+  min-height: max(3rem, 48px);
   border: none;
   background: transparent;
   color: inherit;

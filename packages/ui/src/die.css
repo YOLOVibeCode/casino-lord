@@ -2,7 +2,7 @@
   display: inline-block;
   line-height: 0;
   vertical-align: middle;
-  --die-h: 2.75rem;
+  --die-h: calc(var(--g, 1rem) * 2.75);
 }
 
 .die svg {
@@ -13,13 +13,35 @@
 }
 
 .die--sm {
-  --die-h: 1.5rem;
+  --die-h: calc(var(--g, 1rem) * 1.5);
 }
 
 .die--md {
-  --die-h: 2.75rem;
+  --die-h: calc(var(--g, 1rem) * 2.75);
 }
 
 .die--lg {
-  --die-h: 4.25rem;
+  --die-h: calc(var(--g, 1rem) * 4.25);
+}
+
+/* Die colours: themeable, bright red body with white pips. */
+.die__bevel-hi {
+  stop-color: var(--die-hi, #ff8a8a);
+}
+
+.die__bevel-mid {
+  stop-color: var(--die-mid, #ef2b2b);
+}
+
+.die__bevel-lo {
+  stop-color: var(--die-lo, #8f1d1d);
+}
+
+.die__face {
+  fill: var(--die-face, #f0263f);
+  stroke: rgba(255, 255, 255, 0.3);
+}
+
+.die__pip {
+  fill: var(--die-pip, #ffffff);
 }

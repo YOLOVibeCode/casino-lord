@@ -437,10 +437,14 @@ export function screenshotMaskLocators(page: Page) {
     page.locator('[data-testid="betting-countdown"]'),
     page.locator(".betting-strip__bar"),
     page.locator(".display-shell--idle-attract .display-shell__module"),
-    page.locator(".display-shell__animation-overlay"),
-    page.locator(".player-shell__animation-overlay:not(:empty)"),
     page.locator('[data-testid="virtual-pending-ring"]'),
     page.locator('[data-testid="connection-dot"]'),
+    // Changes page every few seconds, so a slow run would catch a different set.
+    page.locator('[data-testid="stat-rotator"]'),
+    // Random per table, and hints that go away after a few seconds.
+    page.locator(".display-shell__header span", { hasText: /^Table / }),
+    page.locator('[data-testid="fs-hint"]'),
+    page.locator('[data-testid="sound-unlock-hint"]'),
   ];
 }
 
@@ -449,10 +453,18 @@ export async function prepareForScreenshot(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * The win-animation overlays cover the whole screen, so masking them blanked the whole
+ * board: hide them instead, and the board under them is what gets compared.
+ */
+const HIDE_ANIMATION_OVERLAYS =
+  ".display-shell__animation-overlay, .player-shell__animation-overlay { visibility: hidden !important; }";
+
 export function screenshotOptions(page: Page) {
   return {
     animations: "disabled" as const,
     caret: "hide" as const,
     mask: screenshotMaskLocators(page),
+    style: HIDE_ANIMATION_OVERLAYS,
   };
 }

@@ -4,13 +4,14 @@ import type { RouletteState } from "./state.js";
 export function rouletteStats(state: RouletteState, rules: RouletteRules): StatRow[] {
   const counted = state.history.filter((r) => r.pocket !== null);
   const rows: StatRow[] = [
-    { label: "Spins this session", value: counted.length },
+    { label: "Spins this session", value: counted.length, key: true },
     {
       label: "Last number",
       value:
         state.lastSpin?.pocket !== null && state.lastSpin?.pocket !== undefined
           ? String(state.lastSpin.pocket)
           : "—",
+      key: true,
     },
     { label: "Red %", value: `${state.percentages.red}%` },
     { label: "Black %", value: `${state.percentages.black}%` },
@@ -43,8 +44,8 @@ export function rouletteStats(state: RouletteState, rules: RouletteRules): StatR
       value: `${state.longestColorStreak.value.toUpperCase()} × ${state.longestColorStreak.length}`,
     });
   }
-  rows.push({ label: "Spins since zero", value: state.zeroDrought });
-  rows.push({ label: "Repeats this session", value: state.repeats });
+  rows.push({ label: "Spins since zero", value: state.zeroDrought, key: true });
+  rows.push({ label: "Repeats this session", value: state.repeats, key: true });
 
   if (rules.showSectors && Object.keys(state.sectorCounts).length > 0) {
     rows.push({

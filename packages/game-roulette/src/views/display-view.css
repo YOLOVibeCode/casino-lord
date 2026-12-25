@@ -1,75 +1,67 @@
-.display-view {
+/*
+ * Roulette TV board (SPEC-ROULETTE §4.1): last results, wheel, hot/cold and percentages.
+ * Sizes are multiples of --u, so the board doubles from 1080p to 4K.
+ */
+.game-roulette .display-view {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.35rem 0.5rem 0.5rem;
-  background: var(--roulette-panel);
+  gap: var(--s-2);
   height: 100%;
   min-height: 0;
+  padding: var(--s-2);
+  background: var(--roulette-panel);
+  border-radius: var(--radius);
   box-sizing: border-box;
 }
 
-.display-view__header {
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+.game-roulette .display-view__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-4);
+  font-size: var(--t-body);
+  font-weight: 700;
 }
 
-.display-view__body {
+.game-roulette .display-view__last {
+  font-size: var(--t-title);
+  font-weight: 800;
+  color: var(--gold-accent);
+}
+
+.game-roulette .display-view__body {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(6.5rem, 0.16fr);
-  gap: 0.4rem;
+  grid-template-columns: auto minmax(0, 1fr) calc(var(--u) * 38);
+  gap: var(--s-3);
   flex: 1;
   min-height: 0;
   align-items: stretch;
 }
 
-.display-view__section-label {
-  font-size: 0.7rem;
+.game-roulette .display-view__section-label,
+.game-roulette .display-view__hotcold-title {
+  margin-bottom: var(--s-1);
+  font-size: var(--t-min);
+  font-weight: 800;
   letter-spacing: 0.08em;
-  color: #9ca3af;
-  margin-bottom: 0.35rem;
+  color: var(--text-secondary);
 }
 
-.display-view__history-col {
+/* Newest at the top; as many as fit are shown, older ones fall off the bottom. */
+.game-roulette .display-view__history-col {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-}
-
-.display-view__chip {
-  display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 3rem;
-  min-height: 3rem;
-  border-radius: 50%;
-  font-weight: 700;
-  font-size: 1.05rem;
-  box-shadow:
-    inset 0 0 0 3px rgba(255, 255, 255, 0.22),
-    0 1px 2px rgba(0, 0, 0, 0.35);
+  gap: var(--s-1);
+  min-height: 0;
+  overflow: hidden;
 }
 
-.display-view__chip--red {
-  background: var(--roulette-red);
+.game-roulette .display-view__chip {
+  --disc-size: calc(var(--u) * 6.5);
 }
 
-.display-view__chip--black {
-  background: var(--roulette-black);
-  box-shadow: inset 0 0 0 1px var(--roulette-black-chip);
-}
-
-.display-view__chip--green {
-  background: var(--roulette-green);
-}
-
-.display-view__chip--void {
-  background: var(--roulette-void);
-  color: #e5e7eb;
-}
-
-.display-view__wheel-col {
+.game-roulette .display-view__wheel-col {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,63 +70,151 @@
   container-type: size;
 }
 
-.wheel-graphic {
+.game-roulette .wheel-graphic {
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
 }
 
-.display-view__stats-col {
+.game-roulette .display-view__stats-col {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--s-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.display-view__hotcold {
+.game-roulette .display-view__hotcold {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: var(--s-3);
 }
 
-.display-view__hotcold-title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.25rem;
-}
-
-.display-view__hotcold-row {
+.game-roulette .display-view__hotcold-row {
   display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  padding: 0.15rem 0;
+  align-items: center;
+  gap: var(--s-2);
+  padding: calc(var(--u) * 0.3) 0;
 }
 
-.display-view__percentages {
+.game-roulette .display-view__hotcold-disc {
+  --disc-size: calc(var(--u) * 4.6);
+}
+
+.game-roulette .display-view__hotcold-count {
+  font-size: var(--t-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-roulette .display-view__percentages {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.8rem;
-  line-height: 1.35;
+  gap: var(--s-1);
 }
 
-.display-view--results-focus .display-view__body {
-  grid-template-columns: minmax(8rem, 0.45fr) minmax(6rem, 0.25fr) minmax(8rem, 0.3fr);
+.game-roulette .display-view__pct-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-1);
+  margin: 0;
 }
 
-.display-view--wheel-focus .display-view__body {
-  grid-template-columns: minmax(3rem, 0.1fr) minmax(12rem, 0.55fr) minmax(8rem, 0.35fr);
+.game-roulette .display-view__pct {
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 0.5) var(--s-1);
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius);
+  border-top: calc(var(--u) * 0.5) solid transparent;
 }
 
-.display-view--wheel-focus .wheel-graphic {
-  width: min(100%, 96vmin);
+.game-roulette .display-view__pct dt {
+  font-size: var(--t-min);
+  font-weight: 700;
+  color: var(--text-secondary);
 }
 
-.display-view--portrait .display-view__body {
-  grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto;
+.game-roulette .display-view__pct dd {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
-.display-view--portrait .display-view__history-col {
+.game-roulette .display-view__pct--red {
+  border-top-color: var(--roulette-red);
+}
+
+.game-roulette .display-view__pct--black {
+  border-top-color: var(--roulette-black-ring);
+}
+
+.game-roulette .display-view__pct--green {
+  border-top-color: var(--roulette-green);
+}
+
+/* ---- Layouts ---- */
+
+/* Results focus: a big grid of results, a smaller wheel. */
+.game-roulette .display-view--results-focus .display-view__body {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(var(--u) * 38);
+}
+
+.game-roulette .display-view--results-focus .display-view__history-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 8));
+  grid-auto-rows: calc(var(--u) * 8);
+  align-content: start;
+  justify-content: center;
+}
+
+.game-roulette .display-view--results-focus .display-view__section-label {
+  grid-column: 1 / -1;
+}
+
+.game-roulette .display-view--results-focus .display-view__chip {
+  --disc-size: calc(var(--u) * 7.5);
+}
+
+/* Wheel focus: a big wheel, a slim results column. */
+.game-roulette .display-view--wheel-focus .display-view__body {
+  grid-template-columns: auto minmax(0, 1fr) calc(var(--u) * 32);
+}
+
+.game-roulette .display-view--wheel-focus .display-view__chip {
+  --disc-size: calc(var(--u) * 5);
+}
+
+/* Portrait: a strip of results on top, the wheel, then the stats in two columns. */
+.game-roulette .display-view--portrait .display-view__body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.game-roulette .display-view--portrait .display-view__history-col {
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.game-roulette .display-view--portrait .display-view__stats-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+@container (orientation: portrait) {
+  .game-roulette .display-view__body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .game-roulette .display-view__history-col {
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+
+  .game-roulette .display-view__stats-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }

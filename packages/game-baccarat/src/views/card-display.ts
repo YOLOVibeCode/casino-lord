@@ -1,7 +1,6 @@
+import { cardName } from "@casino-lord/ui";
 import { cardValue } from "../cards.js";
 import type { Card, Rank, SlotId, Suit } from "../types.js";
-
-export const SUIT_GLYPH: Record<string, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
 
 export const PLAYER_SLOTS: SlotId[] = ["P1", "P2", "P3"];
 export const BANKER_SLOTS: SlotId[] = ["B1", "B2", "B3"];
@@ -10,17 +9,14 @@ export function isRedSuit(suit: Suit | null): boolean {
   return suit === "H" || suit === "D";
 }
 
-export function formatSlotCard(card: Card): string {
-  const glyph = card.suit ? (SUIT_GLYPH[card.suit] ?? "") : "";
-  return `${card.rank}${glyph}`;
+/** A card in words for screen readers: "7 of hearts". */
+export function slotCardName(card: Card): string {
+  return cardName(card.rank, card.suit);
 }
 
-export function formatCardList(cards: Partial<Record<SlotId, Card>>, slots: SlotId[]): string {
-  return slots
-    .map((slot) => cards[slot])
-    .filter(Boolean)
-    .map((card) => formatSlotCard(card!))
-    .join(" ");
+/** The cards dealt to these slots, in slot order. */
+export function slotCards(cards: Partial<Record<SlotId, Card>>, slots: SlotId[]): Card[] {
+  return slots.map((slot) => cards[slot]).filter((card): card is Card => Boolean(card));
 }
 
 export function cardValueLabel(rank: Rank): number {

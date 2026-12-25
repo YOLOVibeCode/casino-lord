@@ -21,10 +21,6 @@ vi.mock("../sync/urls.js", () => ({
   tableUrl: (path: string) => `http://127.0.0.1:3000${path}`,
 }));
 
-vi.mock("../sync/qr.js", () => ({
-  qrSvg: vi.fn(async () => "<svg></svg>"),
-}));
-
 const baccarat = asUntypedModule(baccaratModule);
 
 function asSyncStore(

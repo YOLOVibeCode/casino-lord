@@ -1,12 +1,8 @@
 import type { BlackjackRules } from "../rules.js";
 import type { BlackjackResult, HandInput, Seat } from "../types.js";
 import { ALL_SEATS } from "../types.js";
-import {
-  formatCardList,
-  handTotalLabel,
-  outcomeColor,
-  outcomeDisplayLabel,
-} from "./card-display.js";
+import { CardList } from "@casino-lord/ui";
+import { handTotalLabel, outcomeColor, outcomeDisplayLabel } from "./card-display.js";
 import "./blackjack-tokens.css";
 import "./result-detail-view.css";
 
@@ -26,7 +22,9 @@ function renderHand(
   return (
     <div class="result-detail__hand-row" data-testid={`result-hand-${handIndex}`}>
       {depth !== "quick" && depth !== "outcomes" && hand.cards.length > 0 && (
-        <span data-testid={`result-hand-${handIndex}-cards`}>{formatCardList(hand.cards)}</span>
+        <span data-testid={`result-hand-${handIndex}-cards`}>
+          <CardList cards={hand.cards} />
+        </span>
       )}
       {depth === "outcomes" && hand.cards.length === 0 && outcome && (
         <span>{outcomeDisplayLabel(outcome)}</span>
@@ -68,7 +66,9 @@ export function ResultDetailView({ result, rules }: ResultDetailViewProps) {
         ) : (
           <div class="result-detail__hand-row">
             {result.dealer.cards.length > 0 && (
-              <span data-testid="result-dealer-cards">{formatCardList(result.dealer.cards)}</span>
+              <span data-testid="result-dealer-cards">
+                <CardList cards={result.dealer.cards} />
+              </span>
             )}
             {result.dealer.bust && (
               <span style={{ color: "#E08A1E" }}>BUST {result.dealer.total}</span>

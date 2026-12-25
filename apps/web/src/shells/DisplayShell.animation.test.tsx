@@ -193,8 +193,9 @@ describe("DisplayShell animations", () => {
       store.record(quickResult("B"), { quick: true });
     });
 
-    expect(screen.getByText("BANKER WINS")).toBeTruthy();
-    expect(document.querySelector('[data-style="banner"][data-phase="main"]')).toBeTruthy();
+    // The result banner on the board also says BANKER WINS; this checks the animation's own.
+    const banner = document.querySelector('[data-style="banner"][data-phase="main"]');
+    expect(banner?.textContent).toBe("BANKER WINS");
   });
 
   it("suppresses visuals when device animations setting is off", async () => {

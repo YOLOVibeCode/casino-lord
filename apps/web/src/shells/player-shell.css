@@ -58,7 +58,7 @@
   flex-shrink: 0;
   text-align: center;
   padding: 0.35rem 0.75rem;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   font-weight: 600;
   color: #000;
   background: #ff9800;
@@ -85,7 +85,7 @@
 .player-shell__code {
   opacity: 0.7;
   font-family: monospace;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   flex-shrink: 0;
 }
 
@@ -123,12 +123,30 @@
   flex-shrink: 0;
 }
 
-.player-shell__main {
-  flex: 1;
+/*
+ * Play tab: the game view scrolls between the header and the pinned bottom bar (chips,
+ * bet slip) and tabs, so those stay on screen on the smallest phones.
+ */
+.player-shell__play-area {
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.player-shell__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A game view fills the area but never shrinks below its content: it scrolls instead. */
+.player-shell__main > * {
+  flex: 1 0 auto;
 }
 
 @media (min-width: 768px) {
@@ -144,22 +162,23 @@
   overflow-y: auto;
 }
 
-.player-shell__panel--readonly {
-  pointer-events: none;
-  opacity: 0.95;
+.player-shell__readonly {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .player-shell__bottom {
   flex-shrink: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(0, 0, 0, 0.25);
-  padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
 .player-shell__hint {
   margin: 0;
   padding: 0.35rem 0.75rem 0;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   opacity: 0.9;
 }
 
@@ -203,15 +222,17 @@
   background: rgba(0, 0, 0, 0.15);
 }
 
+/* Tabs size to their labels first, then share the rest, so "Leaderboard" always fits. */
 .player-shell__tab {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: max(3rem, 44px);
   min-width: max(3rem, 44px);
+  padding: 0.25rem 0.375rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 0.35rem;
   background: transparent;
   color: #fff;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -226,7 +247,16 @@
 }
 
 .player-shell__tab--back {
-  flex: 100%;
+  flex: 1.3 1 auto;
+}
+
+/* Phones: icon above the label. */
+@media (max-width: 30rem) {
+  .player-shell__tab-inner.with-icon {
+    flex-direction: column;
+    gap: 0.125rem;
+    line-height: 1.15;
+  }
 }
 
 .player-shell__fairness {
@@ -259,7 +289,7 @@
 
 .player-shell__history-outcome {
   text-transform: uppercase;
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   padding: 0.1rem 0.35rem;
   border-radius: 0.2rem;
@@ -380,12 +410,62 @@
 
 .player-shell__history-result {
   display: block;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   opacity: 0.85;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .player-shell__tab:active {
     transform: none;
+  }
+}
+
+/*
+ * Landscape phones are too short for the chips and bet slip under the game: they move to a
+ * column on the right, beside the scrolling game view.
+ */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .player-shell__play-area {
+    flex-direction: row;
+  }
+
+  .player-shell__bottom {
+    width: min(20rem, 42%);
+    overflow-y: auto;
+    border-top: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .player-shell__header,
+  .player-shell__status {
+    min-height: 0;
+    padding-block: 0.3rem;
+  }
+
+  /* The status line already says whether bets are open; the how-to hint waits for portrait. */
+  .player-shell__hint,
+  .player-shell__bottom .chip-tray__selected {
+    display: none;
+  }
+
+  .player-shell__bottom .chip-tray {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+  }
+
+  .player-shell__bottom .chip-tray__denom {
+    width: max(2.75rem, 44px);
+    height: max(2.75rem, 44px);
+    min-width: max(2.75rem, 44px);
+    min-height: max(2.75rem, 44px);
+  }
+
+  .player-shell__bottom .chip-tray__denom .chip {
+    --chip-h: max(2.5rem, 40px);
+  }
+
+  .player-shell__bottom .chip-tray__clear {
+    padding: 0 0.625rem;
   }
 }

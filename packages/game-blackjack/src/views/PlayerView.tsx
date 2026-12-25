@@ -5,6 +5,7 @@ import {
   PlayingCard,
   usePlayerBetting,
   type FeltZoneDef,
+  Icon,
 } from "@casino-lord/ui";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { canPlaceEvenMoney, isActionEnabled, isMyTurn } from "../actions-enabled.js";
@@ -15,7 +16,7 @@ import type { BlackjackState } from "../state.js";
 import { blackjackTurn, getLiveInput, isInsuranceWindow } from "../turn.js";
 import type { HandInput, Seat } from "../types.js";
 import type { BlackjackAction } from "../virtual.js";
-import { formatCardGlyph, handTotalLabel, outcomeDisplayLabel } from "./card-display.js";
+import { cardLabel, handTotalLabel, outcomeDisplayLabel } from "./card-display.js";
 import "./blackjack-tokens.css";
 import "./player-view.css";
 
@@ -291,7 +292,7 @@ export function PlayerView({
               rank={dealerVisible.rank}
               suit={dealerVisible.suit}
               size="lg"
-              label={formatCardGlyph(dealerVisible)}
+              label={cardLabel(dealerVisible)}
             />
           )}
           {holeHidden && <PlayingCard faceDown size="lg" />}
@@ -304,7 +305,7 @@ export function PlayerView({
                   rank={card.rank}
                   suit={card.suit}
                   size="lg"
-                  label={formatCardGlyph(card)}
+                  label={cardLabel(card)}
                 />
               ))}
         </div>
@@ -337,7 +338,7 @@ export function PlayerView({
                     suit={card.suit}
                     size="lg"
                     highlight={active}
-                    label={formatCardGlyph(card)}
+                    label={cardLabel(card)}
                   />
                 ))}
               </div>
@@ -405,8 +406,9 @@ export function PlayerView({
             class="blackjack-player-view__others-toggle"
             data-testid="other-seats-toggle"
             onClick={() => setOtherSeatsOpen((v) => !v)}
+            aria-expanded={otherSeatsOpen}
           >
-            Other seats {otherSeatsOpen ? "▾" : "▸"}{" "}
+            Other seats <Icon name={otherSeatsOpen ? "chevron-down" : "chevron-right"} />{" "}
             {!otherSeatsOpen ? otherSeatSummaries.join(" · ") : ""}
           </button>
           {otherSeatsOpen && (

@@ -17,7 +17,7 @@ import type {
   SeatOutcome,
   Suit,
 } from "../types.js";
-import { formatCardGlyph, handTotalLabel, isRedSuit } from "./card-display.js";
+import { cardLabel, handTotalLabel, isRedSuit } from "./card-display.js";
 import { deriveSeatIntents } from "./seat-intents.js";
 import "./blackjack-tokens.css";
 import "./dealer-view.css";
@@ -498,7 +498,7 @@ export function DealerView({
                   isHolePlaceholder
                     ? `Dealer hole card, face down${slotAriaSuffix(isNext)}`
                     : card
-                      ? `Dealer card ${i + 1}, ${formatCardGlyph(card)}${slotAriaSuffix(isNext)}`
+                      ? `Dealer card ${i + 1}, ${cardLabel(card)}${slotAriaSuffix(isNext)}`
                       : `Dealer card ${i + 1}, empty${slotAriaSuffix(isNext)}`
                 }
                 onClick={() => openPicker(target)}
@@ -589,7 +589,7 @@ export function DealerView({
                         data-testid={`seat-${activeSeat}-hand-${hi}-slot-${ci}`}
                         aria-label={
                           card
-                            ? `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, ${formatCardGlyph(card)}${slotAriaSuffix(isNext)}`
+                            ? `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, ${cardLabel(card)}${slotAriaSuffix(isNext)}`
                             : `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, empty${slotAriaSuffix(isNext)}`
                         }
                         onClick={() => openPicker(target)}

@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { getBankroll, getChipsInPlay } from "@casino-lord/core";
 import type { ComposedState, TableSettings } from "@casino-lord/core";
 import { useCallback, useRef, useState } from "preact/hooks";
@@ -87,7 +88,7 @@ export function BankPanel({ store, composed, settings, onClose }: BankPanelProps
         <header class="bank-panel__header">
           <h2 id="bank-panel-title">Bank</h2>
           <button type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </header>
 

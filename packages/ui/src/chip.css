@@ -2,7 +2,7 @@
   display: inline-block;
   line-height: 0;
   vertical-align: middle;
-  --chip-h: 2.25rem;
+  --chip-h: calc(var(--g, 1rem) * 2.25);
 }
 
 .chip svg {
@@ -13,55 +13,70 @@
 }
 
 .chip--xs {
-  --chip-h: 1.15rem;
+  --chip-h: calc(var(--g, 1rem) * 1.15);
 }
 
 .chip--sm {
-  --chip-h: 1.65rem;
+  --chip-h: calc(var(--g, 1rem) * 1.65);
 }
 
 .chip--md {
-  --chip-h: 2.25rem;
+  --chip-h: calc(var(--g, 1rem) * 2.25);
 }
 
 .chip--lg {
-  --chip-h: 3.5rem;
+  --chip-h: calc(var(--g, 1rem) * 3.5);
 }
 
+/*
+ * Chips stack bottom-up, each one overlapping the chip below it by a share of the chip's own
+ * height, so a stack never spills out of its box onto the text above it.
+ */
 .chip-stack {
+  --stack-chip-h: calc(var(--g, 1rem) * 1.65);
   display: inline-flex;
   flex-direction: column-reverse;
   align-items: center;
   position: relative;
-  min-height: 1.5rem;
+}
+
+.chip-stack--xs {
+  --stack-chip-h: calc(var(--g, 1rem) * 1.15);
+}
+
+.chip-stack--md {
+  --stack-chip-h: calc(var(--g, 1rem) * 2.25);
+}
+
+.chip-stack--lg {
+  --stack-chip-h: calc(var(--g, 1rem) * 3.5);
 }
 
 .chip-stack__item {
   display: block;
-  margin-top: -0.55rem;
 }
 
-.chip-stack__item:first-child {
-  margin-top: 0;
+.chip-stack__item + .chip-stack__item {
+  margin-bottom: calc(var(--stack-chip-h) * -0.7);
 }
 
 .chip-stack__overflow {
   position: absolute;
-  top: -0.55rem;
-  right: -0.55rem;
+  top: 0;
+  left: 100%;
   min-width: 1rem;
   padding: 0 0.2rem;
   border-radius: 0.5rem;
   background: #111;
   color: #fff;
-  font-size: 0.55rem;
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   line-height: 1.2;
 }
 
 .chip-stack__amount {
   margin-top: 0.15rem;
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;

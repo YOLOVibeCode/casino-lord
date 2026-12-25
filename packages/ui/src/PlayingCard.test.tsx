@@ -8,21 +8,40 @@ import { PlayingCard, playingCardLabel } from "./PlayingCard.js";
 describe("PlayingCard", () => {
   afterEach(() => cleanup());
 
-  it("labels a face card with rank and suit glyph", () => {
+  it("names a face-up card in words", () => {
     render(<PlayingCard rank="7" suit="H" testId="card-7h" />);
-    expect(screen.getByTestId("card-7h").getAttribute("aria-label")).toBe("7♥");
-    expect(playingCardLabel("7", "H")).toBe("7♥");
+    expect(screen.getByTestId("card-7h").getAttribute("aria-label")).toBe("7 of hearts");
+    expect(playingCardLabel("7", "H")).toBe("7 of hearts");
+    expect(playingCardLabel("K", "S")).toBe("King of spades");
+    expect(playingCardLabel("A", null)).toBe("Ace");
   });
 
-  it("uses a red face for hearts and diamonds", () => {
-    const { container } = render(<PlayingCard rank="A" suit="D" />);
-    expect(container.querySelector('text[fill="#c8102e"]')).toBeTruthy();
+  it("draws the suit as vector shapes, not a character", () => {
+    const { container } = render(<PlayingCard rank="7" suit="C" />);
+    const text = [...container.querySelectorAll("text")].map((t) => t.textContent).join("");
+    expect(text).toBe("77");
+    expect(container.querySelectorAll("path").length).toBeGreaterThan(0);
   });
 
-  it("renders a face-down back", () => {
-    render(<PlayingCard faceDown testId="hole" />);
+  it("uses the red ink for hearts and diamonds", () => {
+    render(<PlayingCard rank="A" suit="D" testId="ad" />);
+    expect(screen.getByTestId("ad").className).toContain("playing-card--red");
+    render(<PlayingCard rank="A" suit="S" testId="as" />);
+    expect(screen.getByTestId("as").className).toContain("playing-card--black");
+  });
+
+  it("renders a face-down back with a pattern id unique to each card", () => {
+    render(
+      <>
+        <PlayingCard faceDown testId="hole" />
+        <PlayingCard faceDown testId="hole-2" />
+      </>,
+    );
     expect(screen.getByTestId("hole").getAttribute("aria-label")).toBe("Face-down card");
-    expect(screen.getByTestId("hole").querySelector("#playing-card-lattice")).toBeTruthy();
+    const a = screen.getByTestId("hole").querySelector("pattern")!.id;
+    const b = screen.getByTestId("hole-2").querySelector("pattern")!.id;
+    expect(a).toMatch(/^playing-card-lattice-/);
+    expect(a).not.toBe(b);
   });
 
   it("renders an empty outline", () => {

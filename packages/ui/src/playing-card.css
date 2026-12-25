@@ -2,42 +2,76 @@
   display: inline-block;
   line-height: 0;
   vertical-align: bottom;
-  --playing-card-h: 4.25rem;
+  --playing-card-h: calc(var(--g, 1rem) * 4.25);
 }
 
 .playing-card svg {
   display: block;
   width: auto;
   height: var(--playing-card-h);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(
+    0 calc(var(--playing-card-h) * 0.015) calc(var(--playing-card-h) * 0.03) rgba(0, 0, 0, 0.4)
+  );
+}
+
+/* Card colours: themeable, bright face, strong ink. */
+.playing-card--red {
+  color: var(--card-red, #d0122f);
+}
+
+.playing-card--black {
+  color: var(--card-black, #15171c);
+}
+
+.playing-card__face {
+  fill: var(--card-face, #fdf8ec);
+  stroke: var(--card-edge, #2a2a2a);
+}
+
+.playing-card__back {
+  fill: var(--card-back, #1d3170);
+}
+
+.playing-card__back-edge,
+.playing-card__lattice {
+  stroke: var(--card-back-ink, #ffc940);
+}
+
+.playing-card__back-mark {
+  color: var(--card-back-ink, #ffc940);
+}
+
+.playing-card__slot {
+  fill: rgba(255, 255, 255, 0.08);
+  stroke: rgba(255, 255, 255, 0.7);
 }
 
 .playing-card--sm {
-  --playing-card-h: 2.4rem;
+  --playing-card-h: calc(var(--g, 1rem) * 2.4);
 }
 
 .playing-card--md {
-  --playing-card-h: 4.25rem;
+  --playing-card-h: calc(var(--g, 1rem) * 4.25);
 }
 
 .playing-card--lg {
-  --playing-card-h: 5.5rem;
+  --playing-card-h: calc(var(--g, 1rem) * 5.5);
 }
 
 .playing-card--xl {
-  --playing-card-h: 7rem;
+  --playing-card-h: calc(var(--g, 1rem) * 7);
 }
 
 .playing-card--highlight svg {
-  filter: drop-shadow(0 0 6px var(--gold-accent, #d4af37));
+  filter: drop-shadow(0 0 calc(var(--playing-card-h) * 0.08) var(--glow-color, #ffc940));
 }
 
 .playing-card--empty {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 @media (min-width: 768px) {
   .playing-card--lg {
-    --playing-card-h: 6rem;
+    --playing-card-h: calc(var(--g, 1rem) * 6);
   }
 }

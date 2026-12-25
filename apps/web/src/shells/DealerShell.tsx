@@ -1,3 +1,4 @@
+import { Icon, readableTextOn } from "@casino-lord/ui";
 import { createElement } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
@@ -36,6 +37,8 @@ import { usePrompt } from "../ui/PromptSheet.js";
 import { useToast } from "../ui/Toast.js";
 import "../ui/sheet.css";
 import "./dealer-shell.css";
+import { openFeedback } from "../feedback.js";
+import { useBottomInset } from "../ui/bottom-inset.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
 
@@ -147,6 +150,8 @@ export function DealerShell({
   const confirmStarted = useRef(0);
   const lastToastedRejectRef = useRef<string | null>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  useBottomInset([bottomBarRef]);
   const prevSessionEndedRef = useRef(sessionEnded);
   const [forceTapped, setForceTapped] = useState(false);
   const [optimisticDealing, setOptimisticDealing] = useState(false);
@@ -343,10 +348,6 @@ export function DealerShell({
     [clearConfirmTimer],
   );
 
-  const confirmStyle = confirmState?.color
-    ? { borderColor: confirmState.color, color: confirmState.color }
-    : undefined;
-
   const handleExport = useCallback(
     async (opts?: { toastMessage?: string }) => {
       try {
@@ -482,6 +483,16 @@ export function DealerShell({
   const syncStore = isSyncStore(store) ? store : null;
   const connectionState = syncStore?.getConnectionState() ?? null;
   const readOnly = syncStore?.isReadOnly() ?? false;
+  // Ready to confirm: the button fills with the result's colour, text black or white for
+  // contrast (black pockets and cream chips included). Not ready: the neutral disabled look.
+  const confirmStyle =
+    confirmState?.color && confirmState.enabled && !readOnly
+      ? {
+          background: confirmState.color,
+          borderColor: confirmState.color,
+          color: readableTextOn(confirmState.color),
+        }
+      : undefined;
   const virtualPending = store.getVirtualPending?.() ?? null;
 
   useEffect(() => {
@@ -549,12 +560,12 @@ export function DealerShell({
           : "Local / Solo";
 
   return (
-    <div class="dealer-shell" data-testid="dealer-shell">
+    <div class={`dealer-shell game-${module.id}`} data-testid="dealer-shell">
       {!rotateHintDismissed && (
         <div class="dealer-shell__rotate-hint" data-testid="rotate-hint" role="status">
           <span>Rotate to portrait for the best dealer experience.</span>
           <button type="button" aria-label="Dismiss" onClick={dismissRotateHint}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -586,7 +597,11 @@ export function DealerShell({
             <span>
               {module.resultLabel} {table.resultIndex}
             </span>
-            {playerModeOn && <span class="dealer-shell__player-count">👥 {table.playerCount}</span>}
+            {playerModeOn && (
+              <span class="dealer-shell__player-count with-icon">
+                <Icon name="players" label="Players" /> {table.playerCount}
+              </span>
+            )}
             {virtualTable && seriesCommit && (
               <span class="dealer-shell__virtual-badge" data-testid="virtual-commit">
                 VIRTUAL · FAIR · {seriesCommit.slice(0, 8)}
@@ -657,7 +672,7 @@ export function DealerShell({
         />
       )}
 
-      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar">
+      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar" ref={bottomBarRef}>
         <div class="dealer-shell__toolbar">
           {!sessionEnded && playerModeOn && (
             <>
@@ -671,7 +686,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("players")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  👥
+                  <Icon name="players" />
                 </span>
                 <span class="dealer-shell__tool-label">Players</span>
               </button>
@@ -685,7 +700,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("bank")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  🏦
+                  <Icon name="bank" />
                 </span>
                 <span class="dealer-shell__tool-label">Bank</span>
               </button>
@@ -702,7 +717,7 @@ export function DealerShell({
               onClick={() => setMenuOpen((o) => !o)}
             >
               <span class="dealer-shell__tool-icon" aria-hidden="true">
-                ⚙
+                <Icon name="menu" />
               </span>
               <span class="dealer-shell__tool-label">Menu</span>
             </button>
@@ -832,6 +847,16 @@ export function DealerShell({
                   </button>
                   <button
                     type="button"
+                    data-testid="menu-feedback"
+                    onClick={() => {
+                      openFeedback();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    Send feedback
+                  </button>
+                  <button
+                    type="button"
                     disabled={!syncStore}
                     data-testid="menu-show-qr"
                     onClick={() => {
@@ -929,10 +954,13 @@ export function DealerShell({
                       style={{ transform: `scaleX(${confirmProgress})` }}
                     />
                   )}
-                  <span>
-                    {editingEnvelope ? "✓ SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                  <span class="dealer-shell__confirm-label">
+                    <span class="with-icon">
+                      <Icon name="check" />
+                      {editingEnvelope ? "SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                    </span>
                     {confirmState?.badges && (
-                      <span class="dealer-shell__badges"> · {confirmState.badges.join(" · ")}</span>
+                      <span class="dealer-shell__badges">{confirmState.badges.join(" · ")}</span>
                     )}
                   </span>
                 </button>

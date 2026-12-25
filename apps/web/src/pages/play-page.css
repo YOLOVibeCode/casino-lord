@@ -4,12 +4,15 @@
   touch-action: manipulation;
 }
 
+/* Short screens (small phones, landscape) scroll the form; Join stays pinned below it. */
 .play-page--join {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   max-height: 100dvh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   max-width: 24rem;
   margin: 0 auto;
   padding: 1rem 1rem env(safe-area-inset-bottom, 1rem);
@@ -18,12 +21,27 @@
 
 .play-page--embedded {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   padding: 0;
   margin: 0;
   max-width: none;
+}
+
+/* The shell takes what the banner and diagnostics leave. */
+.play-page--embedded > .player-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+}
+
+/* The page says "Waiting for the dealer to approve"; the shell's own card would repeat it. */
+.play-page--pending .player-shell__blocked-card {
+  display: none;
 }
 
 .play-page__disclaimer {
@@ -66,7 +84,7 @@
 .play-page__field input {
   min-height: 3rem;
   padding: 0.625rem 0.75rem;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(0, 0, 0, 0.2);
   color: inherit;
@@ -112,7 +130,7 @@
 
 .play-page__swatch--selected {
   border-color: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 0.1875rem rgba(255, 255, 255, 0.5);
 }
 
 .play-page__swatch--taken {
@@ -125,14 +143,18 @@
 }
 
 .play-page__swatch-label {
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
   opacity: 0.85;
 }
 
 .play-page__join-wrap {
+  position: sticky;
+  bottom: 0;
   margin-top: auto;
   flex-shrink: 0;
+  padding-top: 0.5rem;
   padding-bottom: env(safe-area-inset-bottom, 0);
+  background: linear-gradient(to bottom, transparent, #0d3b2e 0.5rem);
 }
 
 .play-page__join {
@@ -141,7 +163,7 @@
   padding: 0.75rem;
   font-size: max(1.125rem, 18px);
   border: none;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: #c9a227;
   color: #111;
   font-weight: 700;
@@ -195,7 +217,7 @@
 }
 
 .play-page__error-title {
-  font-size: 1.25rem;
+  font-size: max(1.25rem, 20px);
   margin: 0 0 0.75rem;
 }
 
@@ -209,7 +231,7 @@
 .play-page__error-btn {
   padding: 0.75rem 1.25rem;
   border: none;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: #1b5e20;
   color: #fff;
   font-size: 1rem;
@@ -222,7 +244,7 @@
 
 .play-page__error-code {
   margin: 0;
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
   opacity: 0.7;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   word-break: break-all;
@@ -233,27 +255,24 @@
   padding: 0.4rem 0.75rem;
   background: #5d4037;
   color: #ffe0b2;
-  font-size: max(0.8125rem, 13px);
+  font-size: max(0.875rem, 14px);
   text-align: center;
 }
 
-.play-page__diag-overlay {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+.play-page__diag {
+  flex: none;
   max-height: 40dvh;
   overflow: auto;
+  padding: 0 0.5rem 0.5rem;
 }
 
 .join-diag {
   margin-top: 0.75rem;
   padding: 0.5rem 0.65rem;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
 }
 
 .join-diag__toggle {
@@ -275,21 +294,51 @@
   word-break: break-all;
   color: #e0e0e0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: max(0.6875rem, 11px);
+  font-size: max(0.875rem, 14px);
 }
 
 .join-diag__copy {
   padding: 0.4rem 0.65rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: #455a64;
   color: #fff;
-  font-size: max(0.75rem, 12px);
+  font-size: max(0.875rem, 14px);
   cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .play-page__join:active {
     transform: none;
+  }
+}
+
+/* Landscape phones: name on the left, colours on the right, Join across the bottom. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .play-page--join {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-auto-rows: min-content;
+    align-content: start;
+    column-gap: 1.5rem;
+    max-width: 52rem;
+  }
+
+  .play-page--join > * {
+    grid-column: 1;
+  }
+
+  .play-page--join > h1 {
+    margin: 0 0 0.25rem;
+    font-size: max(1.5rem, 24px);
+  }
+
+  .play-page--join > .play-page__colors {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+
+  .play-page--join > .play-page__join-wrap {
+    grid-column: 1 / -1;
   }
 }

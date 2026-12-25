@@ -251,9 +251,16 @@ describe("PlayerView", () => {
       join(process.cwd(), "packages/game-blackjack/src/views/player-view.css"),
       "utf8",
     );
-    expect(css).toMatch(/\.blackjack-player-view__action-btn[\s\S]*min-height:\s*64px/);
-    expect(css).toMatch(/\.blackjack-player-view__action-btn[\s\S]*min-width:\s*48px/);
-    expect(css).toMatch(/\.blackjack-player-view__others-toggle[\s\S]*min-height:\s*48px/);
+    // The px floor may sit inside max() next to a rem size that grows with the screen.
+    expect(css).toMatch(
+      /\.blackjack-player-view__action-btn[\s\S]*min-height:\s*(?:max\([^;]*)?64px/,
+    );
+    expect(css).toMatch(
+      /\.blackjack-player-view__action-btn[\s\S]*min-width:\s*(?:max\([^;]*)?48px/,
+    );
+    expect(css).toMatch(
+      /\.blackjack-player-view__others-toggle[\s\S]*min-height:\s*(?:max\([^;]*)?48px/,
+    );
 
     renderView({
       dealer: [card("7"), card("10")],

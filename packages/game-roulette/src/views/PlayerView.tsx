@@ -2,6 +2,7 @@ import type { BettingRound, PlacedBet, PlayerState } from "@casino-lord/core";
 import {
   ChipStack,
   FeltZones,
+  NumberDisc,
   PlayerBettingContext,
   usePlayerBetting,
   type FeltZoneDef,
@@ -18,15 +19,22 @@ import { formatPocket, pocketColorClass } from "./colors.js";
 import {
   betPayloadFromZone,
   formatZonePayout,
-  hitZoneStyle,
   insideHitZones,
   isZoneAllowed,
   labelForTarget,
-  numberGridPosition,
-  portraitNumberLines,
   zoneIdForTarget,
   type BetPayloadContext,
 } from "./felt-bet.js";
+import {
+  EVEN_MONEY_ORDER,
+  columnBetPlacement,
+  dozenPlacement,
+  evenMoneyPlacement,
+  insidePlacement,
+  placementStyle,
+  pocketPlacement,
+  shapeClass,
+} from "./felt-layout.js";
 import "./player-view.css";
 
 export interface PlayerViewProps {
@@ -53,20 +61,23 @@ function historySlice(state: RouletteState) {
 function renderHistoryChip(pocket: Pocket | null, rules: RouletteRules, key: string) {
   if (pocket === null) {
     return (
-      <div key={key} class="roulette-player-view__chip roulette-player-view__chip--void">
-        —
-      </div>
+      <NumberDisc
+        key={key}
+        value="—"
+        tone="void"
+        class="roulette-player-view__chip roulette-player-view__chip--void"
+      />
     );
   }
   const color = pocketColorClass(pocket, rules);
   return (
-    <div
+    <NumberDisc
       key={key}
+      value={formatPocket(pocket)}
+      tone={color}
       class={`roulette-player-view__chip roulette-player-view__chip--${color}`}
-      data-testid={`player-history-${formatPocket(pocket)}`}
-    >
-      {formatPocket(pocket)}
-    </div>
+      testId={`player-history-${formatPocket(pocket)}`}
+    />
   );
 }
 
@@ -143,24 +154,19 @@ function InsideHitLayer({
     <div class="player-felt__hits" data-testid="inside-hit-layer">
       {zones.map((zone) => {
         const allowed = isZoneAllowed(zone.zoneId, rules);
-        const style = hitZoneStyle(zone.target, rules);
+        const placement = insidePlacement(zone.target, rules);
+        if (!placement) return null;
         const stake = getStake(zone.zoneId);
         return (
           <button
             key={zone.zoneId}
             type="button"
-            class={`player-felt__hit${allowed !== true ? " player-felt__hit--disabled" : ""}`}
+            class={`player-felt__hit ${shapeClass(placement)}${placement.shape === "cell" || placement.shape === "upper" || placement.shape === "lower" ? "" : " player-felt__hit--line"}${allowed !== true ? " player-felt__hit--disabled" : ""}`}
             data-testid={`felt-hit-${zone.zoneId}`}
             title={allowed !== true ? allowed : zone.label}
             aria-label={allowed !== true ? allowed : zone.label}
             aria-disabled={allowed !== true}
-            style={{
-              left: style.left,
-              top: style.top,
-              width: style.width,
-              height: style.height,
-              transform: "translate(-50%, -50%)",
-            }}
+            style={placementStyle(placement)}
             onMouseDown={() => {
               if (allowed === true) setMagnifierLabel(zone.label);
             }}
@@ -265,13 +271,12 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
     prevRoundStatusRef.current = round.status;
   }, [round.status, me.openBets]);
 
-  const lines = portraitNumberLines();
   const american = rules.wheel === "american";
   const showCallBets = isEuropeanLayout(rules) && rules.allowCallBets;
 
   const outsideZones: FeltZoneDef[] = useMemo(
     () =>
-      (["red", "black", "odd", "even", "low", "high"] as const).map((kind) => ({
+      EVEN_MONEY_ORDER.map((kind) => ({
         id: kind,
         label: labelForTarget(kind, { kind }),
         sublabel: formatZonePayout(kind, rules),
@@ -284,7 +289,8 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
                 ? "#2563eb"
                 : "#64748b",
         target: kind,
-        className: "player-felt__outside",
+        className: `player-felt__outside player-felt__outside--${kind} ${shapeClass(evenMoneyPlacement(kind))}`,
+        style: placementStyle(evenMoneyPlacement(kind)),
       })),
     [rules],
   );
@@ -393,7 +399,8 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
       sublabel: formatZonePayout("dozen", rules),
       color: "#64748b",
       target,
-      className: "player-felt__dozen",
+      className: `player-felt__dozen ${shapeClass(dozenPlacement(n))}`,
+      style: placementStyle(dozenPlacement(n)),
     };
   });
 
@@ -427,59 +434,61 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
 
           <div class="roulette-player-view__main">
             <div class="player-felt">
-              <div class="player-felt__grid-wrap">
-                <div class="player-felt__grid" data-testid="player-felt-grid">
-                  <div class="player-felt__zero-col">
+              <div class="player-felt__table" data-testid="player-felt-grid">
+                {(american ? ([0, "00"] as const) : ([0] as const)).map((pocket) => {
+                  const at = pocketPlacement(pocket, rules);
+                  return (
                     <div
-                      class="player-felt__number player-felt__number--green player-felt__zero"
-                      data-testid="player-felt-number-0"
+                      key={String(pocket)}
+                      class={`player-felt__number player-felt__number--green player-felt__zero ${shapeClass(at)}`}
+                      data-testid={`player-felt-number-${String(pocket)}`}
+                      style={placementStyle(at)}
                     >
-                      0
+                      {String(pocket)}
                     </div>
-                    {american && (
-                      <div
-                        class="player-felt__number player-felt__number--green player-felt__zero"
-                        data-testid="player-felt-number-00"
-                      >
-                        00
-                      </div>
-                    )}
-                  </div>
+                  );
+                })}
 
-                  {lines.map((line, lineIdx) =>
-                    line.map((n) => {
-                      const pos = numberGridPosition(n);
-                      return (
-                        <div
-                          key={n}
-                          class={`player-felt__number player-felt__number--${pocketColorClass(n, rules)}`}
-                          data-testid={`player-felt-number-${n}`}
-                          style={{
-                            gridRow: lineIdx + 1,
-                            gridColumn: pos.gridCol,
-                            minWidth: "48px",
-                            minHeight: "48px",
-                          }}
-                        >
-                          {n}
-                        </div>
-                      );
-                    }),
-                  )}
+                {Array.from({ length: 36 }, (_, i) => i + 1).map((n) => {
+                  const at = pocketPlacement(n, rules);
+                  return (
+                    <div
+                      key={n}
+                      class={`player-felt__number player-felt__number--${pocketColorClass(n, rules)} ${shapeClass(at)}`}
+                      data-testid={`player-felt-number-${n}`}
+                      style={placementStyle(at)}
+                    >
+                      {n}
+                    </div>
+                  );
+                })}
 
-                  {([1, 2, 3] as const).map((n) => (
+                {([1, 2, 3] as const).map((n) => {
+                  const at = columnBetPlacement(n);
+                  return (
                     <button
                       key={`col-${n}`}
                       type="button"
-                      class="player-felt__number player-felt__column-btn"
+                      class={`player-felt__number player-felt__column-btn ${shapeClass(at)}`}
                       data-testid={`felt-zone-${zoneIdForTarget("column", { kind: "column", n })}`}
-                      style={{ gridColumn: 14, gridRow: n }}
+                      style={placementStyle(at)}
                       onClick={() => placeZone(zoneIdForTarget("column", { kind: "column", n }))}
                     >
                       2:1
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+
+                <FeltZones
+                  zones={dozenZones}
+                  onTap={(z) => nestedCtx.onZoneTap(z.id)}
+                  onLongPress={(z) => nestedCtx.onZoneLongPress(z.id)}
+                />
+                <FeltZones
+                  zones={outsideZones}
+                  onTap={(z) => nestedCtx.onZoneTap(z.id)}
+                  onLongPress={(z) => nestedCtx.onZoneLongPress(z.id)}
+                />
 
                 <InsideHitLayer
                   rules={rules}
@@ -488,22 +497,6 @@ export function PlayerView({ state, rules, me, round, place, remove }: PlayerVie
                   place={place}
                   remove={remove}
                   setMagnifierLabel={setMagnifierLabel}
-                />
-              </div>
-
-              <div class="player-felt__dozens">
-                <FeltZones
-                  zones={dozenZones}
-                  onTap={(z) => nestedCtx.onZoneTap(z.id)}
-                  onLongPress={(z) => nestedCtx.onZoneLongPress(z.id)}
-                />
-              </div>
-
-              <div class="player-felt__outsides">
-                <FeltZones
-                  zones={outsideZones}
-                  onTap={(z) => nestedCtx.onZoneTap(z.id)}
-                  onLongPress={(z) => nestedCtx.onZoneLongPress(z.id)}
                 />
               </div>
 

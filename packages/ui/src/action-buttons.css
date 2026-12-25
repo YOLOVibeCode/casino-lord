@@ -28,7 +28,7 @@
 
 .action-buttons__countdown {
   position: absolute;
-  inset: -4px;
+  inset: -0.25rem;
   pointer-events: none;
 }
 
