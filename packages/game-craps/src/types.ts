@@ -70,4 +70,9 @@ export interface CrapsState {
   currentShooterId: string | null;
   shooterOrder: string[];
   seriesLabel: string | null;
+  /**
+   * Indexes into `results` where a new shooter took the dice (a series start). The
+   * results list covers the whole table, so these split it into hands.
+   */
+  shooterStarts?: number[];
 }

@@ -142,19 +142,49 @@ export function buildRollRecord(
 
 type Phase = import("./types.js").Phase;
 
+type RebuildBase = Pick<
+  CrapsState,
+  "currentShooterId" | "shooterOrder" | "seriesLabel" | "table" | "shooterStarts"
+>;
+
+/** The longest hand and most points made, counting this shooter's hand. */
+function withHand(table: TableState, shooter: ShooterState): TableState {
+  return {
+    ...table,
+    longestHand: Math.max(table.longestHand, shooter.rollCount),
+    mostPointsMade: Math.max(table.mostPointsMade, shooter.pointsMade),
+  };
+}
+
+/**
+ * Rebuilds the state from every roll at the table (SPEC-CRAPS §5.2). The table totals are
+ * counted afresh from the rolls; only the shooter count, which series starts keep, carries
+ * over. A shooter's hand ends at a seven-out or where a new shooter took the dice.
+ */
 export function rebuildFromResults(
   results: Array<{ id: string; data: CrapsResult }>,
   rules: CrapsRules,
-  base: Pick<CrapsState, "currentShooterId" | "shooterOrder" | "seriesLabel" | "table">,
+  base: RebuildBase,
 ): CrapsState {
+  const starts = new Set(base.shooterStarts ?? []);
   let phase: Phase = "come_out";
   let point: Point | null = null;
   let shooter = emptyShooterState();
-  let table = { ...base.table };
+  let table: TableState = {
+    ...EMPTY_TABLE,
+    shooters: base.table.shooters,
+    distribution: Array.from({ length: 13 }, () => 0),
+  };
   let lastRoll: RollRecord | null = null;
   const rolls: RollRecord[] = [];
 
-  for (const entry of results) {
+  for (const [i, entry] of results.entries()) {
+    if (i > 0 && (starts.has(i) || lastRoll?.info.decision === "seven_out")) {
+      table = withHand(table, shooter);
+      shooter = emptyShooterState();
+      phase = "come_out";
+      point = null;
+    }
     const result = normalizeResult(entry.data);
     const record = buildRollRecord(entry.id, result, phase, point);
     rolls.push(record);
@@ -165,13 +195,7 @@ export function rebuildFromResults(
     phase = next.phase;
     point = next.point;
 
-    if (record.info.decision === "seven_out") {
-      table = {
-        ...table,
-        longestHand: Math.max(table.longestHand, shooter.rollCount),
-        mostPointsMade: Math.max(table.mostPointsMade, shooter.pointsMade),
-      };
-    }
+    if (record.info.decision === "seven_out") table = withHand(table, shooter);
   }
 
   return {
@@ -185,7 +209,18 @@ export function rebuildFromResults(
     currentShooterId: base.currentShooterId,
     shooterOrder: base.shooterOrder,
     seriesLabel: base.seriesLabel,
+    ...(base.shooterStarts !== undefined ? { shooterStarts: base.shooterStarts } : {}),
   };
+}
+
+/** Where shooters began once the roll at `removed` is gone. */
+export function shooterStartsWithout(
+  starts: readonly number[] | undefined,
+  removed: number,
+): number[] | undefined {
+  if (starts === undefined) return undefined;
+  const shifted = starts.map((s) => (s > removed ? s - 1 : s));
+  return [...new Set(shifted)];
 }
 
 export function resetShooterScope(state: CrapsState, label?: string): CrapsState {
@@ -196,9 +231,10 @@ export function resetShooterScope(state: CrapsState, label?: string): CrapsState
     shooter: emptyShooterState(),
     seriesLabel: label ?? state.seriesLabel,
     table: {
-      ...state.table,
+      ...withHand(state.table, state.shooter),
       shooters: state.table.shooters + 1,
     },
+    shooterStarts: [...new Set([...(state.shooterStarts ?? []), state.results.length])],
   };
 }
 
