@@ -1,5 +1,6 @@
 import {
   canUndoResult,
+  endsLiveInput,
   getCurrentSeriesResults,
   replay,
   resolveEffectiveRules,
@@ -569,7 +570,11 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
   const getEventsForReplay = (): TableEvent[] => {
     const list = [...events];
-    if (liveInput) list.push(liveInput);
+    // The latest live input goes last (the dealer's own may not be in the log yet), unless
+    // the log has moved past it: a result recorded at or after it closed its round, and
+    // replaying it again would bring back the dice or cards that round already used.
+    const live = liveInput;
+    if (live && !events.some((e) => e.seq >= live.seq && endsLiveInput(e))) list.push(live);
     return list;
   };
 

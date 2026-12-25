@@ -1,4 +1,5 @@
 import {
+  endsLiveInput,
   isPersistedEvent,
   replay,
   resolveEffectiveRules,
@@ -55,11 +56,7 @@ export class TableInstance {
     this.events.push(...loadedEvents);
     this.lastActivityAt = lastActivityAt ?? row.lastSeenAt;
 
-    for (const event of loadedEvents) {
-      if (event.type === "LIVE_INPUT") {
-        this.lastLive = event.payload;
-      }
-    }
+    for (const event of loadedEvents) this.trackLive(event);
   }
 
   get persistedEvents(): readonly TableEvent[] {
@@ -81,8 +78,14 @@ export class TableInstance {
     return this.events.some((e) => e.type === "SESSION_ENDED");
   }
 
+  /** The last live input of the round in play, for screens that join; none between rounds. */
   get live(): unknown | undefined {
     return this.lastLive;
+  }
+
+  private trackLive(event: TableEvent): void {
+    if (event.type === "LIVE_INPUT") this.lastLive = event.payload;
+    else if (endsLiveInput(event)) this.lastLive = undefined;
   }
 
   get settings(): TableSettings {
@@ -255,9 +258,7 @@ export class TableInstance {
     this.events.push(event);
     this.lastActivityAt = at;
 
-    if (event.type === "LIVE_INPUT") {
-      this.lastLive = event.payload;
-    }
+    this.trackLive(event);
 
     return { kind: "new", event, persisted: isPersistedEvent(event) };
   }

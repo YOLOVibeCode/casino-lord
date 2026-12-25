@@ -221,6 +221,42 @@ describe("synced store", () => {
     display.destroy();
   });
 
+  it("a recorded roll clears the dealer's dice everywhere, and for screens that join later", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url, {
+      game: "craps",
+      participation: PLAYER_MODE_PARTICIPATION,
+    });
+    const dealer = await openDealer(server.url, code, dealerToken);
+    const early = await openDisplay(server.url, code);
+    const dice = (store: SyncStore) =>
+      (store.getComposed().module as { liveInput: { a: number | null; b: number | null } })
+        .liveInput;
+
+    // The dealer picks 5 and 2, then confirms: the roll is recorded and the picker is
+    // empty again, so Confirm has nothing to record a second time.
+    dealer.emit({ type: "LIVE_INPUT", payload: { a: 5, b: 2 }, source: "dealer" });
+    await waitForFingerprint(early, composedStateFingerprint(dealer));
+    expect(dice(early)).toEqual({ a: 5, b: 2 });
+    dealer.record({ a: 5, b: 2, total: 7, hard: false }, { quick: false });
+    await waitForFingerprint(early, composedStateFingerprint(dealer));
+
+    expect(dice(dealer)).toEqual({ a: null, b: null });
+    expect(dice(early)).toEqual({ a: null, b: null });
+    const late = await openDisplay(server.url, code);
+    await waitForFingerprint(late, composedStateFingerprint(dealer));
+    expect(dice(late)).toEqual({ a: null, b: null });
+
+    // The next pick shows as usual.
+    dealer.emit({ type: "LIVE_INPUT", payload: { a: 3, b: null }, source: "dealer" });
+    await waitForFingerprint(late, composedStateFingerprint(dealer));
+    expect(dice(late)).toEqual({ a: 3, b: null });
+
+    dealer.destroy();
+    early.destroy();
+    late.destroy();
+  });
+
   it("roulette undo uses platform currentSeriesResults", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url, {

@@ -98,3 +98,16 @@ export function isResultMutationEvent(
 ): event is Extract<TableEvent, { type: "RESULT_EDITED" | "RESULT_DELETED" }> {
   return event.type === "RESULT_EDITED" || event.type === "RESULT_DELETED";
 }
+
+/**
+ * Events after which an earlier live input no longer applies: a recorded result ends the
+ * round (every game clears its live input then), and a series boundary resets the table.
+ * Stores that keep the latest live input beside the log use this to drop a stale one.
+ */
+export function endsLiveInput(event: Pick<TableEvent, "type">): boolean {
+  return (
+    event.type === "RESULT_RECORDED" ||
+    event.type === "SERIES_STARTED" ||
+    event.type === "SERIES_ENDED"
+  );
+}
