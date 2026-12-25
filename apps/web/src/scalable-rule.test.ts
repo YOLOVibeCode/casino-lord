@@ -6,8 +6,9 @@
  * 2. Every visible size comes from the screen or its box: no fixed px except hairlines
  *    (≤ 2px) and px floors inside max() or as clamp()'s first argument.
  *
- * The only raster files allowed are the home-screen PNGs that iOS and Android require,
- * each rendered from an SVG master, and Playwright's visual-regression baselines.
+ * The only raster files allowed are the PNGs other software requires (the home-screen
+ * icons iOS and Android need and the link-preview image social sites need), each rendered
+ * from an SVG master, and Playwright's visual-regression baselines.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -17,11 +18,13 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-/** Home-screen icons → the SVG master each one is rendered from (`pnpm icons`). */
+/** Required PNGs → the SVG master each one is rendered from (`pnpm icons`). */
 const RASTER_ALLOWED: Record<string, string> = {
   "apps/web/public/icon-192.png": "apps/web/public/icon.svg",
   "apps/web/public/icon-512.png": "apps/web/public/icon.svg",
   "apps/web/public/icon-512-maskable.png": "apps/web/public/icon-maskable.svg",
+  // Facebook, LinkedIn and X show no SVG in a link preview.
+  "apps/web/public/og-image.png": "apps/web/public/og-image.svg",
 };
 
 const RASTER_FILE = /\.(png|jpe?g|gif|webp|avif|bmp|ico|tiff?)$/i;
