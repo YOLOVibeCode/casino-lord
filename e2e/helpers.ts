@@ -328,49 +328,46 @@ export async function triggerVirtualShooterRoll(shooter: Page, dealer: Page): Pr
   await waitForNextVirtualResult(dealer);
 }
 
-export async function completeVirtualBlackjackHand(dealer: Page, player: Page): Promise<void> {
-  let stood = false;
-  for (let i = 0; i < 32; i += 1) {
+/**
+ * Plays a virtual blackjack round to its result with every player standing on their own
+ * turn. The dealer only deals; it never forces a turn, so this proves the players can act.
+ * Returns how many times each player stood.
+ */
+export async function playVirtualBlackjackRound(dealer: Page, players: Page[]): Promise<number[]> {
+  const stands = players.map(() => 0);
+  for (let i = 0; i < 60; i += 1) {
     if (
       await dealer
         .getByTestId("virtual-last-result")
         .isVisible()
         .catch(() => false)
     ) {
-      return;
+      return stands;
     }
-
-    const stand = player.getByTestId("action-btn-stand");
-    if (
-      !stood &&
-      (await stand.isVisible().catch(() => false)) &&
-      (await stand.isEnabled().catch(() => false))
-    ) {
-      stood = true;
-      await stand.click();
-      await player.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
-      continue;
+    let acted = false;
+    for (const [index, player] of players.entries()) {
+      const stand = player.getByTestId("action-btn-stand");
+      if (
+        (await stand.isVisible().catch(() => false)) &&
+        (await stand.isEnabled().catch(() => false))
+      ) {
+        await stand.click();
+        stands[index]! += 1;
+        acted = true;
+        await player.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
+        break;
+      }
     }
-
+    if (acted) continue;
     const deal = dealer.getByTestId("deal-btn");
     if (await deal.isEnabled().catch(() => false)) {
       await deal.click();
-      await dealer.waitForTimeout(1_200);
-      continue;
-    }
-
-    const force = dealer.getByTestId("force-btn");
-    if (
-      (await force.isVisible().catch(() => false)) &&
-      (await force.isEnabled().catch(() => false))
-    ) {
-      await force.click();
       await dealer.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
       continue;
     }
-
     await dealer.waitForTimeout(400);
   }
+  throw new Error(`virtual blackjack round did not finish (stands: ${stands.join(", ")})`);
 }
 
 export async function startFreshSolo(page: Page, game: string): Promise<void> {

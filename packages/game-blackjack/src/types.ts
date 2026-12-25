@@ -42,6 +42,8 @@ export interface VirtualSession {
   completedHands: string[];
   /** ISO timestamp when the current player turn began (for action timer). */
   turnStartedAt?: string;
+  /** The player in each dealt seat, so `turn()` can name whose move it is. */
+  seatPlayers?: Partial<Record<Seat, string>>;
 }
 
 export interface BlackjackLiveInput {
