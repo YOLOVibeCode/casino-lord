@@ -16,7 +16,12 @@ import type { BlackjackState } from "../state.js";
 import { blackjackTurn, getLiveInput, isInsuranceWindow } from "../turn.js";
 import type { HandInput, Seat } from "../types.js";
 import type { BlackjackAction } from "../virtual.js";
-import { cardLabel, handTotalLabel, outcomeDisplayLabel } from "./card-display.js";
+import {
+  cardLabel,
+  handTotalLabel,
+  isHoleCardHidden,
+  outcomeDisplayLabel,
+} from "./card-display.js";
 import "./blackjack-tokens.css";
 import "./player-view.css";
 
@@ -189,9 +194,7 @@ export function PlayerView({
   const showBetting = betsOpen && !myTurn && !pendingIntent;
   const myHands = mySeat !== undefined ? (liveInput.seats[mySeat] ?? []) : [];
   const dealerCards = liveInput.dealer;
-  const holeHidden =
-    dealerCards.length === 1 ||
-    (liveInput.virtual !== undefined && !liveInput.virtual.holeDealt && rules.peek);
+  const holeHidden = isHoleCardHidden(liveInput);
   const dealerVisible = dealerCards[0];
   const dealerTotal = holeHidden
     ? dealerVisible

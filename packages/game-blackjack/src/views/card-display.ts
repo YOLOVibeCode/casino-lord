@@ -2,7 +2,18 @@ import { cardName } from "@casino-lord/ui";
 import { formatCard } from "../cards.js";
 import { handValue } from "../engine.js";
 import type { BlackjackRules } from "../rules.js";
-import type { Card, HandInput, SeatOutcome, Suit } from "../types.js";
+import type { BlackjackLiveInput, Card, HandInput, SeatOutcome, Suit } from "../types.js";
+
+/**
+ * The dealer's hole card stays face down until the dealer plays (SPEC-BLACKJACK §4.2, §13.4):
+ * on a physical table until the dealer enters it, and on a virtual table through the deal,
+ * the insurance window and every player's turn, although the shoe already dealt it.
+ */
+export function isHoleCardHidden(live: BlackjackLiveInput): boolean {
+  if (live.dealer.length === 1) return true;
+  const phase = live.virtual?.phase;
+  return phase === "deal" || phase === "insurance" || phase === "player";
+}
 
 export function isRedSuit(suit: Suit | null): boolean {
   return suit === "H" || suit === "D";

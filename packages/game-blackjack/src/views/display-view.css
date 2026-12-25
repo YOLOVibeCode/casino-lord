@@ -68,6 +68,29 @@
   color: var(--gold-accent);
 }
 
+/*
+ * Between rounds the board shows the last round (SPEC-BLACKJACK §4.2): in full for
+ * roundHoldMs, then it rests a little dimmer as the "waiting for next round" state.
+ */
+.game-blackjack .display-view__last-tag {
+  margin-left: var(--s-2);
+  padding: 0 var(--s-1);
+  border: var(--hairline) solid currentColor;
+  border-radius: var(--radius);
+  color: var(--gold-accent);
+}
+
+.game-blackjack .display-view--last-round .display-view__dealer,
+.game-blackjack .display-view--last-round .display-view__seats {
+  animation: blackjack-round-rest 0.6s ease var(--round-hold, 6s) forwards;
+}
+
+@keyframes blackjack-round-rest {
+  to {
+    opacity: 0.72;
+  }
+}
+
 .game-blackjack .display-view__seats {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

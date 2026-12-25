@@ -162,6 +162,30 @@ describe("PlayerView", () => {
     expect(screen.getByTestId("my-hand-total-0").textContent).toContain("16");
   });
 
+  it("keeps the dealer's hole card face down during my virtual turn", () => {
+    renderView({
+      dealer: [card("7"), card("K", "H")],
+      seats: { 3: [hand([card("9"), card("7")])] },
+      virtual: {
+        shoe: [],
+        shoeIndex: 0,
+        phase: "player",
+        activeSeats: [3],
+        currentSeat: 3,
+        currentHandIndex: 0,
+        holeDealt: true,
+        dealRound: 2,
+        completedHands: [],
+      },
+    });
+    const strip = screen.getByTestId("dealer-strip");
+    const shown = [...strip.querySelectorAll('[role="img"]')].map((el) =>
+      el.getAttribute("aria-label"),
+    );
+    expect(shown).toEqual(["7 of spades", "Face-down card"]);
+    expect(screen.getByTestId("dealer-total").textContent).toBe("= 7");
+  });
+
   it("shows only enabled action buttons on my turn", () => {
     renderView({
       dealer: [card("7"), card("10")],
