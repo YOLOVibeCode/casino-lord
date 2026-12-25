@@ -394,7 +394,10 @@ export function PlayerView({
         <section class="blackjack-player-view__betting" data-testid="betting-area">
           <FeltZones
             zones={bettingZones}
-            onTap={(zone) => onZoneTap(String((zone.target as { betId: string }).betId))}
+            onTap={(zone) =>
+              // The target names the seat; settlement matches the bet to that seat's hand.
+              onZoneTap(String((zone.target as { betId: string }).betId), zone.target)
+            }
             onLongPress={(zone) =>
               onZoneLongPress(String((zone.target as { betId: string }).betId))
             }

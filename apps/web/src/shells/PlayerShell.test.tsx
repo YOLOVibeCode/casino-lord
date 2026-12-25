@@ -6,7 +6,7 @@ import { baccaratModule } from "@casino-lord/game-baccarat";
 import { DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { blackjackModule } from "@casino-lord/game-blackjack";
 import { crapsModule } from "@casino-lord/game-craps";
-import type { PlacedBet } from "@casino-lord/core";
+import { getRoundSettlements, type PlacedBet } from "@casino-lord/core";
 import { DEFAULT_ROULETTE_RULES, rouletteModule } from "@casino-lord/game-roulette";
 import type { CrapsBetTarget } from "@casino-lord/game-craps";
 import { houseSettings } from "@casino-lord/core/testing";
@@ -866,6 +866,68 @@ describe("PlayerShell", () => {
         }),
       }),
     );
+  });
+
+  it("a blackjack bet from the felt names the player's seat, and pays when that hand wins", () => {
+    const { store } = setupGameStore("blackjack", { playerSeat: 3 });
+    const emitSpy = vi.spyOn(store, "emit");
+    renderPlayerShell({ store, playerName: "Ana" });
+
+    fireEvent.click(screen.getByTestId("chip-denom-25"));
+    tapFeltZone(screen.getByTestId("felt-zone-main"));
+    fireEvent.click(screen.getByTestId("bet-slip-place"));
+    expect(emitSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "BET_PLACED",
+        bet: expect.objectContaining({
+          type: "main",
+          amount: 25,
+          target: { seat: 3, betId: "main" },
+        }),
+      }),
+    );
+
+    // Seat 3 stands on 20 against the dealer's 18 (SPEC-BLACKJACK §13.6): the bet wins.
+    const hand = (cards: Array<[string, string]>, outcome: string | null) => ({
+      cards: cards.map(([rank, suit]) => ({ rank, suit })),
+      doubled: false,
+      fromSplit: false,
+      surrendered: false,
+      outcome,
+    });
+    store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" });
+    store.record(
+      {
+        dealer: {
+          cards: hand(
+            [
+              ["10", "S"],
+              ["8", "D"],
+            ],
+            null,
+          ).cards,
+          total: 18,
+          bust: false,
+          blackjack: false,
+        },
+        seats: {
+          3: [
+            hand(
+              [
+                ["K", "H"],
+                ["Q", "C"],
+              ],
+              "win",
+            ),
+          ],
+        },
+        depth: "full",
+        dealerError: false,
+      },
+      { quick: false },
+    );
+    const settled = getRoundSettlements(store.getComposed().platform, "r1");
+    expect(settled.map((x) => x.outcome)).toEqual(["win"]);
   });
 
   it("virtual craps roll calls sendVirtual trigger", async () => {
