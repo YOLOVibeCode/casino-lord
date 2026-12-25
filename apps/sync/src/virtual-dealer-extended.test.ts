@@ -26,6 +26,38 @@ afterEach(async () => {
   }
 });
 
+/** Every event a screen receives, with the time it arrived. */
+function recordEvents(socket: ReturnType<typeof connectClient>) {
+  const received: Array<{ event: TableEvent; receivedAt: number }> = [];
+  socket.on("message", (msg: { op?: string; event?: TableEvent }) => {
+    if (msg.op === "event" && msg.event)
+      received.push({ event: msg.event, receivedAt: Date.now() });
+  });
+  return received;
+}
+
+/**
+ * The result comes `pendingMs` after the live input. This reads the server's own schedule,
+ * not the gap between two socket reads in this process: under load both reads can land in
+ * one tick (or the wheel timer can fire before the first read), which once failed this test.
+ * Each event carries the time the server scheduled it for, the server never emits it
+ * earlier, and so the screen cannot receive it earlier either.
+ */
+function expectPaced(
+  received: Array<{ event: TableEvent; receivedAt: number }>,
+  pendingMs: number,
+): void {
+  const live = received.find((r) => r.event.type === "LIVE_INPUT");
+  const result = received.find((r) => r.event.type === "RESULT_RECORDED");
+  expect(live).toBeDefined();
+  expect(result).toBeDefined();
+  const liveAt = Date.parse(live!.event.at);
+  const resultAt = Date.parse(result!.event.at);
+  expect(resultAt - liveAt).toBeGreaterThanOrEqual(pendingMs);
+  // A millisecond of slack: event times are ISO strings, rounded to the millisecond.
+  expect(result!.receivedAt).toBeGreaterThanOrEqual(resultAt - 1);
+}
+
 async function boot() {
   const server = await startTestServer({ enableVirtual: true });
   servers.push(server);
@@ -52,21 +84,17 @@ describe("virtual dealer extended", () => {
     dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
     await waitForMessage(dealer, (m) => m.op === "joined");
 
-    const times: Array<{ type: string; at: number }> = [];
-    display.on("message", (msg) => {
-      if (msg.op === "event") {
-        times.push({ type: msg.event.type, at: Date.now() });
-      }
-    });
-
+    const received = recordEvents(display);
+    const resultSeen = waitForMessage(
+      display,
+      (m: { op?: string; event?: TableEvent }) =>
+        m.op === "event" && m.event?.type === "RESULT_RECORDED",
+    );
     dealer.emit("message", { op: "virtual", kind: "trigger", clientId: "spin1" });
     await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === "spin1");
+    await resultSeen;
 
-    const live = times.find((t) => t.type === "LIVE_INPUT");
-    const result = times.find((t) => t.type === "RESULT_RECORDED");
-    expect(live).toBeDefined();
-    expect(result).toBeDefined();
-    expect(result!.at - live!.at).toBeGreaterThanOrEqual(wheelSpinMs - 30);
+    expectPaced(received, wheelSpinMs);
 
     const table = server.registry.get(code)!;
     expect(table.allEvents.some((e) => e.type === "VIRTUAL_PENDING")).toBe(false);
@@ -94,21 +122,17 @@ describe("virtual dealer extended", () => {
     dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
     await waitForMessage(dealer, (m) => m.op === "joined");
 
-    const times: Array<{ type: string; at: number }> = [];
-    display.on("message", (msg) => {
-      if (msg.op === "event") {
-        times.push({ type: msg.event.type, at: Date.now() });
-      }
-    });
-
+    const received = recordEvents(display);
+    const resultSeen = waitForMessage(
+      display,
+      (m: { op?: string; event?: TableEvent }) =>
+        m.op === "event" && m.event?.type === "RESULT_RECORDED",
+    );
     dealer.emit("message", { op: "virtual", kind: "trigger", clientId: "roll1" });
     await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === "roll1");
+    await resultSeen;
 
-    const live = times.find((t) => t.type === "LIVE_INPUT");
-    const result = times.find((t) => t.type === "RESULT_RECORDED");
-    expect(live).toBeDefined();
-    expect(result).toBeDefined();
-    expect(result!.at - live!.at).toBeGreaterThanOrEqual(diceTumbleMs - 30);
+    expectPaced(received, diceTumbleMs);
 
     display.close();
     dealer.close();
