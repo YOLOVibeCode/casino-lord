@@ -102,6 +102,7 @@ function lastFilledSlot(slots: Partial<Record<SlotId, Card>>): SlotId | null {
 export function DealerView({
   state,
   rules,
+  table,
   emit,
   record,
   autoAdvance = true,
@@ -200,19 +201,23 @@ export function DealerView({
     closePicker();
   }, [pickerSlot, liveSlots, emitSlots, closePicker]);
 
+  const playersBet = table.participation.playerMode === "on";
   useEffect(() => {
     if (editMode) return;
     const prev = prevResultsCountRef.current;
     const curr = state.results.length;
     prevResultsCountRef.current = curr;
 
-    if (autoAdvance && curr > prev) {
+    // After a carded hand, auto-advance opens the picker for P1 (SPEC-BACCARAT §3.4), but
+    // not where players bet: there the next step is the betting round, and the picker would
+    // cover the dealer's betting controls. A tap on a slot opens it any time.
+    if (autoAdvance && curr > prev && !playersBet) {
       const lastResult = state.results[curr - 1];
       if (lastResult?.data.cards !== null) {
         setTimeout(() => openPicker("P1"), 0);
       }
     }
-  }, [state.results.length, state.results, autoAdvance, openPicker, editMode]);
+  }, [state.results.length, state.results, autoAdvance, openPicker, editMode, playersBet]);
 
   const submitQuickResult = useCallback(
     (outcome: Outcome, playerPair: boolean, bankerPair: boolean) => {
