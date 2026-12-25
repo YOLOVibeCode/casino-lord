@@ -10,13 +10,15 @@
  * - phone text is at least 14px, TV text at least 2% of the screen's short side;
  * - the TV board grows with the screen (4K is twice 1080p, 720p two thirds of it), and its
  *   QR, wheel, cards and dice keep a minimum share of the screen;
- * - a tap on the roulette felt lands on the number drawn under the finger.
+ * - a tap on the roulette felt lands on the number drawn under the finger;
+ * - baccarat roads draw their whole grid across their box, and keep the newest column in view.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   admitIfPending,
   closeBetsIfOpen,
   createTable,
+  dealerPane,
   dismissCardPicker,
   issueChipsToAll,
   joinAsPlayer,
@@ -282,6 +284,43 @@ async function measureTv(page: Page, game: Game): Promise<Record<string, number>
   return last;
 }
 
+/**
+ * Baccarat roads, as on a casino board: each draws its whole grid across its box (within one
+ * cell), and the newest marked column is inside the visible part of the box.
+ */
+async function roadProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll(".baccarat-display .road-grid")].flatMap((grid, i) => {
+      const svg = grid.querySelector("svg");
+      const name =
+        grid.getAttribute("data-testid") ??
+        grid.parentElement?.getAttribute("data-testid") ??
+        `road ${i}`;
+      if (!svg) return [`${name}: no SVG`];
+      const rows = Number((svg.getAttribute("viewBox") ?? "").split(" ")[3]);
+      const drawn = svg.getBoundingClientRect();
+      const cell = drawn.height / rows;
+      const problems: string[] = [];
+      if (drawn.width < grid.clientWidth - cell - 1) {
+        problems.push(
+          `${name}: grid is ${Math.round(drawn.width)}px of a ${grid.clientWidth}px box`,
+        );
+      }
+      const marked = [...svg.querySelectorAll<SVGGElement>('[data-cell="occupied"]')];
+      const newestCol = Math.max(-1, ...marked.map((g) => Number(g.dataset.col)));
+      const newest = marked.find((g) => Number(g.dataset.col) === newestCol);
+      if (newest) {
+        const box = grid.getBoundingClientRect();
+        const r = newest.getBoundingClientRect();
+        if (r.left < box.left - 1 || r.right > box.left + grid.clientWidth + 1) {
+          problems.push(`${name}: newest column (${newestCol}) is scrolled out of view`);
+        }
+      }
+      return problems;
+    }),
+  );
+}
+
 async function checkTv(browser: Browser, tv: Page, code: string, game: Game): Promise<void> {
   const sizes: Record<string, Record<string, number>> = {};
   for (const [name, size] of [
@@ -301,6 +340,9 @@ async function checkTv(browser: Browser, tv: Page, code: string, game: Game): Pr
       `${where}: "${p.minText.text}" (${p.minText.where}) is ${p.minText.px}px`,
     ).toBeGreaterThanOrEqual(TV_TEXT_MIN * short - 0.01);
     sizes[name] = await measureTv(tv, game);
+    if (game === "baccarat") {
+      expect(await roadProblems(tv), `${where}: roads`).toEqual([]);
+    }
     if (name === "1080p" || name === "portrait") {
       for (const [key, share] of Object.entries(TV_FLOORS)) {
         const px = sizes[name][key];
@@ -616,6 +658,41 @@ test("Solo stays vector and fits a phone and a laptop", async ({ browser }) => {
       expectVector(await probe(page), `${game} Solo ${size[0]}×${size[1]}`);
       if (size[0] >= LAPTOP[0]) await expectSoloBoard(page, game);
     }
+  }
+  await page.context().close();
+});
+
+/** A long shoe: 70 hands that alternate, so the big road outgrows any box. */
+const LONG_SHOE = Array.from({ length: 70 }, (_, i) => (i % 9 === 4 ? "T" : i % 2 ? "P" : "B"));
+
+test("baccarat roads fill their boxes and keep the newest column in view", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const page = await newPage(browser, LAPTOP);
+  await startFreshSolo(page, "baccarat");
+  for (const size of [LAPTOP, TV_1080] as Size[]) {
+    await resize(page, size);
+    expect(await roadProblems(page), `empty shoe ${size.join("×")}`).toEqual([]);
+  }
+
+  await dismissCardPicker(page);
+  await dealerPane(page).getByTestId("menu-btn").click();
+  await page.getByTestId("menu-import").click();
+  await page.getByTestId("prompt-sheet-input").fill(LONG_SHOE.join(" "));
+  await page.getByTestId("prompt-sheet-confirm").click();
+  await expect(
+    page.locator('[data-testid="big-road"] [data-cell="occupied"]').first(),
+  ).toBeVisible();
+  await dismissCardPicker(page);
+
+  for (const size of [TV_1080, LAPTOP] as Size[]) {
+    await resize(page, size);
+    const where = `long shoe ${size.join("×")}`;
+    const overflow = await page.evaluate(() => {
+      const grid = document.querySelector('[data-testid="big-road"]');
+      return grid ? grid.scrollWidth - grid.clientWidth : 0;
+    });
+    expect(overflow, `${where}: the big road outgrows its box`).toBeGreaterThan(0);
+    expect(await roadProblems(page), where).toEqual([]);
   }
   await page.context().close();
 });

@@ -46,8 +46,7 @@ export function BigRoadMark({ cell }: { cell: BigRoadGridCell }) {
 }
 
 export function BigRoad({ grid, newColCount = 0 }: BigRoadProps) {
-  const { ref } = useRoadScroll(grid.cols);
-  const cols = Math.max(grid.cols, 1);
+  const { ref, cols } = useRoadScroll(grid.cols, grid.rows);
 
   return (
     <div class="road-grid big-road" data-testid="big-road" ref={ref}>
@@ -60,7 +59,7 @@ export function BigRoad({ grid, newColCount = 0 }: BigRoadProps) {
                 key={`${row}-${col}`}
                 row={row}
                 col={col}
-                isNew={newColCount > 0 && col >= grid.cols - newColCount}
+                isNew={newColCount > 0 && col >= grid.cols - newColCount && col < grid.cols}
                 occupied={Boolean(cell)}
                 testId={`big-road-cell-${row}-${col}`}
                 label={cell ? bigRoadCellAriaLabel(cell) : "Empty big road cell"}

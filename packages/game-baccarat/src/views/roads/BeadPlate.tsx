@@ -10,8 +10,7 @@ interface BeadPlateProps {
 }
 
 export function BeadPlate({ grid, newColCount = 0 }: BeadPlateProps) {
-  const { ref } = useRoadScroll(grid.cols);
-  const cols = Math.max(grid.cols, 1);
+  const { ref, cols } = useRoadScroll(grid.cols, grid.rows);
 
   return (
     <div class="road-grid bead-plate" data-testid="bead-plate" ref={ref}>
@@ -24,7 +23,7 @@ export function BeadPlate({ grid, newColCount = 0 }: BeadPlateProps) {
                 key={`${row}-${col}`}
                 row={row}
                 col={col}
-                isNew={newColCount > 0 && col >= grid.cols - newColCount}
+                isNew={newColCount > 0 && col >= grid.cols - newColCount && col < grid.cols}
                 label={cell ? beadCellAriaLabel(cell) : "Empty bead cell"}
               >
                 {cell?.kind === "result" && (
