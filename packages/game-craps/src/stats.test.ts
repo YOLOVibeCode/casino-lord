@@ -81,12 +81,25 @@ describe("table totals (SPEC-CRAPS §6)", () => {
     expect(state.point).toBe(8);
     expect(state.table.rolls).toBe(5);
     expect(state.table.longestHand).toBe(3);
-    expect(state.table.shooters).toBe(1);
+    expect(state.table.shooters).toBe(2);
 
     // Removing a roll of shooter 1 keeps shooter 2's hand where it began.
     state = reduce(state, event({ type: "RESULT_DELETED", resultId: "r2" }), DEFAULT_CRAPS_RULES);
     expect(state.shooter.rolls.map((r) => r.id)).toEqual(["r4", "r5"]);
     expect(state.table.rolls).toBe(4);
     expect(state.table.longestHand).toBe(2);
+  });
+
+  it("count the first shooter at a table that began without a series start", () => {
+    const newShooter = (id: string) => event({ type: "SERIES_STARTED", seriesId: id, auto: true });
+    // Synced tables record no start for the first shooter.
+    expect(play([]).table.shooters).toBe(0);
+    expect(play([roll("r1", 2, 3), roll("r2", 1, 2)]).table.shooters).toBe(1);
+    // Local tables start the first series before any roll: still one shooter, then two.
+    let state = play([newShooter("s1"), roll("r1", 2, 3), roll("r2", 3, 4)]);
+    expect(state.table.shooters).toBe(1);
+    state = play([newShooter("s2"), roll("r3", 5, 6)], state);
+    expect(state.table.shooters).toBe(2);
+    expect(state.shooter.rollCount).toBe(1);
   });
 });

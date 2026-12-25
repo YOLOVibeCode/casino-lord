@@ -127,6 +127,7 @@ export function initialState(rules: CrapsRules = DEFAULT_CRAPS_RULES): CrapsStat
     currentShooterId: null,
     shooterOrder: [],
     seriesLabel: null,
+    shooterStarts: [],
   };
 }
 
@@ -146,6 +147,19 @@ type RebuildBase = Pick<
   CrapsState,
   "currentShooterId" | "shooterOrder" | "seriesLabel" | "table" | "shooterStarts"
 >;
+
+/**
+ * Shooters at the table: one per series start, plus the first shooter at a table that began
+ * without one (a synced table records no start for its first series) once the dice roll.
+ */
+function countShooters(
+  starts: readonly number[] | undefined,
+  rolls: number,
+  fallback: number,
+): number {
+  if (starts === undefined) return fallback;
+  return starts.length + (rolls > 0 && !starts.includes(0) ? 1 : 0);
+}
 
 /** The longest hand and most points made, counting this shooter's hand. */
 function withHand(table: TableState, shooter: ShooterState): TableState {
@@ -172,7 +186,7 @@ export function rebuildFromResults(
   let shooter = emptyShooterState();
   let table: TableState = {
     ...EMPTY_TABLE,
-    shooters: base.table.shooters,
+    shooters: countShooters(base.shooterStarts, results.length, base.table.shooters),
     distribution: Array.from({ length: 13 }, () => 0),
   };
   let lastRoll: RollRecord | null = null;
@@ -219,11 +233,11 @@ export function shooterStartsWithout(
   removed: number,
 ): number[] | undefined {
   if (starts === undefined) return undefined;
-  const shifted = starts.map((s) => (s > removed ? s - 1 : s));
-  return [...new Set(shifted)];
+  return starts.map((s) => (s > removed ? s - 1 : s));
 }
 
 export function resetShooterScope(state: CrapsState, label?: string): CrapsState {
+  const starts = [...(state.shooterStarts ?? []), state.results.length];
   return {
     ...state,
     phase: "come_out",
@@ -232,9 +246,9 @@ export function resetShooterScope(state: CrapsState, label?: string): CrapsState
     seriesLabel: label ?? state.seriesLabel,
     table: {
       ...withHand(state.table, state.shooter),
-      shooters: state.table.shooters + 1,
+      shooters: countShooters(starts, state.results.length, state.table.shooters + 1),
     },
-    shooterStarts: [...new Set([...(state.shooterStarts ?? []), state.results.length])],
+    shooterStarts: starts,
   };
 }
 
