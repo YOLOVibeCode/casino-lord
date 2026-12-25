@@ -85,7 +85,11 @@ export function blackjackVirtualStep(input: {
   action?: { playerId: string; action: BlackjackAction };
 }): { events: Omit<TableEvent, "seq" | "at">[]; awaiting: "none" | "action" | "trigger" } {
   const { state, rules, rng, trigger, action } = input;
-  let session = state.liveInput.virtual ?? null;
+  // Work on a copy. The state belongs to the caller, and the reducer compares the old
+  // session with the new one to see a turn change and restart the action timer.
+  let session: VirtualSession | null = state.liveInput.virtual
+    ? (JSON.parse(JSON.stringify(state.liveInput.virtual)) as VirtualSession)
+    : null;
   let dealer = [...state.liveInput.dealer];
   let seats = cloneSeats(state.liveInput.seats);
   const events: Omit<TableEvent, "seq" | "at">[] = [];
