@@ -647,6 +647,30 @@ async function expectSoloBoard(page: Page, game: string): Promise<void> {
   }
 }
 
+test("every item of the dealer menu can be reached", async ({ browser }) => {
+  test.setTimeout(60_000);
+  // With players, the Players and Bank buttons move the Menu button along the toolbar.
+  for (const options of [{}, { withPlayers: true, houseBank: true }]) {
+    const landing = await browser.newPage();
+    const { code, dealerToken } = await createTable(landing, options);
+    await landing.close();
+    const dealer = await browser.newPage();
+    await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
+    await dealer.getByTestId("dealer-shell").waitFor();
+    await dealer.getByTestId("menu-btn").click();
+    for (const [width, height] of [...PHONES, TABLET, TV_720, LAPTOP]) {
+      await resize(dealer, [width, height]);
+      const items = dealer.getByTestId("dealer-menu-panel").locator("button, a");
+      expect(await items.count()).toBeGreaterThan(5);
+      for (const item of await items.all()) {
+        await item.scrollIntoViewIfNeeded();
+        await expect(item, `menu item at ${width}×${height}`).toBeInViewport({ ratio: 0.95 });
+      }
+    }
+    await dealer.close();
+  }
+});
+
 test("Solo stays vector and fits a phone and a laptop", async ({ browser }) => {
   test.setTimeout(120_000);
   const page = await newPage(browser, [390, 844]);

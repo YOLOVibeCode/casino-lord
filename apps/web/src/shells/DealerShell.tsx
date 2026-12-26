@@ -1,6 +1,6 @@
 import { Icon, readableTextOn } from "@casino-lord/ui";
 import { createElement } from "preact";
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import type { ComponentType } from "preact";
 import {
@@ -334,6 +334,25 @@ export function DealerShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  // The menu opens upwards from its button. What sits below the button differs by table and
+  // screen, so measure the room above it: a menu taller than that would start off the screen,
+  // where scrolling can't reach.
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const fit = () => {
+      const panel = menuPanelRef.current;
+      const shell = panel?.closest(".dealer-shell");
+      if (!panel || !shell) return;
+      const inset = Number.parseFloat(getComputedStyle(shell).paddingTop) || 0;
+      const top = shell.getBoundingClientRect().top + inset;
+      const room = panel.getBoundingClientRect().bottom - top;
+      if (room > 0) panel.style.setProperty("--menu-room", `${room}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [menuOpen]);
 
   const dismissRotateHint = useCallback(() => {
