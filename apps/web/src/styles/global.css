@@ -20,3 +20,14 @@ button {
 a {
   color: var(--gold-accent);
 }
+
+/* Off-page text the copy command reads (copy-text.ts). */
+.copy-source {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1em;
+  height: 1em;
+  opacity: 0;
+  pointer-events: none;
+}

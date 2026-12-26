@@ -1,6 +1,6 @@
 import { Icon, readableTextOn } from "@casino-lord/ui";
 import { createElement } from "preact";
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import type { ComponentType } from "preact";
 import {
@@ -39,6 +39,8 @@ import "../ui/sheet.css";
 import "./dealer-shell.css";
 import { openFeedback } from "../feedback.js";
 import { useBottomInset } from "../ui/bottom-inset.js";
+import { copyText } from "../copy-text.js";
+import { randomId } from "../random-id.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
 
@@ -138,7 +140,7 @@ export function DealerShell({
     composed,
     settings,
     editing: editingEnvelope !== null,
-    newRoundId: () => crypto.randomUUID(),
+    newRoundId: () => randomId(),
   });
   const betsView = buildBetsView(composed.platform, module, composed.module);
   const [undoArmed, setUndoArmed] = useState(false);
@@ -335,6 +337,25 @@ export function DealerShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // The menu opens upwards from its button. What sits below the button differs by table and
+  // screen, so measure the room above it: a menu taller than that would start off the screen,
+  // where scrolling can't reach.
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const fit = () => {
+      const panel = menuPanelRef.current;
+      const shell = panel?.closest(".dealer-shell");
+      if (!panel || !shell) return;
+      const inset = Number.parseFloat(getComputedStyle(shell).paddingTop) || 0;
+      const top = shell.getBoundingClientRect().top + inset;
+      const room = panel.getBoundingClientRect().bottom - top;
+      if (room > 0) panel.style.setProperty("--menu-room", `${room}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [menuOpen]);
+
   const dismissRotateHint = useCallback(() => {
     sessionStorage.setItem(ROTATE_HINT_KEY, "1");
     setRotateHintDismissed(true);
@@ -382,13 +403,12 @@ export function DealerShell({
           });
         }
 
-        const resultCount = countSeriesResults(store.events);
+        const resultCount = getCurrentSeriesResults(store.getComposed().platform).length;
         const successMessage = opts?.toastMessage ?? `Export copied — ${resultCount} results`;
-        try {
-          await navigator.clipboard.writeText(text);
+        if (await copyText(text)) {
           toast.success(successMessage, { testId: "dealer-toast" });
           setMenuOpen(false);
-        } catch {
+        } else {
           await prompt({
             title: "Export",
             label: "Copy this text manually",

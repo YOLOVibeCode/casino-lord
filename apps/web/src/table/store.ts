@@ -25,6 +25,7 @@ import {
   resolveVirtualRequest,
 } from "./virtual-dealer.js";
 import { executeLocalVirtualStep } from "./virtual-executor.js";
+import { randomId } from "../random-id.js";
 
 type TableEventInput = { type: TableEventType } & Record<string, unknown>;
 
@@ -68,7 +69,7 @@ function defaultNow(): string {
 }
 
 function defaultId(): string {
-  return crypto.randomUUID();
+  return randomId();
 }
 
 function defaultRng(): number {

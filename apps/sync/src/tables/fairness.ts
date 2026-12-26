@@ -1,4 +1,5 @@
 import type { TableEvent } from "@casino-lord/core";
+import { listSeriesStarts } from "@casino-lord/core";
 import { sliceEventsForSeries } from "./series.js";
 
 export interface FairnessResponse {
@@ -20,19 +21,8 @@ export interface FairnessListResponse {
   series: FairnessSeriesSummary[];
 }
 
-function seriesStarts(events: TableEvent[]): Array<{ index: number; event: TableEvent }> {
-  const starts: Array<{ index: number; event: TableEvent }> = [];
-  for (let i = 0; i < events.length; i++) {
-    const event = events[i]!;
-    if (event.type === "SERIES_STARTED") {
-      starts.push({ index: i, event });
-    }
-  }
-  return starts;
-}
-
 export function listSeriesFairness(events: TableEvent[]): FairnessSeriesSummary[] {
-  const starts = seriesStarts(events);
+  const starts = listSeriesStarts(events);
   if (starts.length === 0) {
     return [
       {
@@ -48,11 +38,10 @@ export function listSeriesFairness(events: TableEvent[]): FairnessSeriesSummary[
     const number = index + 1;
     const slice = sliceEventsForSeries(events, number);
     const end = slice.find((e) => e.type === "SERIES_ENDED");
-    const startEvent = start.event;
     return {
       number,
-      seriesId: startEvent.type === "SERIES_STARTED" ? startEvent.seriesId : `series-${number}`,
-      commit: startEvent.type === "SERIES_STARTED" ? (startEvent.commit ?? null) : null,
+      seriesId: start.event?.seriesId ?? `series-${number}`,
+      commit: start.event?.commit ?? null,
       seedRevealed: end?.type === "SERIES_ENDED" && end.seed !== undefined,
     };
   });

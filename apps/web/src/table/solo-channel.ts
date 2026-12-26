@@ -21,6 +21,7 @@ import type {
   VirtualStatus,
 } from "./sync-store-types.js";
 import type { Listener, TableStore } from "./store.js";
+import { randomId } from "../random-id.js";
 import { replay, resolveEffectiveRules, type ComposedState } from "@casino-lord/core";
 
 type TableEventInput = { type: TableEventType } & Record<string, unknown>;
@@ -64,7 +65,7 @@ function defaultNow(): string {
 }
 
 function defaultId(): string {
-  return crypto.randomUUID();
+  return randomId();
 }
 
 function sessionStorageSafe(): Storage | null {

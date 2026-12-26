@@ -149,6 +149,43 @@ describe("DealerShell UX-2b", () => {
     });
   });
 
+  it("export leaves out an undone result, and the toast counts what was copied", async () => {
+    const module = asUntypedModule(createStubModule());
+    let n = 0;
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: STUB_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => `id-${++n}`,
+    });
+    store.record({ value: 11 }, { quick: false });
+    store.undoLastResult();
+    store.record({ value: 15 }, { quick: false });
+
+    const exportSeries = vi.spyOn(module, "exportSeries");
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+
+    renderDealerShell({
+      store,
+      module,
+      rules: STUB_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+
+    openDealerMenu();
+    fireEvent.click(screen.getByText("Export"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dealer-toast").textContent).toContain("Export copied — 1 results");
+    });
+    expect(exportSeries.mock.calls[0]![0].results.map((r) => r.data)).toEqual([{ value: 15 }]);
+  });
+
   it("export opens prompt sheet when clipboard fails", async () => {
     const module = asUntypedModule(createStubModule());
     const store = createTableStore({

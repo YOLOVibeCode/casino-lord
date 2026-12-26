@@ -213,7 +213,8 @@
   bottom: 100%;
   margin-bottom: 0.25rem;
   min-width: 12rem;
-  max-height: calc(100dvh - 5.5rem - env(safe-area-inset-top, 0px));
+  /* --menu-room: the space above the Menu button, measured when it opens (DealerShell.tsx). */
+  max-height: calc(var(--menu-room, calc(100dvh - 10rem)) - 0.5rem);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: var(--panel-bg);
@@ -407,6 +408,12 @@
 
   .dealer-shell__menu {
     margin-left: 0;
+  }
+
+  /* The button sits at the left here, so the menu opens to its right. */
+  .dealer-shell__menu-panel {
+    right: auto;
+    left: 0;
   }
 
   .dealer-shell__tool-btn--labeled {

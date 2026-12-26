@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/pr
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocationProvider, Router } from "preact-iso";
 import { TableCreatedPage } from "./TableCreatedPage.js";
+import { UiProviders } from "../ui/test-providers.js";
 
 vi.mock("../sync/config.js", () => ({
   getSyncBaseUrl: () => "http://test.local",
@@ -29,11 +30,13 @@ import { getTableMeta } from "../sync/api.js";
 function renderPage(path: string) {
   window.history.replaceState({}, "", path);
   return render(
-    <LocationProvider>
-      <Router>
-        <TableCreatedPage path="/created/:code" />
-      </Router>
-    </LocationProvider>,
+    <UiProviders>
+      <LocationProvider>
+        <Router>
+          <TableCreatedPage path="/created/:code" />
+        </Router>
+      </LocationProvider>
+    </UiProviders>,
   );
 }
 
@@ -168,6 +171,16 @@ describe("TableCreatedPage", () => {
     await waitFor(() => {
       expect(writeTextMock).toHaveBeenCalledWith(`${window.location.origin}/play/ABCD23`);
     });
+  });
+
+  it("shows the text to copy by hand when the browser can't copy", async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    renderPage("/created/ABCD23?t=secret-token");
+
+    fireEvent.click(await screen.findByTestId("copy-play-url"));
+    const input = (await screen.findByTestId("prompt-sheet-input")) as HTMLInputElement;
+    expect(input.value).toBe(`${window.location.origin}/play/ABCD23`);
+    expect(screen.getByTestId("copy-play-url").textContent).toBe("Copy Join URL");
   });
 
   it("enlarges QR on tap and dismisses lightbox", async () => {
