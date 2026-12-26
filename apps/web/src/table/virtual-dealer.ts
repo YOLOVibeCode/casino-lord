@@ -11,6 +11,7 @@ import {
   type VirtualTrigger,
 } from "@casino-lord/core";
 import type { UntypedGameModule } from "./module-types.js";
+import { randomId } from "../random-id.js";
 
 export interface ScheduledEvent {
   event: Omit<TableEvent, "seq" | "at">;
@@ -159,7 +160,7 @@ export class VirtualDealer {
     newSeriesId?: string,
   ): Omit<TableEvent, "seq" | "at">[] {
     const ended = this.endSeriesEvent();
-    const nextSeriesId = newSeriesId ?? crypto.randomUUID();
+    const nextSeriesId = newSeriesId ?? randomId();
     const newSeed = randomSeed();
     this.state = {
       seriesId: nextSeriesId,

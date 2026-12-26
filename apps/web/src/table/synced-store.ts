@@ -30,6 +30,7 @@ import type {
   VirtualStatus,
 } from "./sync-store-types.js";
 import type { Listener } from "./store.js";
+import { randomId } from "../random-id.js";
 
 type TableEventInput = { type: TableEventType } & Record<string, unknown>;
 
@@ -67,7 +68,7 @@ function defaultNow(): string {
 }
 
 function defaultId(): string {
-  return crypto.randomUUID();
+  return randomId();
 }
 
 function waitUntil(fn: () => boolean, timeoutMs: number): Promise<void> {

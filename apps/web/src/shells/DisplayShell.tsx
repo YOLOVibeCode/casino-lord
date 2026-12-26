@@ -33,6 +33,7 @@ import { BettingStrip } from "./BettingStrip.js";
 import { AllStats, RotatingStats, StatTiles, splitStats } from "./DisplayStats.js";
 import { LeaderboardInterstitial } from "./LeaderboardInterstitial.js";
 import { describeResultLine } from "./PlayerShell.js";
+import { randomId } from "../random-id.js";
 import "./display-shell.css";
 
 const HINT_DISMISS_MS = 8000;
@@ -160,7 +161,7 @@ export function DisplayShell({
     composed,
     settings,
     editing: false,
-    newRoundId: () => crypto.randomUUID(),
+    newRoundId: () => randomId(),
   });
   const betsView = buildBetsView(composed.platform, module, composed.module);
   const round = getCurrentRound(composed.platform);

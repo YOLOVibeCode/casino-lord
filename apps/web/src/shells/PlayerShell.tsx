@@ -47,6 +47,7 @@ import { routePlayerAct } from "./player-act.js";
 import "./player-shell.css";
 import "./player-settings-sheet.css";
 import { useBottomInset } from "../ui/bottom-inset.js";
+import { randomId } from "../random-id.js";
 
 export interface PlayerShellProps {
   store: TableStore;
@@ -721,7 +722,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       setPendingBets((prev) => [
         ...prev,
         {
-          clientId: crypto.randomUUID(),
+          clientId: randomId(),
           type: betType,
           label: betLabel(module.bets, betType),
           amount: selectedDenom,
@@ -800,7 +801,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       void store.emit({
         type: "BET_PLACED",
         bet: {
-          id: crypto.randomUUID(),
+          id: randomId(),
           playerId,
           roundId: openRound.id,
           type: item.pending.type,
@@ -875,7 +876,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       void store.emit({
         type: "BET_PLACED",
         bet: {
-          id: crypto.randomUUID(),
+          id: randomId(),
           playerId,
           roundId: openRound.id,
           type: payload.type,

@@ -39,6 +39,7 @@ import "../ui/sheet.css";
 import "./dealer-shell.css";
 import { openFeedback } from "../feedback.js";
 import { useBottomInset } from "../ui/bottom-inset.js";
+import { randomId } from "../random-id.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
 
@@ -138,7 +139,7 @@ export function DealerShell({
     composed,
     settings,
     editing: editingEnvelope !== null,
-    newRoundId: () => crypto.randomUUID(),
+    newRoundId: () => randomId(),
   });
   const betsView = buildBetsView(composed.platform, module, composed.module);
   const [undoArmed, setUndoArmed] = useState(false);
