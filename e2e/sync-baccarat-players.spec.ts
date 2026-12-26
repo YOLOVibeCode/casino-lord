@@ -65,6 +65,14 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
     { timeout: 10_000 },
   );
 
+  // A synced table's log has no series start for its first shoe (SPEC.md §8.1, §8.6).
+  await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 1");
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-new-series").click();
+  await dealer.getByTestId("confirm-sheet-confirm").click();
+  await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 2");
+  await expect(display.getByTestId("display-shell")).toContainText("Shoe 2");
+
   await dealer.close();
   await display.close();
   await player.close();

@@ -1,12 +1,5 @@
 import type { ComposedState, GameModule, TableEvent } from "@casino-lord/core";
-
-export function countSeries(events: TableEvent[]): number {
-  return events.filter((e) => e.type === "SERIES_STARTED").length;
-}
-
-export function seriesNumberFromEvents(events: TableEvent[]): number {
-  return Math.max(1, countSeries(events));
-}
+import { countSeries } from "@casino-lord/core";
 
 export function resultCountFromState<State>(state: State): number {
   const results = (state as { results?: unknown[] }).results;
@@ -21,7 +14,7 @@ export function buildTableMeta<State>(
 ): { seriesNumber: number; resultCount: number } {
   void module;
   return {
-    seriesNumber: seriesNumberFromEvents(events),
+    seriesNumber: countSeries(events),
     resultCount: resultCountFromState(state),
   };
 }

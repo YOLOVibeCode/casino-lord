@@ -573,6 +573,42 @@ describe("sync protocol", () => {
     const text = await ok.text();
     expect(text).toContain("#casino-lord v3");
   });
+
+  it("numbers and exports the first series of a table that began without a series start", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = connectClient(server.url);
+    await new Promise<void>((resolve) => dealer.on("connect", () => resolve()));
+    dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
+    await waitForMessage(dealer, (m) => m.op === "joined");
+
+    const send = async (clientId: string, event: unknown): Promise<void> => {
+      dealer.emit("message", { op: "event", clientId, event });
+      await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === clientId);
+    };
+    const seriesNumber = async (): Promise<number> => {
+      const response = await fetch(`${server.url}/tables/${code}`);
+      return ((await response.json()) as { seriesNumber: number }).seriesNumber;
+    };
+
+    await send("e1", resultRecordedEvent(1, "r1"));
+    expect(await seriesNumber()).toBe(1);
+    await send("e2", { type: "SERIES_STARTED", seriesId: "second-shoe" });
+    expect(await seriesNumber()).toBe(2);
+    dealer.close();
+
+    const exportSeries = (n: number) =>
+      fetch(`${server.url}/tables/${code}/export?series=${n}`, {
+        headers: { Authorization: `Bearer ${dealerToken}` },
+      });
+    const first = await (await exportSeries(1)).text();
+    expect(first).toContain("series=1 ");
+    expect(first).toContain("seriesId=series-1");
+    const second = await (await exportSeries(2)).text();
+    expect(second).toContain("series=2 ");
+    expect(second).toContain("seriesId=second-shoe");
+    expect((await exportSeries(3)).status).toBe(404);
+  });
 });
 
 describe("sqlite restart", () => {

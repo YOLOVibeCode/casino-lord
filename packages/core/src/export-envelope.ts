@@ -41,19 +41,42 @@ export interface ParsedExportEnvelope {
   bets: ExportBetRow[];
 }
 
-function seriesStarts(events: TableEvent[]): Array<{ index: number; event: TableEvent }> {
-  const starts: Array<{ index: number; event: TableEvent }> = [];
-  for (let i = 0; i < events.length; i++) {
-    const event = events[i]!;
+type SeriesStartedEvent = Extract<TableEvent, { type: "SERIES_STARTED" }>;
+
+export interface SeriesStart {
+  /** Where the series begins in the log. */
+  index: number;
+  /** The event that opened it, or null for a first series nobody opened. */
+  event: SeriesStartedEvent | null;
+}
+
+/**
+ * Where each series begins, in order: series n is entry n - 1.
+ *
+ * A synced table with a physical dealer has no SERIES_STARTED until the dealer first taps
+ * New Shoe / Session / Shooter (SPEC.md §8.1, §8.6), so results recorded before any start are
+ * series 1. Everything that numbers series must read them from here.
+ */
+export function listSeriesStarts(events: readonly TableEvent[]): SeriesStart[] {
+  const starts: SeriesStart[] = [];
+  events.forEach((event, index) => {
     if (event.type === "SERIES_STARTED") {
-      starts.push({ index: i, event });
+      starts.push({ index, event });
+    } else if (event.type === "RESULT_RECORDED" && starts.length === 0) {
+      const first = events.findIndex((e) => e.type !== "TABLE_CREATED");
+      starts.push({ index: first, event: null });
     }
-  }
+  });
   return starts;
 }
 
+/** How many series the table has had, the current one included. Never less than 1. */
+export function countSeries(events: readonly TableEvent[]): number {
+  return Math.max(1, listSeriesStarts(events).length);
+}
+
 export function sliceEventsForSeries(events: TableEvent[], seriesNumber: number): TableEvent[] {
-  const starts = seriesStarts(events);
+  const starts = listSeriesStarts(events);
   if (starts.length === 0) {
     return events.filter((e) => e.type !== "TABLE_CREATED");
   }
@@ -72,7 +95,7 @@ export function buildSeriesFromEvents<R>(
   seriesNumber: number,
   _game: GameId,
 ): Series<R> | null {
-  const starts = seriesStarts(events);
+  const starts = listSeriesStarts(events);
   const startEvent = starts[seriesNumber - 1]?.event;
   const slice = sliceEventsForSeries(events, seriesNumber);
 
@@ -81,12 +104,11 @@ export function buildSeriesFromEvents<R>(
   }
 
   const startedAt =
-    startEvent?.type === "SERIES_STARTED"
-      ? startEvent.at
-      : (events.find((e) => e.type === "TABLE_CREATED")?.at ?? new Date(0).toISOString());
+    startEvent?.at ??
+    events.find((e) => e.type === "TABLE_CREATED")?.at ??
+    new Date(0).toISOString();
 
-  const seriesId =
-    startEvent?.type === "SERIES_STARTED" ? startEvent.seriesId : `series-${seriesNumber}`;
+  const seriesId = startEvent?.seriesId ?? `series-${seriesNumber}`;
 
   const results = slice
     .filter((e) => e.type === "RESULT_RECORDED")
@@ -103,12 +125,8 @@ export function buildSeriesFromEvents<R>(
     id: seriesId,
     number: seriesNumber,
     startedAt,
-    ...(startEvent?.type === "SERIES_STARTED" && startEvent.label !== undefined
-      ? { label: startEvent.label }
-      : {}),
-    ...(startEvent?.type === "SERIES_STARTED" && startEvent.commit !== undefined
-      ? { commit: startEvent.commit }
-      : {}),
+    ...(startEvent?.label !== undefined ? { label: startEvent.label } : {}),
+    ...(startEvent?.commit !== undefined ? { commit: startEvent.commit } : {}),
     ...(endEvent?.type === "SERIES_ENDED" && endEvent.seed !== undefined
       ? { seed: endEvent.seed }
       : {}),
@@ -121,7 +139,7 @@ export function prefixEventsThroughSeries(
   events: TableEvent[],
   seriesNumber: number,
 ): TableEvent[] {
-  const starts = seriesStarts(events);
+  const starts = listSeriesStarts(events);
   if (starts.length === 0) {
     return events;
   }
