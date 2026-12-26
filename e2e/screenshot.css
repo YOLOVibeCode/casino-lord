@@ -1,0 +1,14 @@
+/*
+ * Applied while a visual-regression screenshot is taken (screenshotOptions in helpers.ts).
+ *
+ * These float over the board and go away by themselves: win animations, the "recorded" message,
+ * and hints. Masking them would blank the board, and only while they last, so they're hidden and
+ * the board under them is what gets compared.
+ */
+.display-shell__animation-overlay,
+.player-shell__animation-overlay,
+.ui-toast-host,
+[data-testid="fs-hint"],
+[data-testid="sound-unlock-hint"] {
+  visibility: hidden !important;
+}
