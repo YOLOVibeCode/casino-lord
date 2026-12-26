@@ -1,8 +1,26 @@
+/*
+ * One size unit for every effect: the TV board's --u inside the display shell, and half
+ * the root font on phones (which grows with the screen). Registered as a length so the
+ * SVG effects can read it in px.
+ */
+@property --anim-u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 8px;
+}
+
 .animation-layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  --anim-u: 0.5rem;
+  --anim-banner-size: clamp(1.5rem, 4vw, 3rem);
+}
+
+.display-shell .animation-layer {
+  --anim-u: var(--u);
+  --anim-banner-size: calc(var(--u) * 7);
 }
 
 .animation-layer__flash {
@@ -13,20 +31,20 @@
 }
 
 .animation-layer__flash--1 {
-  --flash-spread: 12px;
+  --flash-spread: calc(var(--anim-u) * 1.5);
 }
 
 .animation-layer__flash--2 {
-  --flash-spread: 24px;
+  --flash-spread: calc(var(--anim-u) * 3);
 }
 
 .animation-layer__flash--3 {
-  --flash-spread: 36px;
+  --flash-spread: calc(var(--anim-u) * 4.5);
 }
 
 @keyframes animation-flash {
   0% {
-    box-shadow: inset 0 0 var(--flash-spread, 12px) var(--anim-color, #d4af37);
+    box-shadow: inset 0 0 var(--flash-spread) var(--anim-color, #d4af37);
   }
   100% {
     box-shadow: inset 0 0 0 transparent;
@@ -66,19 +84,20 @@
   left: 50%;
   top: 18%;
   transform: translateX(-50%);
-  padding: 0.75rem 1.5rem;
-  font-size: clamp(1.5rem, 4vw, 3rem);
+  padding: 0.25em 0.5em;
+  font-size: var(--anim-banner-size);
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--anim-color, #d4af37);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--anim-color, #d4af37) 60%, transparent);
+  text-shadow: 0 0 0.35em color-mix(in srgb, var(--anim-color, #d4af37) 60%, transparent);
   animation: animation-banner var(--anim-duration, 1s) ease-out forwards;
 }
 
 @keyframes animation-banner {
   0% {
     opacity: 0;
-    transform: translateX(-50%) translateY(-24px);
+    transform: translateX(-50%) translateY(-0.5em);
   }
   20% {
     opacity: 1;
@@ -89,11 +108,10 @@
   }
   100% {
     opacity: 0;
-    transform: translateX(-50%) translateY(-12px);
+    transform: translateX(-50%) translateY(-0.25em);
   }
 }
 
-.animation-layer__canvas,
 .animation-layer__svg {
   position: absolute;
   inset: 0;
@@ -103,7 +121,7 @@
 
 .animation-layer__dragon-head {
   fill: var(--anim-color, #d4af37);
-  filter: drop-shadow(0 0 8px var(--anim-color, #d4af37));
+  filter: drop-shadow(0 0 var(--anim-u) var(--anim-color, #d4af37));
 }
 
 .animation-layer__path-glow {
@@ -111,7 +129,7 @@
   stroke: var(--anim-color, #d4af37);
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px var(--anim-color, #d4af37));
+  filter: drop-shadow(0 0 calc(var(--anim-u) * 0.75) var(--anim-color, #d4af37));
 }
 
 @keyframes animation-path-draw {
@@ -130,19 +148,27 @@
   position: absolute;
   left: var(--chip-origin-x, 50%);
   top: var(--chip-origin-y, 50%);
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    color-mix(in srgb, var(--anim-color, #d4af37) 80%, white),
-    var(--anim-color, #d4af37)
-  );
-  border: 2px solid color-mix(in srgb, var(--anim-color, #d4af37) 60%, white);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  width: calc(var(--anim-u) * 2.4);
+  height: calc(var(--anim-u) * 2.4);
+  margin-left: calc(var(--anim-u) * -1.2);
+  margin-top: calc(var(--anim-u) * -1.2);
+  filter: drop-shadow(0 calc(var(--anim-u) * 0.25) calc(var(--anim-u) * 0.5) rgba(0, 0, 0, 0.35));
   opacity: 0;
   animation: animation-chips-fly var(--anim-duration, 1s) ease-out forwards;
+}
+
+.animation-layer__chip-face {
+  fill: var(--anim-color, #d4af37);
+}
+
+.animation-layer__chip-spots {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.92);
+}
+
+.animation-layer__chip-inlay {
+  fill: color-mix(in srgb, var(--anim-color, #d4af37) 70%, white);
+  stroke: rgba(255, 255, 255, 0.85);
 }
 
 @keyframes animation-chips-fly {
@@ -155,7 +181,7 @@
   }
   100% {
     opacity: 0;
-    transform: translate(180px, -120px) scale(0.6);
+    transform: translate(calc(var(--anim-u) * 22.5), calc(var(--anim-u) * -15)) scale(0.6);
   }
 }
 
@@ -169,15 +195,19 @@
     transform: translate(0, 0);
   }
   20% {
-    transform: translate(-6px, 2px);
+    transform: translate(calc(var(--u) * -0.6), calc(var(--u) * 0.2));
   }
   40% {
-    transform: translate(6px, -2px);
+    transform: translate(calc(var(--u) * 0.6), calc(var(--u) * -0.2));
   }
   60% {
-    transform: translate(-4px, -2px);
+    transform: translate(calc(var(--u) * -0.4), calc(var(--u) * -0.2));
   }
   80% {
-    transform: translate(4px, 2px);
+    transform: translate(calc(var(--u) * 0.4), calc(var(--u) * 0.2));
   }
+}
+
+.animation-layer__sparks {
+  fill: var(--anim-color, #d4af37);
 }

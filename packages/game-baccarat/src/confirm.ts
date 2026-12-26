@@ -58,7 +58,7 @@ export function baccaratConfirm(
   };
 
   return {
-    label: `✓ CONFIRM ${OUTCOME_LABELS[outcome]} ${total}`,
+    label: `CONFIRM ${OUTCOME_LABELS[outcome]} ${total}`,
     color: OUTCOME_COLORS[outcome],
     ...(badges.length > 0 ? { badges } : {}),
     enabled: true,

@@ -6,6 +6,7 @@ import { cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LocationProvider, Router } from "preact-iso";
 import { PlayPage } from "./PlayPage.js";
+import { UiProviders } from "../ui/test-providers.js";
 import "./play-page.css";
 
 vi.mock("../sync/config.js", () => ({
@@ -45,11 +46,13 @@ function px(value: string): number {
 function renderJoinPage() {
   window.history.replaceState({}, "", "/play/K7X2PQ");
   return render(
-    <LocationProvider>
-      <Router>
-        <PlayPage path="/play/:code" />
-      </Router>
-    </LocationProvider>,
+    <UiProviders>
+      <LocationProvider>
+        <Router>
+          <PlayPage path="/play/:code" />
+        </Router>
+      </LocationProvider>
+    </UiProviders>,
   );
 }
 

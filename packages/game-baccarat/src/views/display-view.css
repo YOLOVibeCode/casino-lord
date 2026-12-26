@@ -1,72 +1,148 @@
-.display-view {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/*
+ * Baccarat TV board (SPEC-BACCARAT §4.1): one grid, so each layout is a template.
+ * Sizes are multiples of --u (the board unit), so the board doubles from 1080p to 4K.
+ */
+.game-baccarat .baccarat-display {
+  --road-big-cell: calc(var(--u) * 4.6);
+  --road-cell-size: var(--road-big-cell);
+  display: grid;
+  gap: var(--s-3);
   height: 100%;
-  padding: 8px;
-}
-
-.display-view__top {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 8px;
   min-height: 0;
+  /* The hand's column is wide enough for three big cards beside the side's name and total. */
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "bead big big"
+    "hand eye small"
+    "hand pig foot";
+  align-content: start;
 }
 
-.display-view__middle {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
+.game-baccarat .display-view__bead {
+  grid-area: bead;
+  min-width: 0;
+}
+
+.game-baccarat .display-view__big-road-wrap {
+  grid-area: big;
+  min-width: 0;
+}
+
+.game-baccarat .display-view__hand {
+  grid-area: hand;
+  min-width: 0;
   min-height: 0;
-}
-
-.display-view__footer {
   display: flex;
-  gap: 16px;
-  padding: 8px 12px;
-  font-size: 0.9rem;
-  border-top: 1px solid rgba(184, 148, 90, 0.3);
-}
-
-.display-view__road-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  opacity: 0.7;
-  margin-bottom: 4px;
-}
-
-.display-view--roads-only .display-view__middle {
-  grid-template-columns: 1fr 1fr 1fr;
-}
-
-.display-view--big-road-focus .display-view__top {
-  grid-template-columns: 2fr 3fr;
-}
-
-.display-view--big-road-focus .display-view__big-road-wrap {
-  grid-column: span 1;
-}
-
-.display-view--portrait {
   flex-direction: column;
 }
 
-.display-view--portrait .display-view__top {
-  grid-template-columns: 1fr;
+.game-baccarat .display-view__eye {
+  grid-area: eye;
+  min-width: 0;
 }
 
-.display-view--portrait .display-view__middle {
-  grid-template-columns: 1fr 1fr;
+.game-baccarat .display-view__small {
+  grid-area: small;
+  min-width: 0;
 }
 
-.display-view--portrait .display-view__bead {
-  order: 3;
+.game-baccarat .display-view__pig {
+  grid-area: pig;
+  min-width: 0;
 }
 
-.derived-road__label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  opacity: 0.7;
-  margin-bottom: 4px;
+/*
+ * Road cells are 4.6u (derived roads 3.2u), or smaller on a board too short to stack all six
+ * roads at that size (Solo's display pane): six big-road rows and twelve derived rows at
+ * 3.2/4.6 of a big cell, plus about 14u of labels and gaps. A TV board (81u tall at 1080p)
+ * always gets the full size.
+ */
+@supports (height: 1cqh) {
+  .game-baccarat .baccarat-display {
+    --road-big-cell: min(calc(var(--u) * 4.6), calc((100cqh - var(--u) * 14) / 14.35));
+  }
+}
+
+/* Derived roads use smaller cells, as on a casino board. */
+.game-baccarat .baccarat-display .derived-road {
+  --road-cell-size: calc(var(--road-big-cell) * 3.2 / 4.6);
+}
+
+.game-baccarat .display-view__footer {
+  grid-area: foot;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--t-body);
+  font-weight: 800;
+  border-top: var(--hairline) solid var(--gold-hairline);
+}
+
+.game-baccarat .display-view__road-label,
+.game-baccarat .derived-road__label {
+  margin-bottom: var(--s-1);
+  font-size: var(--t-min);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+/* Fit: cells shrink so the whole road fits the width (never below 2u, ≈22px at 1080p). */
+.game-baccarat [data-road-fit="true"] .road-svg {
+  width: 100%;
+  height: auto;
+  max-height: calc(var(--road-cell-size) * var(--road-rows));
+  min-width: calc(var(--u) * 2 * var(--road-cols));
+}
+
+/* ---- Layouts ---- */
+
+.game-baccarat .display-view--roads-only {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    "bead big big"
+    "eye small pig"
+    "foot foot foot";
+}
+
+.game-baccarat .display-view--big-road-focus {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
+}
+
+/*
+ * Portrait: the hand spans two of three columns and gets 54u of height, so its cards are as
+ * big as in landscape (19u); the three derived roads share one row to leave room for it.
+ */
+.game-baccarat .display-view--portrait {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto minmax(calc(var(--u) * 54), auto) auto auto;
+  grid-template-areas:
+    "big big big"
+    "hand hand bead"
+    "eye small pig"
+    "foot foot foot";
+}
+
+@container (orientation: portrait) {
+  .game-baccarat .baccarat-display {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(calc(var(--u) * 54), auto) auto auto;
+    grid-template-areas:
+      "big big big"
+      "hand hand bead"
+      "eye small pig"
+      "foot foot foot";
+  }
+
+  .game-baccarat .display-view--roads-only {
+    grid-template-areas:
+      "big big"
+      "bead eye"
+      "small pig"
+      "foot foot";
+  }
 }

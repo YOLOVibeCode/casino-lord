@@ -1,5 +1,6 @@
+import { Icon, readableTextOn } from "@casino-lord/ui";
 import { createElement } from "preact";
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import type { ComponentType } from "preact";
 import {
@@ -36,6 +37,10 @@ import { usePrompt } from "../ui/PromptSheet.js";
 import { useToast } from "../ui/Toast.js";
 import "../ui/sheet.css";
 import "./dealer-shell.css";
+import { openFeedback } from "../feedback.js";
+import { useBottomInset } from "../ui/bottom-inset.js";
+import { copyText } from "../copy-text.js";
+import { randomId } from "../random-id.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
 
@@ -135,7 +140,7 @@ export function DealerShell({
     composed,
     settings,
     editing: editingEnvelope !== null,
-    newRoundId: () => crypto.randomUUID(),
+    newRoundId: () => randomId(),
   });
   const betsView = buildBetsView(composed.platform, module, composed.module);
   const [undoArmed, setUndoArmed] = useState(false);
@@ -147,6 +152,8 @@ export function DealerShell({
   const confirmStarted = useRef(0);
   const lastToastedRejectRef = useRef<string | null>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  useBottomInset([bottomBarRef]);
   const prevSessionEndedRef = useRef(sessionEnded);
   const [forceTapped, setForceTapped] = useState(false);
   const [optimisticDealing, setOptimisticDealing] = useState(false);
@@ -330,6 +337,25 @@ export function DealerShell({
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // The menu opens upwards from its button. What sits below the button differs by table and
+  // screen, so measure the room above it: a menu taller than that would start off the screen,
+  // where scrolling can't reach.
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const fit = () => {
+      const panel = menuPanelRef.current;
+      const shell = panel?.closest(".dealer-shell");
+      if (!panel || !shell) return;
+      const inset = Number.parseFloat(getComputedStyle(shell).paddingTop) || 0;
+      const top = shell.getBoundingClientRect().top + inset;
+      const room = panel.getBoundingClientRect().bottom - top;
+      if (room > 0) panel.style.setProperty("--menu-room", `${room}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [menuOpen]);
+
   const dismissRotateHint = useCallback(() => {
     sessionStorage.setItem(ROTATE_HINT_KEY, "1");
     setRotateHintDismissed(true);
@@ -342,10 +368,6 @@ export function DealerShell({
     },
     [clearConfirmTimer],
   );
-
-  const confirmStyle = confirmState?.color
-    ? { borderColor: confirmState.color, color: confirmState.color }
-    : undefined;
 
   const handleExport = useCallback(
     async (opts?: { toastMessage?: string }) => {
@@ -381,13 +403,12 @@ export function DealerShell({
           });
         }
 
-        const resultCount = countSeriesResults(store.events);
+        const resultCount = getCurrentSeriesResults(store.getComposed().platform).length;
         const successMessage = opts?.toastMessage ?? `Export copied — ${resultCount} results`;
-        try {
-          await navigator.clipboard.writeText(text);
+        if (await copyText(text)) {
           toast.success(successMessage, { testId: "dealer-toast" });
           setMenuOpen(false);
-        } catch {
+        } else {
           await prompt({
             title: "Export",
             label: "Copy this text manually",
@@ -482,6 +503,16 @@ export function DealerShell({
   const syncStore = isSyncStore(store) ? store : null;
   const connectionState = syncStore?.getConnectionState() ?? null;
   const readOnly = syncStore?.isReadOnly() ?? false;
+  // Ready to confirm: the button fills with the result's colour, text black or white for
+  // contrast (black pockets and cream chips included). Not ready: the neutral disabled look.
+  const confirmStyle =
+    confirmState?.color && confirmState.enabled && !readOnly
+      ? {
+          background: confirmState.color,
+          borderColor: confirmState.color,
+          color: readableTextOn(confirmState.color),
+        }
+      : undefined;
   const virtualPending = store.getVirtualPending?.() ?? null;
 
   useEffect(() => {
@@ -549,12 +580,12 @@ export function DealerShell({
           : "Local / Solo";
 
   return (
-    <div class="dealer-shell" data-testid="dealer-shell">
+    <div class={`dealer-shell game-${module.id}`} data-testid="dealer-shell">
       {!rotateHintDismissed && (
         <div class="dealer-shell__rotate-hint" data-testid="rotate-hint" role="status">
           <span>Rotate to portrait for the best dealer experience.</span>
           <button type="button" aria-label="Dismiss" onClick={dismissRotateHint}>
-            ✕
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -586,7 +617,11 @@ export function DealerShell({
             <span>
               {module.resultLabel} {table.resultIndex}
             </span>
-            {playerModeOn && <span class="dealer-shell__player-count">👥 {table.playerCount}</span>}
+            {playerModeOn && (
+              <span class="dealer-shell__player-count with-icon">
+                <Icon name="players" label="Players" /> {table.playerCount}
+              </span>
+            )}
             {virtualTable && seriesCommit && (
               <span class="dealer-shell__virtual-badge" data-testid="virtual-commit">
                 VIRTUAL · FAIR · {seriesCommit.slice(0, 8)}
@@ -657,7 +692,7 @@ export function DealerShell({
         />
       )}
 
-      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar">
+      <div class="dealer-shell__bottom" data-testid="dealer-bottom-bar" ref={bottomBarRef}>
         <div class="dealer-shell__toolbar">
           {!sessionEnded && playerModeOn && (
             <>
@@ -671,7 +706,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("players")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  👥
+                  <Icon name="players" />
                 </span>
                 <span class="dealer-shell__tool-label">Players</span>
               </button>
@@ -685,7 +720,7 @@ export function DealerShell({
                 onClick={() => setActiveDialog("bank")}
               >
                 <span class="dealer-shell__tool-icon" aria-hidden="true">
-                  🏦
+                  <Icon name="bank" />
                 </span>
                 <span class="dealer-shell__tool-label">Bank</span>
               </button>
@@ -702,7 +737,7 @@ export function DealerShell({
               onClick={() => setMenuOpen((o) => !o)}
             >
               <span class="dealer-shell__tool-icon" aria-hidden="true">
-                ⚙
+                <Icon name="menu" />
               </span>
               <span class="dealer-shell__tool-label">Menu</span>
             </button>
@@ -832,6 +867,16 @@ export function DealerShell({
                   </button>
                   <button
                     type="button"
+                    data-testid="menu-feedback"
+                    onClick={() => {
+                      openFeedback();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    Send feedback
+                  </button>
+                  <button
+                    type="button"
                     disabled={!syncStore}
                     data-testid="menu-show-qr"
                     onClick={() => {
@@ -929,10 +974,13 @@ export function DealerShell({
                       style={{ transform: `scaleX(${confirmProgress})` }}
                     />
                   )}
-                  <span>
-                    {editingEnvelope ? "✓ SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                  <span class="dealer-shell__confirm-label">
+                    <span class="with-icon">
+                      <Icon name="check" />
+                      {editingEnvelope ? "SAVE EDIT" : (confirmState?.label ?? "CONFIRM")}
+                    </span>
                     {confirmState?.badges && (
-                      <span class="dealer-shell__badges"> · {confirmState.badges.join(" · ")}</span>
+                      <span class="dealer-shell__badges">{confirmState.badges.join(" · ")}</span>
                     )}
                   </span>
                 </button>
@@ -1007,6 +1055,8 @@ export function DealerShell({
               warning: "Anyone with this link can control the table.",
             },
           ]}
+          playerModeOn={playerModeOn && !sessionEnded}
+          joinUrl={tableUrl(`/play/${store.code}`)}
           onClose={() => setActiveDialog(null)}
         />
       )}

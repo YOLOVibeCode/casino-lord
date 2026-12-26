@@ -3,44 +3,17 @@ import { useRoute } from "preact-iso";
 import { getTableMeta } from "../sync/api.js";
 import { getSyncBaseUrl } from "../sync/config.js";
 import { saveDealerToken } from "../sync/dealer-token.js";
-import { qrDataUrl } from "../sync/qr.js";
+import { QrCode } from "../sync/QrCode.js";
 import { tableUrl } from "../sync/urls.js";
+import { CopyButton } from "../ui/CopyButton.js";
 import "./table-created.css";
-
-function CopyButton(props: { text: string; label: string; testId: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(props.text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // clipboard unavailable
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      class="table-created__copy"
-      data-testid={props.testId}
-      onClick={() => void handleCopy()}
-    >
-      {copied ? "Copied" : props.label}
-    </button>
-  );
-}
 
 export function TableCreatedPage(_props: { path?: string }) {
   const { params, query } = useRoute();
   const code = params.code ?? "";
   const token = query.t ?? "";
   const game = query.game ?? "";
-  const [displayQr, setDisplayQr] = useState("");
-  const [dealerQr, setDealerQr] = useState("");
-  const [playQr, setPlayQr] = useState("");
-  const [enlargedQr, setEnlargedQr] = useState<string | null>(null);
+  const [enlargedQr, setEnlargedQr] = useState<{ value: string; label: string } | null>(null);
   const [playerModeOn, setPlayerModeOn] = useState<boolean | null>(null);
 
   const displayUrl = tableUrl(`/display/${code}`);
@@ -75,43 +48,17 @@ export function TableCreatedPage(_props: { path?: string }) {
     }
   }, [code, token, game]);
 
-  useEffect(() => {
-    if (playerModeOn === null) return;
+  // The codes appear once the table's player mode is known, so Join never flashes in.
+  const qrReady = playerModeOn !== null;
 
-    let cancelled = false;
-    void (async () => {
-      const qrTasks: Promise<void>[] = [
-        qrDataUrl(displayUrl).then((d) => {
-          if (!cancelled) setDisplayQr(d);
-        }),
-        qrDataUrl(dealerUrl).then((d) => {
-          if (!cancelled) setDealerQr(d);
-        }),
-      ];
-      if (playerModeOn) {
-        qrTasks.push(
-          qrDataUrl(playUrl).then((p) => {
-            if (!cancelled) setPlayQr(p);
-          }),
-        );
-      } else {
-        setPlayQr("");
-      }
-      await Promise.all(qrTasks);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [displayUrl, dealerUrl, playUrl, playerModeOn]);
-
-  const qrButton = (src: string, alt: string, testId: string) => (
+  const qrButton = (value: string, label: string, testId: string) => (
     <button
       type="button"
       class="table-created__qr-button"
-      onClick={() => setEnlargedQr(src)}
-      aria-label={`Enlarge ${alt}`}
+      onClick={() => setEnlargedQr({ value, label })}
+      aria-label={`Enlarge ${label}`}
     >
-      <img src={src} alt={alt} data-testid={testId} />
+      <QrCode value={value} label={label} testId={testId} />
     </button>
   );
 
@@ -122,7 +69,12 @@ export function TableCreatedPage(_props: { path?: string }) {
         <p class="table-created__code" data-testid="table-code">
           {code}
         </p>
-        <CopyButton text={code} label="Copy code" testId="copy-table-code" />
+        <CopyButton
+          class="table-created__copy"
+          text={code}
+          label="Copy code"
+          testId="copy-table-code"
+        />
       </div>
 
       <ol class="table-created__next" data-testid="table-created-next-steps">
@@ -134,16 +86,26 @@ export function TableCreatedPage(_props: { path?: string }) {
       <div class="table-created__qrs">
         <section>
           <h2>Display QR</h2>
-          {displayQr && qrButton(displayQr, "Display QR", "display-qr")}
-          <CopyButton text={displayUrl} label="Copy Display URL" testId="copy-display-url" />
+          {qrReady && qrButton(displayUrl, "Display QR", "display-qr")}
+          <CopyButton
+            class="table-created__copy"
+            text={displayUrl}
+            label="Copy Display URL"
+            testId="copy-display-url"
+          />
           <a href={displayUrl} data-testid="open-display">
             Open Display here
           </a>
         </section>
         <section>
           <h2>Dealer QR</h2>
-          {dealerQr && qrButton(dealerQr, "Dealer QR", "dealer-qr")}
-          <CopyButton text={dealerUrl} label="Copy Dealer URL" testId="copy-dealer-url" />
+          {qrReady && qrButton(dealerUrl, "Dealer QR", "dealer-qr")}
+          <CopyButton
+            class="table-created__copy"
+            text={dealerUrl}
+            label="Copy Dealer URL"
+            testId="copy-dealer-url"
+          />
           <a href={dealerUrl} data-testid="open-dealer">
             Open Dealer here
           </a>
@@ -155,8 +117,13 @@ export function TableCreatedPage(_props: { path?: string }) {
         {playerModeOn && (
           <section>
             <h2>Player QR</h2>
-            {playQr && qrButton(playQr, "Player QR", "play-qr")}
-            <CopyButton text={playUrl} label="Copy Join URL" testId="copy-play-url" />
+            {qrButton(playUrl, "Player QR", "play-qr")}
+            <CopyButton
+              class="table-created__copy"
+              text={playUrl}
+              label="Copy Join URL"
+              testId="copy-play-url"
+            />
             <a href={playUrl} data-testid="open-play">
               Open Join here
             </a>
@@ -171,7 +138,9 @@ export function TableCreatedPage(_props: { path?: string }) {
           onClick={() => setEnlargedQr(null)}
           role="presentation"
         >
-          <img src={enlargedQr} alt="Enlarged QR code" class="table-created__lightbox-img" />
+          <div class="table-created__lightbox-img">
+            <QrCode value={enlargedQr.value} label={`Enlarged ${enlargedQr.label}`} />
+          </div>
         </div>
       )}
 

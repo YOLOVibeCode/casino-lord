@@ -1,5 +1,12 @@
 import type { BettingRound, Player, PlayerState } from "@casino-lord/core";
-import { FeltZones, usePlayerBetting, type FeltZoneDef } from "@casino-lord/ui";
+import {
+  ChipStack,
+  FeltZones,
+  PlayingCard,
+  usePlayerBetting,
+  type FeltZoneDef,
+  Icon,
+} from "@casino-lord/ui";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { canPlaceEvenMoney, isActionEnabled, isMyTurn } from "../actions-enabled.js";
 import type { BlackjackBetId } from "../bet-target.js";
@@ -9,7 +16,12 @@ import type { BlackjackState } from "../state.js";
 import { blackjackTurn, getLiveInput, isInsuranceWindow } from "../turn.js";
 import type { HandInput, Seat } from "../types.js";
 import type { BlackjackAction } from "../virtual.js";
-import { formatCardGlyph, handTotalLabel, isRedSuit, outcomeDisplayLabel } from "./card-display.js";
+import {
+  cardLabel,
+  handTotalLabel,
+  isHoleCardHidden,
+  outcomeDisplayLabel,
+} from "./card-display.js";
 import "./blackjack-tokens.css";
 import "./player-view.css";
 
@@ -182,9 +194,7 @@ export function PlayerView({
   const showBetting = betsOpen && !myTurn && !pendingIntent;
   const myHands = mySeat !== undefined ? (liveInput.seats[mySeat] ?? []) : [];
   const dealerCards = liveInput.dealer;
-  const holeHidden =
-    dealerCards.length === 1 ||
-    (liveInput.virtual !== undefined && !liveInput.virtual.holeDealt && rules.peek);
+  const holeHidden = isHoleCardHidden(liveInput);
   const dealerVisible = dealerCards[0];
   const dealerTotal = holeHidden
     ? dealerVisible
@@ -281,24 +291,26 @@ export function PlayerView({
         <div class="blackjack-player-view__section-label">DEALER</div>
         <div class="blackjack-player-view__cards">
           {dealerVisible && (
-            <span
-              class={`blackjack-player-view__card${dealerVisible.suit && isRedSuit(dealerVisible.suit) ? " blackjack-player-view__card--red" : ""}`}
-            >
-              {formatCardGlyph(dealerVisible)}
-            </span>
+            <PlayingCard
+              rank={dealerVisible.rank}
+              suit={dealerVisible.suit}
+              size="lg"
+              label={cardLabel(dealerVisible)}
+            />
           )}
-          {holeHidden && (
-            <span class="blackjack-player-view__card blackjack-player-view__card--down">▮▮</span>
-          )}
+          {holeHidden && <PlayingCard faceDown size="lg" />}
           {!holeHidden &&
-            dealerCards.slice(1).map((card, i) => (
-              <span
-                key={i}
-                class={`blackjack-player-view__card${card.suit && isRedSuit(card.suit) ? " blackjack-player-view__card--red" : ""}`}
-              >
-                {formatCardGlyph(card)}
-              </span>
-            ))}
+            dealerCards
+              .slice(1)
+              .map((card, i) => (
+                <PlayingCard
+                  key={i}
+                  rank={card.rank}
+                  suit={card.suit}
+                  size="lg"
+                  label={cardLabel(card)}
+                />
+              ))}
         </div>
         <div class="blackjack-player-view__total" data-testid="dealer-total">
           = {dealerTotal ?? "—"}
@@ -323,12 +335,14 @@ export function PlayerView({
               )}
               <div class="blackjack-player-view__cards">
                 {hand.cards.map((card, ci) => (
-                  <span
+                  <PlayingCard
                     key={ci}
-                    class={`blackjack-player-view__card${card.suit && isRedSuit(card.suit) ? " blackjack-player-view__card--red" : ""}`}
-                  >
-                    {formatCardGlyph(card)}
-                  </span>
+                    rank={card.rank}
+                    suit={card.suit}
+                    size="lg"
+                    highlight={active}
+                    label={cardLabel(card)}
+                  />
                 ))}
               </div>
               <div class="blackjack-player-view__total" data-testid={`my-hand-total-${hi}`}>
@@ -339,7 +353,8 @@ export function PlayerView({
         })}
         {mainStake(me, mySeat) > 0 && (
           <div class="blackjack-player-view__stake" data-testid="main-stake">
-            ⛀{mainStake(me, mySeat)} main
+            <ChipStack amount={mainStake(me, mySeat)} size="sm" showAmount />
+            <span> main</span>
           </div>
         )}
       </section>
@@ -379,7 +394,10 @@ export function PlayerView({
         <section class="blackjack-player-view__betting" data-testid="betting-area">
           <FeltZones
             zones={bettingZones}
-            onTap={(zone) => onZoneTap(String((zone.target as { betId: string }).betId))}
+            onTap={(zone) =>
+              // The target names the seat; settlement matches the bet to that seat's hand.
+              onZoneTap(String((zone.target as { betId: string }).betId), zone.target)
+            }
             onLongPress={(zone) =>
               onZoneLongPress(String((zone.target as { betId: string }).betId))
             }
@@ -394,8 +412,9 @@ export function PlayerView({
             class="blackjack-player-view__others-toggle"
             data-testid="other-seats-toggle"
             onClick={() => setOtherSeatsOpen((v) => !v)}
+            aria-expanded={otherSeatsOpen}
           >
-            Other seats {otherSeatsOpen ? "▾" : "▸"}{" "}
+            Other seats <Icon name={otherSeatsOpen ? "chevron-down" : "chevron-right"} />{" "}
             {!otherSeatsOpen ? otherSeatSummaries.join(" · ") : ""}
           </button>
           {otherSeatsOpen && (

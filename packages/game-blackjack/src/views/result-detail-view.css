@@ -1,30 +1,30 @@
-.result-detail {
+.game-blackjack .result-detail {
   padding: 1rem;
   color: var(--bj-text, #ede6d6);
 }
 
-.result-detail__dealer-error {
+.game-blackjack .result-detail__dealer-error {
   background: #d7263d;
   color: #fff;
   padding: 0.5rem 0.75rem;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   margin-bottom: 0.75rem;
   font-weight: 600;
 }
 
-.result-detail__section {
+.game-blackjack .result-detail__section {
   margin-bottom: 1rem;
 }
 
-.result-detail__section-title {
-  font-size: 0.75rem;
+.game-blackjack .result-detail__section-title {
+  font-size: max(0.875rem, 14px);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--bj-muted, #9aa0a6);
   margin-bottom: 0.35rem;
 }
 
-.result-detail__hand-row {
+.game-blackjack .result-detail__hand-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
@@ -32,17 +32,17 @@
   margin-bottom: 0.35rem;
 }
 
-.result-detail__outcome {
+.game-blackjack .result-detail__outcome {
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
-.result-detail__quick-note {
+.game-blackjack .result-detail__quick-note {
   color: var(--bj-muted, #9aa0a6);
   font-style: italic;
 }
 
-.result-detail__tag {
-  font-size: 0.75rem;
+.game-blackjack .result-detail__tag {
+  font-size: max(0.875rem, 14px);
   color: var(--bj-blackjack, #d4af37);
 }

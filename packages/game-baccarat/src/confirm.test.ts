@@ -41,7 +41,7 @@ describe("baccaratConfirm", () => {
 
     const confirm = baccaratConfirm(state, DEFAULT_BACCARAT_RULES);
     expect(confirm).not.toBeNull();
-    expect(confirm!.label).toBe("✓ CONFIRM BANKER 9");
+    expect(confirm!.label).toBe("CONFIRM BANKER 9");
     expect(confirm!.color).toBe("#E5322D");
     expect(confirm!.badges).toContain("NATURAL");
     expect(confirm!.enabled).toBe(true);

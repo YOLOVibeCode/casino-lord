@@ -42,6 +42,18 @@ describe("road renderers golden grids", () => {
     expect(screen.getByLabelText(/Banker, Tie/)).toBeTruthy();
   });
 
+  it("draws a road as one SVG, one unit square per cell", () => {
+    const grid = roadsFromTokens("B P B P").bigRoad;
+    render(<BigRoad grid={grid} />);
+    const svg = screen.getByTestId("big-road").querySelector("svg")!;
+    expect(svg.getAttribute("viewBox")).toBe(`0 0 ${grid.cols} ${grid.rows}`);
+    // Every cell can be found by row and column (the win trail aims at cell centres).
+    const cell = svg.querySelector('[data-row="0"][data-col="1"]')!;
+    expect(cell.getAttribute("transform")).toBe("translate(1 0)");
+    expect(cell.querySelector(".road-cell__box")).toBeTruthy();
+    expect(screen.getByTestId("big-road").querySelector("img, canvas")).toBeNull();
+  });
+
   it("bead plate shows P/B/T letters", () => {
     const grid = roadsFromTokens("B P T").beadPlate;
     render(<BeadPlate grid={grid} />);

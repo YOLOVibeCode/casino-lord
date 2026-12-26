@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LocationProvider } from "preact-iso";
 import { DEFAULT_TABLE_SETTINGS, type ResultEnvelope, type TableEvent } from "@casino-lord/core";
@@ -326,7 +326,9 @@ describe("DealerShell virtual panel", () => {
     });
 
     expect(screen.getByTestId("virtual-last-result")).toBeTruthy();
-    expect(screen.getByTestId("result-player-cards").textContent).toContain("7♥");
+    expect(
+      within(screen.getByTestId("result-player-cards")).getByRole("img", { name: "7 of hearts" }),
+    ).toBeTruthy();
     expect(screen.getByText("NATURAL")).toBeTruthy();
   });
 

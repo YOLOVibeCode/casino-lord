@@ -10,7 +10,11 @@ export interface PlayerBettingContextValue {
   getTableStake: (zoneId: string) => number;
   settlementFlash: "win" | "lose" | null;
   settlementByZone: Record<string, "win" | "lose">;
-  onZoneTap: (betType: string) => void;
+  /**
+   * Adds a chip to a bet. `target` is the zone's bet target for games whose bets name one
+   * (a blackjack bet names its seat; without it the bet cannot be matched to a hand).
+   */
+  onZoneTap: (betType: string, target?: unknown) => void;
   onZoneLongPress: (betType: string) => void;
 }
 

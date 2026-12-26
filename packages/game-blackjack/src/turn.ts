@@ -115,8 +115,12 @@ export function blackjackTurn(
     deadlineMs = Date.parse(virtual.turnStartedAt) + ACTION_TIMER_MS;
   }
 
+  // A virtual round knows who sits in each seat, so it names the player whose move it
+  // is: the server lets only that player act, and its turn timer stands for them.
+  const playerId =
+    virtual?.phase === "player" ? (virtual.seatPlayers?.[pending.seat] ?? null) : null;
   return {
-    playerId: null,
+    playerId,
     prompt: TURN_PROMPT,
     ...(deadlineMs !== undefined ? { deadlineMs } : {}),
   };

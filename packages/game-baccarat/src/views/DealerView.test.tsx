@@ -324,6 +324,29 @@ describe("DealerView", () => {
     expect(screen.getByTestId("card-picker").getAttribute("aria-label")).toBe("Player · Card 1");
   });
 
+  it("keeps the picker closed after a carded hand where players bet", async () => {
+    const playersTable = {
+      ...TABLE,
+      participation: { ...TABLE.participation, playerMode: "on" },
+    } as TableMeta;
+    let state = initialState();
+    const view = (s: typeof state) => (
+      <DealerView
+        state={s}
+        rules={DEFAULT_BACCARAT_RULES}
+        table={playersTable}
+        emit={vi.fn()}
+        record={vi.fn()}
+        autoAdvance
+      />
+    );
+    const { rerender } = render(view(state));
+    state = reduce(state, resultEvent("h1", 1, COMPLETE_HAND), DEFAULT_BACCARAT_RULES);
+    rerender(view(state));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId("card-picker")).toBeNull();
+  });
+
   it("keeps picker closed after record when autoAdvance is off", async () => {
     let state = initialState();
     let resultIndex = 0;

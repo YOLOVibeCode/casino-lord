@@ -4,12 +4,15 @@ import {
   buildExportEnvelope,
   buildExportHeader,
   buildSeriesFromEvents,
+  countSeries,
   encodeBetTargetForExport,
+  listSeriesStarts,
   parseExportEnvelope,
   prefixEventsThroughSeries,
   sliceEventsForSeries,
 } from "./export-envelope.js";
 import { replay } from "./replay.js";
+import { getCurrentSeriesResults } from "./series-selectors.js";
 import {
   createStubModule,
   ev,
@@ -177,5 +180,95 @@ describe("export-envelope", () => {
     expect(sliceEventsForSeries(events, 1)).toHaveLength(2);
     expect(sliceEventsForSeries(events, 2)).toHaveLength(2);
     expect(prefixEventsThroughSeries(events, 1)).toHaveLength(3);
+  });
+
+  it("exports the results as they stand after undos, edits and deletes", () => {
+    const record = (seq: number, id: string, value: number) =>
+      ev(seq, `2026-01-01T00:00:0${seq}.000Z`, {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope(id, seq, value),
+      });
+    const events = [
+      ev(1, "2026-01-01T00:00:01.000Z", { type: "SERIES_STARTED", seriesId: "s1" }),
+      record(2, "r1", 10),
+      record(3, "r2", 20),
+      ev(4, "2026-01-01T00:00:04.000Z", { type: "RESULT_UNDONE", resultId: "r2" }),
+      record(5, "r3", 30),
+      record(6, "r4", 40),
+      ev(7, "2026-01-01T00:00:07.000Z", {
+        type: "RESULT_EDITED",
+        result: resultEnvelope("r3", 5, 35),
+      }),
+      ev(8, "2026-01-01T00:00:08.000Z", { type: "RESULT_DELETED", resultId: "r4" }),
+    ];
+    const settings = houseSettings();
+    const exported = buildSeriesFromEvents(events, 1, "baccarat")?.results;
+    expect(exported?.map((r) => r.id)).toEqual(["r1", "r3"]);
+    // The same list every screen shows.
+    const composed = replay(
+      [
+        ev(0, "2026-01-01T00:00:00.000Z", {
+          type: "TABLE_CREATED",
+          game: "baccarat",
+          participation: settings.participation,
+          settings,
+        }),
+        ...events,
+      ],
+      createStubModule(),
+      STUB_RULES,
+      { code: "K7X2PQ" },
+    );
+    expect(exported?.map((r) => r.data)).toEqual(
+      getCurrentSeriesResults(composed.platform).map((r) => r.data),
+    );
+  });
+
+  describe("a table that recorded results before its first series start", () => {
+    const created = ev(1, "2026-01-01T00:00:01.000Z", {
+      type: "TABLE_CREATED",
+      game: "baccarat",
+      participation: houseSettings().participation,
+      settings: houseSettings(),
+    });
+    const result = (seq: number, id: string) =>
+      ev(seq, `2026-01-01T00:00:0${seq}.000Z`, {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope(id, 0, 10),
+      });
+    const start = (seq: number, seriesId: string) =>
+      ev(seq, `2026-01-01T00:00:0${seq}.000Z`, { type: "SERIES_STARTED", seriesId });
+
+    const events = [created, result(2, "r1"), result(3, "r2"), start(4, "s2"), result(5, "r3")];
+
+    it("counts those results as series 1", () => {
+      expect(countSeries([created])).toBe(1);
+      expect(countSeries(events.slice(0, 3))).toBe(1);
+      expect(countSeries(events)).toBe(2);
+      expect(countSeries([...events, start(6, "s3")])).toBe(3);
+    });
+
+    it("keeps every series reachable by its number", () => {
+      const ids = (n: number) =>
+        buildSeriesFromEvents(events, n, "baccarat")?.results.map((r) => r.id);
+      expect(ids(1)).toEqual(["r1", "r2"]);
+      expect(ids(2)).toEqual(["r3"]);
+      expect(ids(3)).toBeUndefined();
+      expect(buildSeriesFromEvents(events, 1, "baccarat")).toMatchObject({
+        id: "series-1",
+        number: 1,
+        startedAt: created.at,
+      });
+      expect(buildSeriesFromEvents(events, 2, "baccarat")).toMatchObject({ id: "s2", number: 2 });
+      expect(prefixEventsThroughSeries(events, 1)).toHaveLength(3);
+      expect(prefixEventsThroughSeries(events, 2)).toHaveLength(5);
+    });
+
+    it("leaves tables that start their first series up front as they were", () => {
+      const local = [created, start(2, "s1"), result(3, "r1"), start(4, "s2")];
+      expect(countSeries(local)).toBe(2);
+      expect(listSeriesStarts(local).map((s) => s.event?.seriesId)).toEqual(["s1", "s2"]);
+      expect(countSeries([created, start(2, "s1"), start(3, "s2")])).toBe(2);
+    });
   });
 });

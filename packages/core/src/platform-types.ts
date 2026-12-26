@@ -61,4 +61,9 @@ export interface LayoutPreset {
 export interface StatRow {
   label: string;
   value: string | number;
+  /**
+   * A headline stat (the game spec's header stats). The TV shows these as big tiles at
+   * all times and rotates the rest through a side panel. Optional; defaults to false.
+   */
+  key?: boolean;
 }

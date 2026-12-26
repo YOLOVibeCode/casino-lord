@@ -13,6 +13,18 @@ import { defaultWorking, lookupBetDef } from "./player-view-helpers.js";
 import { LONG_PRESS_MS } from "./use-long-press.js";
 import { stateWithRollTokens } from "./test-helpers.js";
 
+/** A CSS length in px at a 16px root (a 360px phone): px, rem, or max()/min() of them. */
+function lengthPx(value: string): number {
+  const v = value.trim();
+  const fn = /^(max|min)\((.*)\)$/.exec(v);
+  if (fn) {
+    const parts = fn[2]!.split(",").map(lengthPx);
+    return fn[1] === "max" ? Math.max(...parts) : Math.min(...parts);
+  }
+  const m = /^(-?\d*\.?\d+)(px|rem)$/.exec(v);
+  return m ? Number(m[1]) * (m[2] === "rem" ? 16 : 1) : Number.NaN;
+}
+
 const PLAYER: PlayerState = {
   player: {
     id: "p1",
@@ -321,9 +333,9 @@ describe("PlayerView", () => {
     renderPlayerView();
     const box = screen.getByTestId("place-box-6");
     longPressPlaceBox(6);
-    expect(parseInt(box.style.minHeight, 10)).toBeGreaterThanOrEqual(48);
+    expect(lengthPx(box.style.minHeight)).toBeGreaterThanOrEqual(48);
     const row = screen.getByTestId("bet-menu-buy");
-    expect(parseInt(row.style.minHeight, 10)).toBeGreaterThanOrEqual(48);
+    expect(lengthPx(row.style.minHeight)).toBeGreaterThanOrEqual(48);
   });
 
   it("covers every catalogue bet id via UI paths", () => {

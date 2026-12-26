@@ -26,22 +26,22 @@ export function baccaratStats(state: BaccaratState, rules: BaccaratRules): StatR
   const bPct = nonTie > 0 ? Math.round((b / nonTie) * 100) : 0;
 
   const rows: StatRow[] = [
-    { label: "Player", value: p },
-    { label: "Banker", value: b },
-    { label: "Tie", value: t },
+    { label: "Player", value: p, key: true },
+    { label: "Banker", value: b, key: true },
+    { label: "Tie", value: t, key: true },
     { label: "Player %", value: `${pPct}%` },
     { label: "Banker %", value: `${bPct}%` },
     { label: "Player pairs", value: playerPairs },
     { label: "Banker pairs", value: bankerPairs },
     { label: "Naturals", value: naturals },
-    { label: "Current streak", value: streakLabel(state.currentStreak) },
+    { label: "Current streak", value: streakLabel(state.currentStreak), key: true },
     {
       label: "Longest streak",
       value: state.longestStreak
         ? `${outcomeLabel(state.longestStreak.side)} × ${state.longestStreak.length}`
         : "—",
     },
-    { label: "Hands this shoe", value: hands.length },
+    { label: "Hands this shoe", value: hands.length, key: true },
   ];
 
   const remaining = estimatedHandsRemaining(

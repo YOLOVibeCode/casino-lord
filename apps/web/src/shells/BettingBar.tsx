@@ -1,4 +1,6 @@
 import type { BetsView, BettingRound } from "@casino-lord/core";
+import { Icon } from "@casino-lord/ui";
+import { useId, useState } from "preact/hooks";
 import "./betting-bar.css";
 
 export interface BettingBarProps {
@@ -8,7 +10,17 @@ export interface BettingBarProps {
   onToggle: () => void;
 }
 
+function chipsAndBets(amount: number, count: number): string {
+  return `${amount.toLocaleString()} chips · ${count} ${count === 1 ? "bet" : "bets"}`;
+}
+
+/**
+ * The dealer's betting control. On a phone it is one row (toggle, status, round total) and the
+ * per-zone totals open from the total; wider screens always show them.
+ */
 export function BettingBar({ round, betsView, countdownSec, onToggle }: BettingBarProps) {
+  const [showTotals, setShowTotals] = useState(false);
+  const zonesId = useId();
   const isOpen = round?.status === "open";
   const isClosed = round?.status === "closed";
 
@@ -29,8 +41,13 @@ export function BettingBar({ round, betsView, countdownSec, onToggle }: BettingB
       ? "betting-bar__toggle betting-bar__toggle--closed"
       : "betting-bar__toggle betting-bar__toggle--idle";
 
+  const total = betsView.summaries.reduce(
+    (sum, row) => ({ amount: sum.amount + row.amount, count: sum.count + row.count }),
+    { amount: 0, count: 0 },
+  );
+
   return (
-    <div class="betting-bar" data-testid="betting-bar">
+    <div class={`betting-bar${showTotals ? " betting-bar--totals" : ""}`} data-testid="betting-bar">
       <button type="button" class={toggleClass} data-testid="betting-toggle-btn" onClick={onToggle}>
         {toggleLabel}
       </button>
@@ -44,15 +61,29 @@ export function BettingBar({ round, betsView, countdownSec, onToggle }: BettingB
         )}
       </div>
       {betsView.summaries.length > 0 && (
-        <div class="betting-bar__zones">
-          <span class="betting-bar__legend">Totals for current round</span>
-          {betsView.summaries.map((row) => (
-            <span key={row.label} class="betting-bar__side">
-              {row.label} {row.amount.toLocaleString()} chips · {row.count}{" "}
-              {row.count === 1 ? "bet" : "bets"}
+        <>
+          <button
+            type="button"
+            class="betting-bar__total"
+            data-testid="betting-bar-total"
+            aria-expanded={showTotals}
+            aria-controls={zonesId}
+            onClick={() => setShowTotals((v) => !v)}
+          >
+            <span>{total.amount.toLocaleString()} chips</span>
+            <Icon name={showTotals ? "chevron-up" : "chevron-down"} />
+          </button>
+          <div class="betting-bar__zones" id={zonesId}>
+            <span class="betting-bar__legend">
+              Totals for current round · {total.count} {total.count === 1 ? "bet" : "bets"}
             </span>
-          ))}
-        </div>
+            {betsView.summaries.map((row) => (
+              <span key={row.label} class="betting-bar__side">
+                {row.label} {chipsAndBets(row.amount, row.count)}
+              </span>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

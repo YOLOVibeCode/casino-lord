@@ -63,7 +63,7 @@ describe("DealerShell confirm", () => {
       store.getComposed().module as BaccaratState,
       DEFAULT_BACCARAT_RULES,
     );
-    expect(expected?.label).toBe("✓ CONFIRM BANKER 9");
+    expect(expected?.label).toBe("CONFIRM BANKER 9");
 
     const updated = screen.getByTestId("confirm-btn");
     expect(updated.getAttribute("aria-disabled")).not.toBe("true");

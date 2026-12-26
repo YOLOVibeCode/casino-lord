@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { createContext } from "preact";
 import { useCallback, useContext, useEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -94,7 +95,7 @@ export function ToastProvider({ children }: { children: ComponentChildren }) {
           >
             <span>{active.message}</span>
             <button type="button" class="ui-toast-dismiss" aria-label="Dismiss" onClick={dismiss}>
-              ✕
+              <Icon name="close" />
             </button>
           </div>
         )}

@@ -1,4 +1,6 @@
 import { useState } from "preact/hooks";
+import { Icon } from "./icons/Icon.js";
+import { Chip } from "./Chip.js";
 import "./bet-slip.css";
 
 export interface BetSlipEntry {
@@ -46,7 +48,7 @@ export function BetSlip({
   const compact = hasEntries && !expanded;
   const hasPending = entries.some((e) => e.pending);
   const placeDisabled = !canPlace || !hasPending;
-  const placeText = placeLabel ?? `✓ PLACE ${pendingStake > 0 ? pendingStake : ""}`;
+  const placeText = placeLabel ?? `PLACE ${pendingStake > 0 ? pendingStake : ""}`.trim();
 
   return (
     <div class={`bet-slip${compact ? " bet-slip--compact" : ""}`} data-testid="bet-slip">
@@ -73,7 +75,12 @@ export function BetSlip({
               {entry.detail ?? entry.label}
               {entry.pending && !entry.detail ? " (pending)" : ""}
             </span>
-            {!entry.detail && <span class="bet-slip__amount">{entry.amount}</span>}
+            {!entry.detail && (
+              <span class="bet-slip__amount">
+                <Chip denom={entry.amount} size="xs" />
+                {entry.amount}
+              </span>
+            )}
             <button
               type="button"
               class="bet-slip__remove"
@@ -112,7 +119,10 @@ export function BetSlip({
             aria-describedby={placeDisabled && disabledReason ? "bet-slip-place-reason" : undefined}
             onClick={onPlace}
           >
-            {placeText}
+            <span class="with-icon">
+              <Icon name="check" />
+              <span>{placeText}</span>
+            </span>
           </button>
           {placeDisabled && disabledReason && (
             <p

@@ -1,6 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
+  admitIfPending,
   createTable,
+  dismissCardPicker,
+  joinAsPlayer,
   prepareForScreenshot,
   recordBaccaratQuick,
   recordBlackjackQuick,
@@ -10,44 +13,62 @@ import {
   startFreshSolo,
 } from "./helpers.js";
 
-const VISUAL_SEQUENCE = ["P", "B", "P", "B", "T", "B"] as const;
-
-const GAMES = ["baccarat", "roulette", "craps", "blackjack"] as const;
-type VisualGame = (typeof GAMES)[number];
-
-const OTHER_GAMES = ["roulette", "craps", "blackjack"] as const;
-
-const DISPLAY_SIZES = [
+/** SPEC.md §28: every game's TV board at 720p, 1080p and 4K, and its felt on two phones. */
+const TV_SIZES = [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
   { width: 3840, height: 2160 },
 ] as const;
+const DEALER_SIZE = { width: 390, height: 844 } as const;
+const PLAYER_SIZES = [
+  { width: 360, height: 780 },
+  { width: 430, height: 930 },
+] as const;
 
-async function seedDisplay(page: Page, game: VisualGame): Promise<void> {
-  await startFreshSolo(page, game);
-  switch (game) {
-    case "baccarat":
-      await recordBaccaratQuick(page, [...VISUAL_SEQUENCE]);
-      break;
-    case "roulette":
-      await recordRoulettePocket(page, "32");
-      break;
-    case "craps":
-      await recordCrapsTotal(page, 7);
-      await recordCrapsTotal(page, 6);
-      break;
-    case "blackjack":
-      await recordBlackjackQuick(page, "17");
-      break;
-  }
-  await page.getByTestId("display-shell").waitFor();
+type Size = { width: number; height: number };
+
+/** A few results per game, recorded on Solo's dealer pane, so the TV board has something on it. */
+const SEEDS = {
+  baccarat: async (page: Page) => {
+    await recordBaccaratQuick(page, ["P", "B", "P", "B", "T", "B"]);
+  },
+  roulette: async (page: Page) => {
+    for (const pocket of ["17", "0", "32"]) await recordRoulettePocket(page, pocket);
+    // The board counts a spin once the wheel has landed.
+    await expect(page.getByTestId("display-shell").getByText("Spins 3")).toBeVisible();
+  },
+  craps: async (page: Page) => {
+    for (const total of [7, 4, 9]) await recordCrapsTotal(page, total);
+  },
+  blackjack: async (page: Page) => {
+    await recordBlackjackQuick(page, "20");
+    // The picker opens by itself for the next hand and would cover Solo's display pane.
+    await dismissCardPicker(page);
+  },
+};
+type Game = keyof typeof SEEDS;
+const GAMES = Object.keys(SEEDS) as Game[];
+
+async function expectShot(
+  page: Page,
+  shell: "display" | "dealer" | "player",
+  game: Game,
+  { width, height }: Size,
+): Promise<void> {
+  await prepareForScreenshot(page);
+  // Baccarat came first, so its screenshots carry no game name.
+  const name = game === "baccarat" ? shell : `${shell}-${game}`;
+  await expect(page.getByTestId(`${shell}-shell`)).toHaveScreenshot(
+    `${name}-${width}x${height}.png`,
+    screenshotOptions(page),
+  );
 }
 
-async function openPlayerFelt(
+/** A player who has just joined a table with a house bank, and the dealer who let them in. */
+async function joinTable(
   browser: Browser,
-  game: VisualGame,
-  width: number,
-  height: number,
+  game: Game,
+  size: Size,
 ): Promise<{ player: Page; dealer: Page }> {
   const landing = await browser.newPage();
   const { code, dealerToken } = await createTable(landing, {
@@ -58,104 +79,40 @@ async function openPlayerFelt(
   await landing.close();
 
   const player = await browser.newPage();
-  await player.setViewportSize({ width, height });
-  await player.goto(`/play/${code}`);
-  await player.getByTestId("player-name-input").fill("Ana");
-  await player.getByTestId("color-#E53935").click();
-  await player.getByTestId("join-btn").click();
-
+  await player.setViewportSize(size);
+  await joinAsPlayer(player, code, "Ana", "#E53935");
   const dealer = await browser.newPage();
   await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
-  if (
-    await player
-      .getByTestId("pending-message")
-      .isVisible()
-      .catch(() => false)
-  ) {
-    await dealer.getByTestId("players-btn").click();
-    await dealer.locator('[data-testid^="approve-"]').first().click();
-  }
-  await player.getByTestId("player-shell").waitFor({ timeout: 10_000 });
+  await admitIfPending(player, dealer);
   return { player, dealer };
 }
 
-async function expectShot(
-  page: Page,
-  testId: "display-shell" | "dealer-shell" | "player-shell",
-  filename: string,
-): Promise<void> {
-  await prepareForScreenshot(page);
-  await expect(page.getByTestId(testId)).toHaveScreenshot(filename, screenshotOptions(page));
-}
-
 test.describe("visual regression", () => {
-  test.describe.configure({ timeout: 90_000 });
-
-  test("display shell at 1280x720", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await seedDisplay(page, "baccarat");
-    await expectShot(page, "display-shell", "display-1280x720.png");
-  });
-
-  test("display shell at 1920x1080", async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await seedDisplay(page, "baccarat");
-    await expectShot(page, "display-shell", "display-1920x1080.png");
-  });
-
-  test("display shell at 3840x2160", async ({ page }) => {
-    await page.setViewportSize({ width: 3840, height: 2160 });
-    await seedDisplay(page, "baccarat");
-    await expectShot(page, "display-shell", "display-3840x2160.png");
-  });
-
-  test("dealer shell at 390x844", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await startFreshSolo(page, "baccarat");
-    await expectShot(page, "dealer-shell", "dealer-390x844.png");
-  });
-
-  test("player shell at 360x780", async ({ browser }) => {
-    const { player, dealer } = await openPlayerFelt(browser, "baccarat", 360, 780);
-    await expectShot(player, "player-shell", "player-360x780.png");
-    await player.close();
-    await dealer.close();
-  });
-
-  test("player shell at 430x930", async ({ browser }) => {
-    const { player, dealer } = await openPlayerFelt(browser, "baccarat", 430, 930);
-    await expectShot(player, "player-shell", "player-430x930.png");
-    await player.close();
-    await dealer.close();
-  });
-
-  for (const game of OTHER_GAMES) {
-    for (const { width, height } of DISPLAY_SIZES) {
-      test(`${game} display shell at ${width}x${height}`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await seedDisplay(page, game);
-        await expectShot(page, "display-shell", `${game}-display-${width}x${height}.png`);
+  for (const game of GAMES) {
+    for (const size of TV_SIZES) {
+      test(`${game} display shell at ${size.width}x${size.height}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await startFreshSolo(page, game);
+        await SEEDS[game](page);
+        await page.getByTestId("display-shell").waitFor();
+        await expectShot(page, "display", game, size);
       });
     }
 
     test(`${game} dealer shell at 390x844`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(DEALER_SIZE);
       await startFreshSolo(page, game);
-      await expectShot(page, "dealer-shell", `${game}-dealer-390x844.png`);
+      await expectShot(page, "dealer", game, DEALER_SIZE);
     });
 
-    test(`${game} player shell at 360x780`, async ({ browser }) => {
-      const { player, dealer } = await openPlayerFelt(browser, game, 360, 780);
-      await expectShot(player, "player-shell", `${game}-player-360x780.png`);
-      await player.close();
-      await dealer.close();
-    });
-
-    test(`${game} player shell at 430x930`, async ({ browser }) => {
-      const { player, dealer } = await openPlayerFelt(browser, game, 430, 930);
-      await expectShot(player, "player-shell", `${game}-player-430x930.png`);
-      await player.close();
-      await dealer.close();
-    });
+    for (const size of PLAYER_SIZES) {
+      test(`${game} player shell at ${size.width}x${size.height}`, async ({ browser }) => {
+        const { player, dealer } = await joinTable(browser, game, size);
+        await expectShot(player, "player", game, size);
+        await player.close();
+        await dealer.close();
+      });
+    }
   }
 });

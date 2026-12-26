@@ -1,11 +1,16 @@
+.game-roulette,
 .roulette-display {
-  --roulette-red: #d7263d;
-  --roulette-black: #111318;
-  --roulette-black-chip: #2a2d34;
-  --roulette-green: #1e8f4e;
-  --roulette-void: #6b7280;
-  --roulette-gold: #d4af37;
-  --roulette-panel: #0f1412;
-  --roulette-text: #f5f5f5;
+  --roulette-red: var(--color-red);
+  --roulette-black: var(--color-black);
+  --roulette-black-ring: var(--color-black-ring);
+  --roulette-black-chip: var(--color-black);
+  --roulette-green: var(--color-green);
+  --roulette-void: var(--color-push);
+  --roulette-gold: var(--gold-accent);
+  --roulette-panel: var(--panel-bg);
+  --roulette-text: var(--text-primary);
+}
+
+.roulette-display {
   color: var(--roulette-text);
 }

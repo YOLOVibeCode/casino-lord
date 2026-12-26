@@ -7,6 +7,7 @@ import type { CrapsRules } from "../rules.js";
 import type { CrapsResult, CrapsState, Face } from "../types.js";
 import { DicePair } from "./DiceFace.js";
 import { puckLabel, rollBadge, ruleHintLine } from "./dice-display.js";
+import { RollBadge } from "./RollBadge.js";
 import "./craps-tokens.css";
 import "./dealer-view.css";
 
@@ -191,7 +192,12 @@ export function DealerView({
               return (
                 <span key={roll.id} class="dealer-view__history-item">
                   {roll.total}
-                  {badge ? ` ${badge}` : ""}
+                  {badge && (
+                    <>
+                      {" "}
+                      <RollBadge kind={badge} />
+                    </>
+                  )}
                 </span>
               );
             })}

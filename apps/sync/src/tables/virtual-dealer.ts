@@ -3,6 +3,7 @@ import {
   commitFor,
   createSeededRng,
   hexToBytes,
+  seatedPlayers,
   triggerForKind,
   type Rng,
   type TableEvent,
@@ -165,7 +166,7 @@ export class VirtualDealer {
     const moduleState = composed.module;
     const defaultTrigger = triggerForKind(module.virtual.kind);
 
-    const stepInput = {
+    const stepInput: Parameters<NonNullable<UntypedModule["virtual"]>["step"]>[0] = {
       state: moduleState,
       rules,
       rng: this.loggingRng(),
@@ -175,10 +176,11 @@ export class VirtualDealer {
           : defaultTrigger,
       session: this.state.session,
       seriesId: this.state.seriesId,
+      seated: seatedPlayers(composed.platform.players),
       ...(request.mode === "action" || request.mode === "force-action"
-        ? { action: { playerId: request.playerId, action: request.action } }
+        ? { action: { playerId: request.playerId, action: request.action as never } }
         : {}),
-    } as Parameters<NonNullable<UntypedModule["virtual"]>["step"]>[0];
+    };
 
     const out = module.virtual.step(stepInput);
 

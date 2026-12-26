@@ -1,6 +1,10 @@
-import { stableStringify, replay } from "@casino-lord/core";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DEFAULT_TABLE_SETTINGS, stableStringify, replay } from "@casino-lord/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { getModule, resolveRules } from "./modules.js";
+import { createSqliteRepository } from "./persistence/sqlite.js";
+import { hashToken } from "./tables/token.js";
 import { resultRecordedEvent } from "./test-helpers/baccarat-result.js";
 import { PLAYER_COLORS } from "@casino-lord/core";
 import {
@@ -36,7 +40,7 @@ async function boot() {
 }
 
 describe("sync protocol", () => {
-  it("create → display join → dealer emits 3 results → display receives seq 2..4", async () => {
+  it("create → display join → dealer emits 3 results → display receives seq 3..5", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url);
 
@@ -67,7 +71,7 @@ describe("sync protocol", () => {
     }
 
     await new Promise((r) => setTimeout(r, 100));
-    expect(received).toEqual([2, 3, 4]);
+    expect(received).toEqual([3, 4, 5]);
 
     display.close();
     dealer.close();
@@ -101,8 +105,8 @@ describe("sync protocol", () => {
     dealer.emit("message", { op: "event", clientId: "dup", event });
     const ack2 = await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === "dup");
 
-    expect(ack1.seq).toBe(2);
-    expect(ack2.seq).toBe(2);
+    expect(ack1.seq).toBe(3);
+    expect(ack2.seq).toBe(3);
     await new Promise((r) => setTimeout(r, 100));
     expect(broadcastCount).toBe(1);
 
@@ -226,17 +230,17 @@ describe("sync protocol", () => {
 
     const displayDelta = connectClient(server.url);
     await new Promise<void>((resolve) => displayDelta.on("connect", () => resolve()));
-    displayDelta.emit("message", { op: "join", code, role: "display", sinceSeq: 1 });
+    displayDelta.emit("message", { op: "join", code, role: "display", sinceSeq: 2 });
     const joinedDelta = await waitForMessage<JoinedMessage>(displayDelta, (m) => m.op === "joined");
     expect(joinedDelta.events?.length).toBe(1);
-    expect(joinedDelta.events?.[0]?.seq).toBe(2);
+    expect(joinedDelta.events?.[0]?.seq).toBe(3);
     expect(joinedDelta.snapshot).toBeUndefined();
 
     const displaySnap = connectClient(server.url);
     await new Promise<void>((resolve) => displaySnap.on("connect", () => resolve()));
     displaySnap.emit("message", { op: "join", code, role: "display", sinceSeq: 0 });
     const joinedSnap = await waitForMessage<JoinedMessage>(displaySnap, (m) => m.op === "joined");
-    expect(joinedSnap.snapshot?.length).toBe(2);
+    expect(joinedSnap.snapshot?.length).toBe(3);
 
     displayDelta.close();
     displaySnap.close();
@@ -573,6 +577,28 @@ describe("sync protocol", () => {
     const text = await ok.text();
     expect(text).toContain("#casino-lord v3");
   });
+
+  it("starts every table at series 1, so New Shoe before the first hand is series 2", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = connectClient(server.url);
+    await new Promise<void>((resolve) => dealer.on("connect", () => resolve()));
+    dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
+    const joined = await waitForMessage<JoinedMessage>(dealer, (m) => m.op === "joined");
+    expect(joined.snapshot?.map((e) => e.type)).toEqual(["TABLE_CREATED", "SERIES_STARTED"]);
+
+    const newShoe = async (clientId: string): Promise<number> => {
+      const event = { type: "SERIES_STARTED", seriesId: clientId };
+      dealer.emit("message", { op: "event", clientId, event });
+      await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === clientId);
+      const response = await fetch(`${server.url}/tables/${code}`);
+      return ((await response.json()) as { seriesNumber: number }).seriesNumber;
+    };
+
+    expect(await newShoe("second-shoe")).toBe(2);
+    expect(await newShoe("third-shoe")).toBe(3);
+    dealer.close();
+  });
 });
 
 describe("sqlite restart", () => {
@@ -610,5 +636,68 @@ describe("sqlite restart", () => {
       replay([...table2.allEvents], module, resolveRules("baccarat"), { code }),
     );
     expect(replayState).toBe(state1);
+  });
+
+  it("numbers and exports the first series of a table saved without a series start", async () => {
+    const sqlitePath = join(tmpdir(), `casino-lord-no-start-${Date.now()}.db`);
+    const code = "ABC234";
+    const dealerToken = "saved-table-token";
+    const at = "2026-01-01T00:00:00.000Z";
+    const participation = {
+      playerMode: "off",
+      bank: "none",
+      outcomeSource: "physical",
+    } as const;
+    const saved = createSqliteRepository(sqlitePath);
+    saved.createTable({
+      code,
+      game: "baccarat",
+      participation,
+      dealerTokenHash: hashToken(dealerToken),
+      createdAt: at,
+      lastSeenAt: new Date().toISOString(),
+    });
+    saved.saveEvent(code, {
+      seq: 1,
+      at,
+      type: "TABLE_CREATED",
+      game: "baccarat",
+      participation,
+      settings: { ...DEFAULT_TABLE_SETTINGS, participation },
+    });
+
+    const server = await startTestServer({ persist: "sqlite", sqlitePath });
+    servers.push(server);
+    const dealer = connectClient(server.url);
+    await new Promise<void>((resolve) => dealer.on("connect", () => resolve()));
+    dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
+    await waitForMessage(dealer, (m) => m.op === "joined");
+
+    const send = async (clientId: string, event: unknown): Promise<void> => {
+      dealer.emit("message", { op: "event", clientId, event });
+      await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === clientId);
+    };
+    const seriesNumber = async (): Promise<number> => {
+      const response = await fetch(`${server.url}/tables/${code}`);
+      return ((await response.json()) as { seriesNumber: number }).seriesNumber;
+    };
+
+    await send("e1", resultRecordedEvent(1, "r1"));
+    expect(await seriesNumber()).toBe(1);
+    await send("e2", { type: "SERIES_STARTED", seriesId: "second-shoe" });
+    expect(await seriesNumber()).toBe(2);
+    dealer.close();
+
+    const exportSeries = (n: number) =>
+      fetch(`${server.url}/tables/${code}/export?series=${n}`, {
+        headers: { Authorization: `Bearer ${dealerToken}` },
+      });
+    const first = await (await exportSeries(1)).text();
+    expect(first).toContain("series=1 ");
+    expect(first).toContain("seriesId=series-1");
+    const second = await (await exportSeries(2)).text();
+    expect(second).toContain("series=2 ");
+    expect(second).toContain("seriesId=second-shoe");
+    expect((await exportSeries(3)).status).toBe(404);
   });
 });

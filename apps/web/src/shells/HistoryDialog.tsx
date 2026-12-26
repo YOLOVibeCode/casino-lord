@@ -1,3 +1,4 @@
+import { Icon } from "@casino-lord/ui";
 import { createElement, Fragment } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
@@ -98,7 +99,7 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
         <header class="history-dialog__header">
           <span>History</span>
           <button type="button" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         {!selected ? (
@@ -138,8 +139,9 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
           </div>
         ) : (
           <div class="history-dialog__detail" data-testid="history-detail">
-            <button type="button" onClick={() => setSelected(null)}>
-              ← Back
+            <button type="button" class="with-icon" onClick={() => setSelected(null)}>
+              <Icon name="back" />
+              Back
             </button>
             {createElement(
               module.ResultDetailView as unknown as ComponentType<{

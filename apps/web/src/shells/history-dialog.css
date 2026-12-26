@@ -11,9 +11,10 @@
 .history-dialog {
   background: var(--surface-elevated, #1a1a2e);
   border: 1px solid var(--border, #333);
-  border-radius: 8px;
-  width: min(440px, 95vw);
+  border-radius: 0.5rem;
+  width: min(27.5rem, 95vw);
   max-height: 85vh;
+  max-height: 85dvh;
   display: flex;
   flex-direction: column;
   color: var(--text, #eee);
@@ -59,7 +60,7 @@
   font-weight: 700;
   width: 1.5rem;
   text-align: center;
-  border-radius: 4px;
+  border-radius: 0.25rem;
 }
 
 .history-dialog__outcome--P {
@@ -94,11 +95,11 @@
   display: flex;
   gap: 0.25rem;
   flex-wrap: wrap;
-  font-size: 0.7rem;
+  font-size: max(0.875rem, 14px);
 }
 
 .history-dialog__badge {
   background: rgba(255, 255, 255, 0.1);
   padding: 0.1rem 0.35rem;
-  border-radius: 3px;
+  border-radius: 0.1875rem;
 }

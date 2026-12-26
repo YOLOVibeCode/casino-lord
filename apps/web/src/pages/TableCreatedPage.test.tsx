@@ -5,13 +5,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/pr
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocationProvider, Router } from "preact-iso";
 import { TableCreatedPage } from "./TableCreatedPage.js";
+import { UiProviders } from "../ui/test-providers.js";
 
 vi.mock("../sync/config.js", () => ({
   getSyncBaseUrl: () => "http://test.local",
-}));
-
-vi.mock("../sync/qr.js", () => ({
-  qrDataUrl: async (url: string) => `data:image/png;base64,${btoa(url)}`,
 }));
 
 vi.mock("../sync/api.js", () => ({
@@ -33,11 +30,13 @@ import { getTableMeta } from "../sync/api.js";
 function renderPage(path: string) {
   window.history.replaceState({}, "", path);
   return render(
-    <LocationProvider>
-      <Router>
-        <TableCreatedPage path="/created/:code" />
-      </Router>
-    </LocationProvider>,
+    <UiProviders>
+      <LocationProvider>
+        <Router>
+          <TableCreatedPage path="/created/:code" />
+        </Router>
+      </LocationProvider>
+    </UiProviders>,
   );
 }
 
@@ -67,11 +66,28 @@ describe("TableCreatedPage", () => {
       expect(screen.getByTestId("play-qr")).toBeTruthy();
     });
 
+    // Links are built from the page origin, not the sync URL: the sync host can be
+    // one only this device can reach, and a QR built from it scans to a dead address.
     const displayLink = screen.getByTestId("open-display") as HTMLAnchorElement;
-    expect(displayLink.getAttribute("href")).toBe("http://test.local/display/ABCD23");
+    expect(displayLink.getAttribute("href")).toBe(`${window.location.origin}/display/ABCD23`);
+    expect(displayLink.getAttribute("href")).not.toContain("test.local");
 
     const dealerLink = screen.getByTestId("open-dealer") as HTMLAnchorElement;
-    expect(dealerLink.getAttribute("href")).toBe("http://test.local/dealer/ABCD23?t=secret-token");
+    expect(dealerLink.getAttribute("href")).toBe(
+      `${window.location.origin}/dealer/ABCD23?t=secret-token`,
+    );
+
+    const playLink = screen.getByTestId("open-play") as HTMLAnchorElement;
+    expect(playLink.getAttribute("href")).toBe(`${window.location.origin}/play/ABCD23`);
+  });
+
+  it("encodes the join URL in the player QR, not just next to it", async () => {
+    renderPage("/created/ABCD23?t=secret-token");
+
+    const playQr = await screen.findByTestId("play-qr");
+    const joinUrl = `${window.location.origin}/play/ABCD23`;
+    // QrCode records what it encodes; qr.test.ts proves the drawing matches it.
+    expect(playQr.getAttribute("data-qr-value")).toBe(joinUrl);
   });
 
   it("saves dealer token with game metadata", () => {
@@ -141,18 +157,30 @@ describe("TableCreatedPage", () => {
 
     fireEvent.click(screen.getByTestId("copy-display-url"));
     await waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith("http://test.local/display/ABCD23");
+      expect(writeTextMock).toHaveBeenCalledWith(`${window.location.origin}/display/ABCD23`);
     });
 
     fireEvent.click(screen.getByTestId("copy-dealer-url"));
     await waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith("http://test.local/dealer/ABCD23?t=secret-token");
+      expect(writeTextMock).toHaveBeenCalledWith(
+        `${window.location.origin}/dealer/ABCD23?t=secret-token`,
+      );
     });
 
     fireEvent.click(screen.getByTestId("copy-play-url"));
     await waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith("http://test.local/play/ABCD23");
+      expect(writeTextMock).toHaveBeenCalledWith(`${window.location.origin}/play/ABCD23`);
     });
+  });
+
+  it("shows the text to copy by hand when the browser can't copy", async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    renderPage("/created/ABCD23?t=secret-token");
+
+    fireEvent.click(await screen.findByTestId("copy-play-url"));
+    const input = (await screen.findByTestId("prompt-sheet-input")) as HTMLInputElement;
+    expect(input.value).toBe(`${window.location.origin}/play/ABCD23`);
+    expect(screen.getByTestId("copy-play-url").textContent).toBe("Copy Join URL");
   });
 
   it("enlarges QR on tap and dismisses lightbox", async () => {

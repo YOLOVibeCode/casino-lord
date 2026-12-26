@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { cleanup, render, screen } from "@testing-library/preact";
+import { cleanup, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_BACCARAT_RULES } from "../rules.js";
 import { ResultDetailView } from "./ResultDetailView.js";
@@ -29,8 +29,14 @@ describe("ResultDetailView", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("result-player-cards").textContent).toContain("7♥");
-    expect(screen.getByTestId("result-banker-cards").textContent).toContain("4♦");
+    expect(
+      within(screen.getByTestId("result-player-cards")).getByRole("img", { name: "7 of hearts" }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId("result-banker-cards")).getByRole("img", {
+        name: "4 of diamonds",
+      }),
+    ).toBeTruthy();
     expect(screen.getByText("NATURAL")).toBeTruthy();
   });
 

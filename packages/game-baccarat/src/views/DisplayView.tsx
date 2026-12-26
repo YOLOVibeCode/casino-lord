@@ -56,57 +56,50 @@ export function DisplayView({ state, rules, layout }: DisplayViewProps) {
       data-testid="display-view"
       data-layout={layoutId}
     >
-      <div class="display-view__top">
-        <div class="display-view__bead">
-          <div class="display-view__road-label">BEAD PLATE</div>
-          <BeadPlate grid={roads.beadPlate} newColCount={newBeadCols} />
+      <section class="display-view__bead">
+        <div class="display-view__road-label">BEAD PLATE</div>
+        <BeadPlate grid={roads.beadPlate} newColCount={newBeadCols} />
+      </section>
+      <section class="display-view__big-road-wrap">
+        <div class="display-view__road-label">BIG ROAD</div>
+        <BigRoad grid={roads.bigRoad} newColCount={newBigRoadCols} />
+      </section>
+      {showCurrentHand && (
+        <div class="display-view__hand">
+          <CurrentHandPanel state={state} />
         </div>
-        <div class="display-view__big-road-wrap">
-          <div class="display-view__road-label">BIG ROAD</div>
-          <BigRoad grid={roads.bigRoad} newColCount={newBigRoadCols} />
-        </div>
+      )}
+      <div class="display-view__eye">
+        <DerivedRoad
+          grid={roads.bigEyeBoy}
+          variant="big-eye-boy"
+          label="BIG EYE BOY"
+          newColCount={newBigEyeCols}
+          {...(predictions?.bigEye ? { predictions: predictions.bigEye } : {})}
+        />
       </div>
-
-      <div class="display-view__middle">
-        {showCurrentHand && <CurrentHandPanel state={state} />}
-        <div>
-          <DerivedRoad
-            grid={roads.bigEyeBoy}
-            variant="big-eye-boy"
-            label="BIG EYE BOY"
-            newColCount={newBigEyeCols}
-            {...(predictions?.bigEye ? { predictions: predictions.bigEye } : {})}
-          />
-        </div>
-        <div>
-          <DerivedRoad
-            grid={roads.smallRoad}
-            variant="small-road"
-            label="SMALL ROAD"
-            newColCount={newSmallRoadCols}
-            {...(predictions?.small ? { predictions: predictions.small } : {})}
-          />
-        </div>
+      <div class="display-view__small">
+        <DerivedRoad
+          grid={roads.smallRoad}
+          variant="small-road"
+          label="SMALL ROAD"
+          newColCount={newSmallRoadCols}
+          {...(predictions?.small ? { predictions: predictions.small } : {})}
+        />
       </div>
-
-      <div class="display-view__middle">
-        {!showCurrentHand && <div />}
-        <div>
-          <DerivedRoad
-            grid={roads.cockroachPig}
-            variant="cockroach-pig"
-            label="COCKROACH PIG"
-            newColCount={newCockroachCols}
-            {...(predictions?.cockroach ? { predictions: predictions.cockroach } : {})}
-          />
-        </div>
-        <div class="display-view__footer">
-          <span data-testid="footer-player-pairs">P PAIR {stats.playerPairs}</span>
-          <span>·</span>
-          <span data-testid="footer-banker-pairs">B PAIR {stats.bankerPairs}</span>
-          <span>·</span>
-          <span data-testid="footer-naturals">NATURALS {stats.naturals}</span>
-        </div>
+      <div class="display-view__pig">
+        <DerivedRoad
+          grid={roads.cockroachPig}
+          variant="cockroach-pig"
+          label="COCKROACH PIG"
+          newColCount={newCockroachCols}
+          {...(predictions?.cockroach ? { predictions: predictions.cockroach } : {})}
+        />
+      </div>
+      <div class="display-view__footer">
+        <span data-testid="footer-player-pairs">P PAIR {stats.playerPairs}</span>
+        <span data-testid="footer-banker-pairs">B PAIR {stats.bankerPairs}</span>
+        <span data-testid="footer-naturals">NATURALS {stats.naturals}</span>
       </div>
     </div>
   );

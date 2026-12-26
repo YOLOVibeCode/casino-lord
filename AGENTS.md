@@ -8,6 +8,16 @@ Casino Lord is a browser-based, multi-game electronic casino table system. A dea
 
 "Working" means: the behaviour described in the specs is implemented by pure, deterministic engines with tests, rendered by Preact views inside the platform shells, and synchronised through an append-only event log. Every device replaying the same log reaches byte-identical state.
 
+## Noctusoft platforms
+
+This product does not sign up for OpenAI, Twilio, or SendGrid. It calls two Noctusoft platforms. The product id is the only difference.
+
+- **LLM Relay** — OpenAI-compatible API at `https://ai.noctusoft.com/v1` on litellm-vm (Azure `20.46.250.159`, Tailscale `100.112.233.46`). Virtual key. No provider SDK. Not noctusoft-relay on `ns`.
+- **Mail** — `POST /email/send` or SendGrid drop-in `POST /v3/mail/send` on `api.sendgrid.noctusoft.com`, with the product key and `X-App-Env` (`dev` captures in smtp4dev, `uat` tags and sends, anything else is real delivery).
+- **Text** — `POST /sms/send` or Twilio drop-in on `api.twilio.noctusoft.com`.
+- **One store** — the product's billing alias on noctusoft-relay. Square item codes are `NOCTU-{PRODUCT}-…`. The Square category is `Noctusoft — {brand}`.
+- **Marketplace** — Connect Hub, the FieldView shape: `POST /connect/{productKey}/recipients/{seller}/charge`. The seller is the merchant. The fee lives on that product's `connect_apps` row.
+
 ## Where the truth is
 
 The specifications are the source of truth and are more detailed than any prompt you will receive. When a request is ambiguous, the spec decides.
@@ -36,6 +46,7 @@ packages/game-craps/      GameModule for craps. Engine + dealer/display/player v
 packages/game-blackjack/  GameModule for blackjack. Engine + dealer/display/player views + virtual exist (M9).
 apps/web/                 Vite + Preact SPA: dealer / display / player shells, sync client, animation runtime, Solo in-process Virtual Dealer, PWA, themes. Exists (M2–M4, M10).
 apps/sync/                Fastify + Socket.IO relay + SQLite persistence + Virtual Dealer. Exists (M3, M6).
+e2e/                      Playwright end-to-end tests, run against a built instance (`pnpm e2e`). Separate from each package's own Vitest unit tests.
 ```
 
 - Tests live next to the code: `src/foo.ts` is tested by `src/foo.test.ts`. Vitest picks up `packages/*/src/**/*.test.ts`, `packages/*/src/**/*.test.tsx`, and `apps/*/src/**/*.test.ts(x)`.
@@ -46,16 +57,19 @@ apps/sync/                Fastify + Socket.IO relay + SQLite persistence + Virtu
 
 Run from the repo root. All of these work on a fresh clone with Node 22 and pnpm 10 and no secrets.
 
+On Node 26+, `dealer-token.test.ts` and `LandingPage.test.tsx` fail because the runtime's own `localStorage` global shadows jsdom's — that is an environment mismatch, not a regression to fix. Use Node 22.
+
 | Purpose | Command | Notes |
 | --- | --- | --- |
 | Install | `pnpm install --frozen-lockfile` | Never `npm install` or `yarn`. Commit `pnpm-lock.yaml` changes with the dependency change. |
 | Typecheck | `pnpm typecheck` | Runs `tsc --noEmit` in every package. Must pass. |
 | Lint | `pnpm lint` | Prettier check. Fix with `pnpm format`. |
 | Test | `pnpm test` | Vitest, all packages, under a few seconds. |
+| E2E | `pnpm e2e` | Playwright, against a production-style build + in-memory sync server. CI's second job; not included in `pnpm check`. |
 | Build | `pnpm build` | Vite web bundle, then `tsc` for sync. |
 | Start | `pnpm start` | Production sync server (`apps/sync/dist/main.js`). |
 | Stamp | `pnpm stamp` | Write `apps/web/dist/version.json` (named `stamp` because `pnpm deploy` is reserved). |
-| Everything | `pnpm check` | typecheck + lint + test. This is what CI runs. Run it before you say you are done. |
+| Everything unit-level | `pnpm check` | typecheck + lint + test. CI's first job. Run it before you say you are done; run `pnpm e2e` too if you touched anything user-facing. |
 | Watch tests | `pnpm test:watch` | Interactive only. |
 
 Integration branch: **`main`**. Work on a feature branch (`feat/<topic>`, `fix/<topic>`) and open a PR against `main`. The shell hook blocks any push to `main`, `master`, or `develop`, and blocks force-push.
@@ -69,6 +83,15 @@ Integration branch: **`main`**. Work on a feature branch (`feat/<topic>`, `fix/<
 - Naming follows the specs exactly (`RESULT_RECORDED`, `BETS_OPENED`, `PlacedBet`, `Settlement`, …). Do not invent synonyms.
 - Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), imperative, one concern per commit. Scope with the package: `feat(game-craps): pass-line state machine`.
 - No `console.log` in library code. Apps use a logger when one exists.
+
+## Scalable graphics (hard rule)
+
+Every screen scales from a 360px phone to a 4K TV, and stays bright and big. There is no allowlist: fix the violation.
+
+- **Graphics are vector.** Every picture, icon, symbol and game marker is inline SVG drawn by a Preact component (`Icon`, `SuitShape`, `NumberDisc`, `Puck`, `PlayingCard`, `Chip`, `Die` in `packages/ui`; `QrCode` in `apps/web/src/sync`; the baccarat roads and the roulette wheel in their game views). No raster images, no `<canvas>`, and no emoji or pictographic Unicode in UI text or CSS `content`. Panels, buttons and borders stay CSS boxes, and text stays text. The only exceptions are PNGs other software requires, never drawn in the app: the three home-screen icons iOS and Android need (`apps/web/public/icon-*.png`, from `icon.svg` and `icon-maskable.svg`) and the link-preview image social sites need (`og-image.png`, from `og-image.svg`). Render them with `pnpm icons`.
+- **Sizes come from the screen or the box.** No fixed px on anything visible, except hairlines (2px or less) and px floors inside `max()` or as the first argument of `clamp()`, like the 44px tap size `--tap`. Size an `<svg>` in CSS, not with `width`/`height` attributes. Phone text is at least 14px.
+- **The TV board scales with no ceiling.** Size everything on the TV from `--u`, 1% of the short side of the box the board is drawn in (the screen, or Solo's display pane), so 4K is exactly twice 1080p. TV text is at least 2.2u (`--t-min`).
+- **Checks.** In `pnpm check`: `apps/web/src/scalable-rule.test.ts` lists every violation with its file and line, and `apps/web/src/styles/theme-contrast.test.ts` holds each theme to its contrast targets. In the e2e job: `e2e/scalable-graphics.spec.ts` plays a round of each game and checks its screens from a 360px phone to a 4K TV and portrait (vector only, no sideways scroll, controls on screen and uncovered, text sizes, 4K at twice 1080p, roulette taps landing on the number drawn).
 
 ## Never
 

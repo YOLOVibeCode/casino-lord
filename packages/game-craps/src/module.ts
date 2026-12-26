@@ -99,6 +99,7 @@ export const crapsModule: GameModule<
   },
 
   playerActions: crapsPlayerActions,
+  drawsPlayerActions: true,
 
   turn(state) {
     if (!state.currentShooterId) return null;

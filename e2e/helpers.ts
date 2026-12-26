@@ -319,49 +319,55 @@ export async function triggerVirtualDeal(dealer: Page): Promise<void> {
   await dealer.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
 }
 
-export async function completeVirtualBlackjackHand(dealer: Page, player: Page): Promise<void> {
-  let stood = false;
-  for (let i = 0; i < 32; i += 1) {
+/** Virtual craps: shooter taps ROLL; dealer page shows reveal/last-result. */
+export async function triggerVirtualShooterRoll(shooter: Page, dealer: Page): Promise<void> {
+  const roll = shooter.getByTestId("shooter-roll");
+  await expect(roll).toBeVisible({ timeout: 10_000 });
+  await expect(roll).toBeEnabled({ timeout: 10_000 });
+  await roll.click();
+  await waitForNextVirtualResult(dealer);
+}
+
+/**
+ * Plays a virtual blackjack round to its result with every player standing on their own
+ * turn. The dealer only deals; it never forces a turn, so this proves the players can act.
+ * Returns how many times each player stood.
+ */
+export async function playVirtualBlackjackRound(dealer: Page, players: Page[]): Promise<number[]> {
+  const stands = players.map(() => 0);
+  for (let i = 0; i < 60; i += 1) {
     if (
       await dealer
         .getByTestId("virtual-last-result")
         .isVisible()
         .catch(() => false)
     ) {
-      return;
+      return stands;
     }
-
-    const stand = player.getByTestId("action-btn-stand");
-    if (
-      !stood &&
-      (await stand.isVisible().catch(() => false)) &&
-      (await stand.isEnabled().catch(() => false))
-    ) {
-      stood = true;
-      await stand.click();
-      await player.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
-      continue;
+    let acted = false;
+    for (const [index, player] of players.entries()) {
+      const stand = player.getByTestId("action-btn-stand");
+      if (
+        (await stand.isVisible().catch(() => false)) &&
+        (await stand.isEnabled().catch(() => false))
+      ) {
+        await stand.click();
+        stands[index]! += 1;
+        acted = true;
+        await player.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
+        break;
+      }
     }
-
+    if (acted) continue;
     const deal = dealer.getByTestId("deal-btn");
     if (await deal.isEnabled().catch(() => false)) {
       await deal.click();
-      await dealer.waitForTimeout(1_200);
-      continue;
-    }
-
-    const force = dealer.getByTestId("force-btn");
-    if (
-      (await force.isVisible().catch(() => false)) &&
-      (await force.isEnabled().catch(() => false))
-    ) {
-      await force.click();
       await dealer.waitForTimeout(VIRTUAL_TRIGGER_GAP_MS);
       continue;
     }
-
     await dealer.waitForTimeout(400);
   }
+  throw new Error(`virtual blackjack round did not finish (stands: ${stands.join(", ")})`);
 }
 
 export async function startFreshSolo(page: Page, game: string): Promise<void> {
@@ -413,20 +419,29 @@ export async function closeBetsIfOpen(dealerPage: Page): Promise<void> {
   }
 }
 
+export async function waitForDealerBetsClosed(dealer: Page): Promise<void> {
+  await expect(dealer.getByTestId("betting-bar").locator(".betting-bar__status")).toContainText(
+    /NO MORE BETS|BETS — idle/,
+    { timeout: 15_000 },
+  );
+}
+
 /** Volatile UI regions excluded from visual regression screenshots. */
 export function screenshotMaskLocators(page: Page) {
   return [
     page.locator(".qr-badge"),
     page.locator('[data-testid="display-qr-badge"]'),
-    page.locator('[data-testid="solo-play-qr"]'),
-    page.locator('[data-testid="solo-display-qr"]'),
     page.locator('[data-testid="betting-countdown"]'),
     page.locator(".betting-strip__bar"),
     page.locator(".display-shell--idle-attract .display-shell__module"),
-    page.locator(".display-shell__animation-overlay"),
-    page.locator(".player-shell__animation-overlay:not(:empty)"),
     page.locator('[data-testid="virtual-pending-ring"]'),
     page.locator('[data-testid="connection-dot"]'),
+    // Changes page every few seconds, so a slow run would catch a different set.
+    page.locator('[data-testid="stat-rotator"]'),
+    // Random per table, and hints that go away after a few seconds.
+    page.locator(".display-shell__header span", { hasText: /^Table / }),
+    page.locator('[data-testid="fs-hint"]'),
+    page.locator('[data-testid="sound-unlock-hint"]'),
   ];
 }
 
@@ -435,10 +450,18 @@ export async function prepareForScreenshot(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * The win-animation overlays cover the whole screen, so masking them blanked the whole
+ * board: hide them instead, and the board under them is what gets compared.
+ */
+const HIDE_ANIMATION_OVERLAYS =
+  ".display-shell__animation-overlay, .player-shell__animation-overlay { visibility: hidden !important; }";
+
 export function screenshotOptions(page: Page) {
   return {
     animations: "disabled" as const,
     caret: "hide" as const,
     mask: screenshotMaskLocators(page),
+    style: HIDE_ANIMATION_OVERLAYS,
   };
 }

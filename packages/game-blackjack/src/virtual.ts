@@ -1,4 +1,4 @@
-import type { Rng, TableEvent, VirtualTrigger } from "@casino-lord/core";
+import type { Rng, SeatedPlayer, TableEvent, VirtualTrigger } from "@casino-lord/core";
 import { dealerMustDraw, handValue, isPair } from "./engine.js";
 import { liveInputToResult } from "./round-state.js";
 import type { BlackjackRules } from "./rules.js";
@@ -38,12 +38,36 @@ function emptyHand(): HandInput {
   return { cards: [], doubled: false, fromSplit: false, surrendered: false, outcome: null };
 }
 
-function initSession(rules: BlackjackRules, rng: Rng, activeSeats: Seat[]): VirtualSession {
+/**
+ * The seats to deal, in table order (SPEC-BLACKJACK §13.4): every seat a player sits in.
+ * With nobody seated (a table without players) the dealer plays one hand, seat 1.
+ */
+function seatsToDeal(
+  rules: BlackjackRules,
+  seated: readonly SeatedPlayer[] | undefined,
+): { activeSeats: Seat[]; seatPlayers: Partial<Record<Seat, string>> } {
+  const seatPlayers: Partial<Record<Seat, string>> = {};
+  for (const { seat, playerId } of seated ?? []) {
+    if ((ALL_SEATS as readonly number[]).includes(seat) && seat <= rules.seats) {
+      seatPlayers[seat as Seat] ??= playerId;
+    }
+  }
+  const activeSeats = ALL_SEATS.filter((s) => seatPlayers[s] !== undefined);
+  return { activeSeats: activeSeats.length > 0 ? activeSeats : [1], seatPlayers };
+}
+
+function initSession(
+  rules: BlackjackRules,
+  rng: Rng,
+  seated: readonly SeatedPlayer[] | undefined,
+): VirtualSession {
+  const { activeSeats, seatPlayers } = seatsToDeal(rules, seated);
   return {
     shoe: buildShoe(rules.decks, rng),
     shoeIndex: 0,
     phase: "deal",
     activeSeats,
+    seatPlayers,
     currentSeat: null,
     currentHandIndex: 0,
     holeDealt: false,
@@ -83,9 +107,14 @@ export function blackjackVirtualStep(input: {
   rng: Rng;
   trigger: VirtualTrigger;
   action?: { playerId: string; action: BlackjackAction };
+  seated?: readonly SeatedPlayer[];
 }): { events: Omit<TableEvent, "seq" | "at">[]; awaiting: "none" | "action" | "trigger" } {
   const { state, rules, rng, trigger, action } = input;
-  let session = state.liveInput.virtual ?? null;
+  // Work on a copy. The state belongs to the caller, and the reducer compares the old
+  // session with the new one to see a turn change and restart the action timer.
+  let session: VirtualSession | null = state.liveInput.virtual
+    ? (JSON.parse(JSON.stringify(state.liveInput.virtual)) as VirtualSession)
+    : null;
   let dealer = [...state.liveInput.dealer];
   let seats = cloneSeats(state.liveInput.seats);
   const events: Omit<TableEvent, "seq" | "at">[] = [];
@@ -99,8 +128,7 @@ export function blackjackVirtualStep(input: {
   };
 
   if (trigger === "deal" && !session) {
-    const activeSeats = (ALL_SEATS.filter((s) => s <= rules.seats).slice(0, 1) as Seat[]) || [1];
-    session = initSession(rules, rng, activeSeats);
+    session = initSession(rules, rng, input.seated);
     for (const seat of session.activeSeats) {
       seats[seat] = [emptyHand()];
     }

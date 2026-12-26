@@ -1,4 +1,5 @@
 import {
+  PLAYER_COLOR_NAMES,
   PLAYER_COLORS,
   isValidTableCode,
   normalizeTableCode,
@@ -9,7 +10,9 @@ import { useLocation, useRoute } from "preact-iso";
 import { PlayerShell } from "../shells/PlayerShell.js";
 import { getTableMeta, joinTablePlayer } from "../sync/api.js";
 import { isSyncConfigured, getSyncBaseUrl } from "../sync/config.js";
-import { describeSyncError, type SyncErrorAction } from "../sync/error-copy.js";
+import { describeSyncError, SYNC_JOIN_TIMEOUT, type SyncErrorAction } from "../sync/error-copy.js";
+import { JoinDiagnosticsPanel } from "../sync/JoinDiagnosticsPanel.js";
+import { appendJoinTrace, type JoinTrace } from "../sync/join-diagnostics.js";
 import { clearPlayerToken, loadPlayerToken, savePlayerToken } from "../sync/player-token.js";
 import { getGame } from "../table/games.js";
 import type { UntypedGameModule } from "../table/module-types.js";
@@ -25,21 +28,6 @@ const NAME_MAX_LENGTH = 16;
 function firstAvailableColor(takenColors: string[]): string {
   return PLAYER_COLORS.find((c) => !takenColors.includes(c)) ?? PLAYER_COLORS[0]!;
 }
-
-const COLOR_LABELS = [
-  "Red",
-  "Blue",
-  "Green",
-  "Orange",
-  "Purple",
-  "Pink",
-  "Teal",
-  "Yellow",
-  "Cyan",
-  "Lime",
-  "Indigo",
-  "Rose",
-];
 
 const ACTION_LABELS: Record<SyncErrorAction, string> = {
   retry: "Try again",
@@ -67,6 +55,26 @@ export function PlayPage(_props: { path?: string }) {
   const [playerName, setPlayerName] = useState("");
   const [takenColors, setTakenColors] = useState<string[]>([]);
   const [bootstrapKey, setBootstrapKey] = useState(0);
+  const [joining, setJoining] = useState(false);
+  const [traces, setTraces] = useState<JoinTrace[]>([]);
+  const [enteredOnTimeout, setEnteredOnTimeout] = useState(false);
+
+  const pushTrace = (event: string, detail?: string): void => {
+    setTraces((prev) => appendJoinTrace(prev, event, detail));
+  };
+
+  const diagnosticsReport = () => ({
+    phase,
+    tableCode: code,
+    href: typeof window !== "undefined" ? window.location.href : "",
+    syncUrl: isSyncConfigured() ? getSyncBaseUrl() : "not-configured",
+    online: typeof navigator !== "undefined" ? navigator.onLine : true,
+    connectionState: store?.getConnectionState() ?? "none",
+    rejectReason: store?.getRejectReason() ?? (joinError || errorCode || null),
+    playerId: store?.getPlayerId() ?? null,
+    traces,
+    userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+  });
 
   useEffect(() => {
     if (!isSyncConfigured()) {
@@ -79,9 +87,31 @@ export function PlayPage(_props: { path?: string }) {
     }
 
     let cancelled = false;
+
     void (async () => {
+      // connectPlayer rejects with the server's own reason (PLAYERS_DISABLED,
+      // SESSION_ENDED, JOINING_CLOSED …). Surface that code instead of letting it
+      // fall through to the lookup catch, which mislabels them TABLE_LOOKUP_FAILED
+      // and sends the player chasing a network problem they do not have.
+      const connectWithToken = async (token: string): Promise<void> => {
+        try {
+          await connectPlayer(token, "", false);
+        } catch (e) {
+          const reason = e instanceof Error ? e.message : "unknown";
+          pushTrace("connect-failed", reason);
+          if (!cancelled) {
+            setErrorPhase(setPhase, setErrorCode, reason);
+          }
+        }
+      };
+
       try {
+        pushTrace("lookup-start", getSyncBaseUrl());
         const meta = await getTableMeta(getSyncBaseUrl(), code);
+        pushTrace(
+          "lookup-ok",
+          `game=${meta.game ?? "?"} playerMode=${meta.participation?.playerMode ?? "?"}`,
+        );
         if (!meta.exists) {
           if (!cancelled) {
             setErrorPhase(setPhase, setErrorCode, "NOT_FOUND");
@@ -105,18 +135,19 @@ export function PlayPage(_props: { path?: string }) {
         if (queryToken) {
           savePlayerToken(code, queryToken);
           stripTokenFromUrl();
-          await connectPlayer(queryToken, "", false);
-          if (!cancelled) return;
+          await connectWithToken(queryToken);
+          return;
         }
 
         const storedToken = loadPlayerToken(code);
         if (storedToken) {
-          await connectPlayer(storedToken, "", false);
-          if (!cancelled) return;
+          await connectWithToken(storedToken);
+          return;
         }
 
         if (!cancelled) setPhase("join");
-      } catch {
+      } catch (e) {
+        pushTrace("lookup-failed", e instanceof Error ? e.message : "unknown");
         if (!cancelled) {
           setErrorPhase(setPhase, setErrorCode, "TABLE_LOOKUP_FAILED");
         }
@@ -135,7 +166,12 @@ export function PlayPage(_props: { path?: string }) {
     history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
   };
 
-  const connectPlayer = async (token: string, displayName: string, pending: boolean) => {
+  const connectPlayer = async (
+    token: string,
+    displayName: string,
+    pending: boolean,
+    knownPlayerId?: string,
+  ) => {
     const resolveModule = (g: import("@casino-lord/core").GameId): UntypedGameModule => {
       const entry = getGame(g);
       if (!entry?.module) throw new Error("UNSUPPORTED_GAME");
@@ -149,7 +185,12 @@ export function PlayPage(_props: { path?: string }) {
       token,
       syncUrl: getSyncBaseUrl(),
       resolveModule,
+      ...(knownPlayerId ? { playerId: knownPlayerId } : {}),
+      onTrace: (event, detail) => {
+        pushTrace(event, detail);
+      },
       onJoinError: (errCode) => {
+        pushTrace("join-error", errCode);
         if (errCode === "BAD_TOKEN") {
           clearStoredAndJoin();
         } else {
@@ -160,16 +201,26 @@ export function PlayPage(_props: { path?: string }) {
 
     try {
       await waitForSyncReady(syncStore);
-    } catch {
-      syncStore.destroy();
-      if (syncStore.getRejectReason() === "BAD_TOKEN") {
+      setEnteredOnTimeout(false);
+    } catch (err) {
+      const reason = syncStore.getRejectReason();
+      const timedOut = err instanceof Error && err.message === SYNC_JOIN_TIMEOUT;
+      if (reason === "BAD_TOKEN") {
+        syncStore.destroy();
         return;
       }
-      throw new Error(syncStore.getRejectReason() ?? "Could not connect");
+      if (!timedOut && reason) {
+        syncStore.destroy();
+        throw new Error(reason);
+      }
+      // HTTP join already created the player. Keep the socket and enter the table
+      // so a stalled phone websocket cannot block the name form forever.
+      pushTrace("enter-without-ready", timedOut ? SYNC_JOIN_TIMEOUT : (reason ?? "unknown"));
+      setEnteredOnTimeout(true);
     }
     savePlayerToken(code, token);
     setStore(syncStore);
-    const pid = syncStore.getPlayerId();
+    const pid = syncStore.getPlayerId() ?? knownPlayerId ?? null;
     const fromLog = pid
       ? syncStore.getComposed().platform.players.find((p) => p.id === pid)?.name
       : undefined;
@@ -208,9 +259,11 @@ export function PlayPage(_props: { path?: string }) {
     return store.subscribe(check);
   }, [store, phase]);
 
+  const [, setDiagTick] = useState(0);
   useEffect(() => {
     if (!store) return;
     const unsub = store.subscribe(() => {
+      setDiagTick((n) => n + 1);
       const reason = store.getRejectReason();
       if (reason === "DECLINED") {
         store.destroy();
@@ -232,16 +285,27 @@ export function PlayPage(_props: { path?: string }) {
       return;
     }
     setJoinError("");
+    setJoining(true);
+    const started = Date.now();
+    pushTrace("http-join-start", `name=${validated.name}`);
     try {
       const result = await joinTablePlayer(getSyncBaseUrl(), code, {
         name: validated.name,
         color,
       });
+      pushTrace(
+        "http-join-ok",
+        `ms=${Date.now() - started} playerId=${result.playerId} pending=${result.pending}`,
+      );
       savePlayerToken(code, result.playerToken);
       setPlayerName(validated.name);
-      await connectPlayer(result.playerToken, validated.name, result.pending);
+      await connectPlayer(result.playerToken, validated.name, result.pending, result.playerId);
     } catch (e) {
-      setJoinError(e instanceof Error ? e.message : "Join failed");
+      const message = e instanceof Error ? e.message : "Join failed";
+      pushTrace("http-join-failed", `ms=${Date.now() - started} ${message}`);
+      setJoinError(message);
+    } finally {
+      setJoining(false);
     }
   };
 
@@ -283,6 +347,7 @@ export function PlayPage(_props: { path?: string }) {
     return (
       <main class="play-page play-page--loading" data-testid="play-page">
         <p>Loading…</p>
+        <JoinDiagnosticsPanel report={diagnosticsReport()} />
       </main>
     );
   }
@@ -293,7 +358,13 @@ export function PlayPage(_props: { path?: string }) {
       <main class="play-page play-page--error" data-testid="play-page">
         <h1 class="play-page__error-title">{copy.title}</h1>
         <p class="play-page__error">{copy.body}</p>
+        {errorCode && (
+          <p class="play-page__error-code" data-testid="play-error-code">
+            {errorCode}
+          </p>
+        )}
         {renderErrorActions(copy.actions)}
+        <JoinDiagnosticsPanel report={diagnosticsReport()} />
       </main>
     );
   }
@@ -325,7 +396,7 @@ export function PlayPage(_props: { path?: string }) {
         <fieldset class="play-page__colors">
           <legend>Colour</legend>
           <div class="play-page__swatch-row">
-            {PLAYER_COLORS.map((c, i) => {
+            {PLAYER_COLORS.map((c) => {
               const isTaken = takenColors.includes(c);
               return (
                 <div key={c} class="play-page__swatch-wrap">
@@ -333,14 +404,14 @@ export function PlayPage(_props: { path?: string }) {
                     type="button"
                     class={`play-page__swatch${color === c ? " play-page__swatch--selected" : ""}${isTaken ? " play-page__swatch--taken" : ""}`}
                     style={{ background: c }}
-                    aria-label={isTaken ? `${COLOR_LABELS[i] ?? c} taken` : (COLOR_LABELS[i] ?? c)}
+                    aria-label={isTaken ? `${PLAYER_COLOR_NAMES[c]} taken` : PLAYER_COLOR_NAMES[c]}
                     aria-pressed={color === c}
                     disabled={isTaken}
                     onClick={() => setColor(c)}
                     data-testid={`color-${c}`}
                   />
                   <span class="play-page__swatch-label">
-                    {isTaken ? "taken" : (COLOR_LABELS[i] ?? c)}
+                    {isTaken ? "taken" : PLAYER_COLOR_NAMES[c]}
                   </span>
                 </div>
               );
@@ -348,6 +419,12 @@ export function PlayPage(_props: { path?: string }) {
           </div>
         </fieldset>
         {joinCopy && <p class="play-page__error">{joinCopy.body}</p>}
+        {joinError && (
+          <p class="play-page__error-code" data-testid="play-join-error-code">
+            {joinError}
+          </p>
+        )}
+        <JoinDiagnosticsPanel report={diagnosticsReport()} />
         <div class="play-page__join-wrap">
           {joinDisabledReason && (
             <p class="play-page__join-hint" data-testid="join-disabled-reason">
@@ -357,11 +434,11 @@ export function PlayPage(_props: { path?: string }) {
           <button
             type="button"
             class="play-page__join"
-            disabled={!nameValidation.ok}
+            disabled={!nameValidation.ok || joining}
             onClick={() => void handleJoin()}
             data-testid="join-btn"
           >
-            Join
+            {joining ? "Joining…" : "Join"}
           </button>
         </div>
       </main>
@@ -375,6 +452,10 @@ export function PlayPage(_props: { path?: string }) {
           Waiting for the dealer to approve
         </p>
         <PlayerShell store={store} playerName={playerName} />
+        {/* The waiting screen has room: diagnostics stay at hand, open after a slow join. */}
+        <div class="play-page__diag">
+          <JoinDiagnosticsPanel report={diagnosticsReport()} defaultOpen={enteredOnTimeout} />
+        </div>
       </main>
     );
   }
@@ -382,6 +463,17 @@ export function PlayPage(_props: { path?: string }) {
   if (phase === "playing" && store) {
     return (
       <main class="play-page play-page--embedded" data-testid="play-page">
+        {/* Diagnostics only after a join that needed them, above the shell, never over it. */}
+        {enteredOnTimeout && (
+          <>
+            <p class="play-page__timeout-banner" data-testid="entered-on-timeout">
+              Joined — still connecting to the live table
+            </p>
+            <div class="play-page__diag">
+              <JoinDiagnosticsPanel report={diagnosticsReport()} />
+            </div>
+          </>
+        )}
         <PlayerShell store={store} playerName={playerName || "Player"} />
       </main>
     );

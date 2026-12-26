@@ -39,8 +39,9 @@ describe("DisplayView", () => {
   it("shows 10-spin history with colour classes", () => {
     renderDisplay("classic");
     expect(screen.getByTestId("history-chip-1")).toBeTruthy();
-    expect(screen.getByTestId("history-chip-0").className).toContain("--green");
-    expect(screen.getByTestId("history-chip-17").className).toContain("--black");
+    expect(screen.getByTestId("history-chip-0").getAttribute("class")).toContain("--green");
+    expect(screen.getByTestId("history-chip-17").getAttribute("class")).toContain("--black");
+    expect(screen.getByTestId("history-chip-17").getAttribute("aria-label")).toBe("17 black");
   });
 
   it("orders hot numbers by hit count", () => {
@@ -58,5 +59,10 @@ describe("DisplayView", () => {
     renderDisplay("classic");
     expect(screen.getByTestId("roulette-wheel")).toBeTruthy();
     expect(document.querySelector('[data-pocket="17"]')).toBeTruthy();
+  });
+
+  it("draws a ball in the winning pocket", () => {
+    renderDisplay("classic");
+    expect(screen.getByTestId("wheel-ball")).toBeTruthy();
   });
 });

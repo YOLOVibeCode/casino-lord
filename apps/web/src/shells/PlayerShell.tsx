@@ -22,6 +22,8 @@ import {
   PlayerBettingContext,
   type BetSlipEntry,
   type PlayerBettingContextValue,
+  Icon,
+  type IconName,
 } from "@casino-lord/ui";
 import { createElement, type ComponentType } from "preact";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -44,6 +46,8 @@ import { isSyncStore, type ConnectionState } from "../table/sync-store-types.js"
 import { routePlayerAct } from "./player-act.js";
 import "./player-shell.css";
 import "./player-settings-sheet.css";
+import { useBottomInset } from "../ui/bottom-inset.js";
+import { randomId } from "../random-id.js";
 
 export interface PlayerShellProps {
   store: TableStore;
@@ -239,11 +243,23 @@ function formatRejectReason(reason: string): string {
   return REJECT_REASON_LABELS[reason] ?? reason.replace(/_/g, " ").toLowerCase();
 }
 
-const FOOTER_TABS: Array<{ id: FooterTab; label: string; ariaLabel: string; title: string }> = [
-  { id: "history", label: "🕐 History", ariaLabel: "History", title: "History" },
-  { id: "leaderboard", label: "🏆 Leaderboard", ariaLabel: "Leaderboard", title: "Leaderboard" },
-  { id: "rules", label: "📋 Rules", ariaLabel: "Rules", title: "Rules" },
-  { id: "info", label: "ℹ Info", ariaLabel: "Information", title: "Information" },
+const FOOTER_TABS: Array<{
+  id: FooterTab;
+  icon: IconName;
+  label: string;
+  ariaLabel: string;
+  title: string;
+}> = [
+  { id: "history", icon: "history", label: "History", ariaLabel: "History", title: "History" },
+  {
+    id: "leaderboard",
+    icon: "trophy",
+    label: "Leaderboard",
+    ariaLabel: "Leaderboard",
+    title: "Leaderboard",
+  },
+  { id: "rules", icon: "rules", label: "Rules", ariaLabel: "Rules", title: "Rules" },
+  { id: "info", icon: "info", label: "Info", ariaLabel: "Information", title: "Information" },
 ];
 
 export function buildHistoryRows(
@@ -336,6 +352,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastKind, setToastKind] = useState<"error" | "success">("error");
   const [activeTab, setActiveTab] = useState<FooterTab>("play");
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const [settlementFlash, setSettlementFlash] = useState<"win" | "lose" | null>(null);
   const [settlementByZone, setSettlementByZone] = useState<Record<string, "win" | "lose">>({});
   const [settlementSummary, setSettlementSummary] = useState<string | null>(null);
@@ -676,7 +694,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   }, [deviceSettings.haptics]);
 
   const addPending = useCallback(
-    (betType: string) => {
+    (betType: string, target?: unknown) => {
       hapticTap();
       if (!ensureOnlineForBet()) return;
       if (!module || !playerId || !openRound || !me) return;
@@ -704,10 +722,11 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       setPendingBets((prev) => [
         ...prev,
         {
-          clientId: crypto.randomUUID(),
+          clientId: randomId(),
           type: betType,
           label: betLabel(module.bets, betType),
           amount: selectedDenom,
+          ...(target !== undefined ? { target } : {}),
         },
       ]);
     },
@@ -782,7 +801,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       void store.emit({
         type: "BET_PLACED",
         bet: {
-          id: crypto.randomUUID(),
+          id: randomId(),
           playerId,
           roundId: openRound.id,
           type: item.pending.type,
@@ -857,7 +876,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       void store.emit({
         type: "BET_PLACED",
         bet: {
-          id: crypto.randomUUID(),
+          id: randomId(),
           playerId,
           roundId: openRound.id,
           type: payload.type,
@@ -1113,10 +1132,31 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       ? "Offline — bets can't be placed"
       : "Reconnecting…";
 
+  const blocked = !module || playerRemoved || playerPending || !me || !bettingContext;
+  useBottomInset([bottomBarRef, footerRef], `${activeTab}:${blocked}`);
+
   if (!module) {
     return (
       <div class="player-shell" data-testid="player-shell">
         <p>Loading…</p>
+      </div>
+    );
+  }
+
+  // An empty log means the live table has not arrived yet — this phone joined
+  // over HTTP while the socket was still down. That is a connection problem, not
+  // the dealer sitting on an approval, and `playerPending` below cannot tell the
+  // two apart (`!player` is true either way).
+  if (!store.events.some((e) => e.type === "TABLE_CREATED")) {
+    return (
+      <div class="player-shell player-shell--blocked" data-testid="player-shell">
+        <div class="player-shell__blocked-card" data-testid="player-connecting">
+          <p>Connecting to the table…</p>
+          <p>You are in. The live table has not come through yet.</p>
+          <button type="button" class="player-shell__home" onClick={() => route("/")}>
+            Home
+          </button>
+        </div>
       </div>
     );
   }
@@ -1182,7 +1222,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const playerActions = module.playerActions ?? [];
 
   return (
-    <div class="player-shell" data-testid="player-shell">
+    <div class={`player-shell game-${module.id}`} data-testid="player-shell">
       <div ref={overlayRef} class="player-shell__animation-overlay" aria-hidden="true">
         <AnimationLayer segments={activeSegments} />
       </div>
@@ -1206,7 +1246,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             data-testid="player-bankroll"
             aria-label={`Balance ${bankroll} chips`}
           >
-            Balance ⛁ {displayBankroll.toLocaleString()}
+            Balance <Icon name="chip" /> {displayBankroll.toLocaleString()}
           </span>
         )}
         <span class="player-shell__code">{store.code}</span>
@@ -1217,7 +1257,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
           data-testid="player-settings-open"
           onClick={() => setSettingsOpen(true)}
         >
-          ⚙
+          <Icon name="settings" />
         </button>
       </header>
 
@@ -1305,7 +1345,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
               })}
             </main>
 
-            <div class="player-shell__bottom" data-testid="player-bottom-bar">
+            <div class="player-shell__bottom" data-testid="player-bottom-bar" ref={bottomBarRef}>
               {toastMsg && (
                 <div
                   class={`player-shell__toast${toastKind === "success" ? " player-shell__toast--success" : ""}`}
@@ -1319,12 +1359,12 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
                     aria-label="Dismiss"
                     onClick={() => setToastMsg(null)}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               )}
 
-              {isMyTurn && playerActions.length > 0 && (
+              {isMyTurn && playerActions.length > 0 && !module.drawsPlayerActions && (
                 <ActionButtons
                   actions={playerActions.map((a) => ({
                     id: a.id,
@@ -1442,8 +1482,11 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         )}
 
         {activeTab === "rules" && (
-          <div class="player-shell__panel player-shell__panel--readonly" data-testid="player-rules">
-            <RulesView rules={rules} onChange={() => {}} />
+          <div class="player-shell__panel" data-testid="player-rules">
+            {/* Read-only: the panel scrolls, the controls inside are disabled. */}
+            <fieldset class="player-shell__readonly" disabled>
+              <RulesView rules={rules} onChange={() => {}} />
+            </fieldset>
           </div>
         )}
 
@@ -1460,6 +1503,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       </PlayerBettingContext.Provider>
 
       <footer
+        ref={footerRef}
         class="player-shell__footer"
         role="tablist"
         aria-label="Player sections"
@@ -1482,7 +1526,10 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             title={tab.title}
             onClick={() => setActiveTab(tab.id)}
           >
-            {tab.label}
+            <span class="player-shell__tab-inner with-icon">
+              <Icon name={tab.icon} />
+              <span>{tab.label}</span>
+            </span>
           </button>
         ))}
         {activeTab !== "play" && (
@@ -1491,7 +1538,10 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             class="player-shell__tab player-shell__tab--back"
             onClick={() => setActiveTab("play")}
           >
-            ← Bets
+            <span class="player-shell__tab-inner with-icon">
+              <Icon name="back" />
+              <span>Bets</span>
+            </span>
           </button>
         )}
       </footer>

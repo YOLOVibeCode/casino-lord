@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useMemo, useRef } from "preact/hooks";
 import { useDialogA11y } from "../shells/use-dialog-a11y.js";
-import { qrDataUrl } from "./qr.js";
+import { QrCode } from "./QrCode.js";
 import "./qr-dialog.css";
 
 export interface QrEntry {
@@ -28,12 +28,7 @@ export function buildQrDialogEntries(opts: {
   return [{ label: "Join (Player)", url: joinUrl }, ...entries];
 }
 
-function entriesKey(entries: QrEntry[]): string {
-  return entries.map((e) => `${e.label}:${e.url}:${e.warning ?? ""}`).join("|");
-}
-
 export function QrDialog({ entries, onClose, playerModeOn, joinUrl }: QrDialogProps) {
-  const [images, setImages] = useState<Record<string, string>>({});
   const panelRef = useRef<HTMLDivElement>(null);
   const { dialogProps } = useDialogA11y({
     panelRef,
@@ -48,25 +43,6 @@ export function QrDialog({ entries, onClose, playerModeOn, joinUrl }: QrDialogPr
     return buildQrDialogEntries(opts);
   }, [entries, playerModeOn, joinUrl]);
 
-  const stableKey = useMemo(() => entriesKey(displayEntries), [displayEntries]);
-  const displayEntriesRef = useRef(displayEntries);
-  displayEntriesRef.current = displayEntries;
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const next: Record<string, string> = {};
-      for (const entry of displayEntriesRef.current) {
-        if (!entry.url) continue;
-        next[entry.label] = await qrDataUrl(entry.url);
-      }
-      if (!cancelled) setImages(next);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [stableKey]);
-
   return (
     <div class="qr-dialog__backdrop" data-testid="qr-dialog" onClick={onClose}>
       <div ref={panelRef} class="qr-dialog" {...dialogProps} onClick={(e) => e.stopPropagation()}>
@@ -75,8 +51,10 @@ export function QrDialog({ entries, onClose, playerModeOn, joinUrl }: QrDialogPr
           <section key={entry.label} class="qr-dialog__entry">
             <h3>{entry.label}</h3>
             {entry.warning && <p class="qr-dialog__warning">{entry.warning}</p>}
-            {images[entry.label] && (
-              <img src={images[entry.label]} alt={`QR for ${entry.label}`} data-testid="qr-image" />
+            {entry.url && (
+              <div class="qr-dialog__code">
+                <QrCode value={entry.url} label={`QR for ${entry.label}`} testId="qr-image" />
+              </div>
             )}
             <code class="qr-dialog__url">{entry.url}</code>
           </section>

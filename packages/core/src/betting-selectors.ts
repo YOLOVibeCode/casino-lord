@@ -126,6 +126,34 @@ export function sortPlayers(
   }
 }
 
+/** A player in a seat, as a seat game's virtual dealer sees the table. */
+export interface SeatedPlayer {
+  seat: number;
+  playerId: string;
+}
+
+/**
+ * The players sitting in seats, in seat order: admitted (active or away) players with a
+ * seat. If two claim one seat, the first to join keeps it. This is where people sit,
+ * not what they bet, so a virtual dealer may deal by it (SPEC-BLACKJACK §13.4) and still
+ * never see a wager.
+ */
+export function seatedPlayers(players: readonly Player[]): SeatedPlayer[] {
+  const bySeat = new Map<number, Player>();
+  for (const player of players) {
+    if (player.status !== "active" && player.status !== "away") continue;
+    const seat = player.seat;
+    if (seat === undefined || !Number.isInteger(seat) || seat <= 0) continue;
+    const holder = bySeat.get(seat);
+    if (!holder || Date.parse(player.joinedAt) < Date.parse(holder.joinedAt)) {
+      bySeat.set(seat, player);
+    }
+  }
+  return [...bySeat.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([seat, player]) => ({ seat, playerId: player.id }));
+}
+
 export interface LeaderboardEntry {
   playerId: string;
   name: string;

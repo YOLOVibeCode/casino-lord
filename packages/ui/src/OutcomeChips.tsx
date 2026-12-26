@@ -1,3 +1,4 @@
+import { readableTextOn } from "./contrast.js";
 import type { OutcomeChipDef } from "./types.js";
 import { useLongPress } from "./use-long-press.js";
 import "./outcome-chips.css";
@@ -26,7 +27,7 @@ function OutcomeChipButton({
     <button
       type="button"
       class="outcome-chips__chip"
-      style={{ background: chip.color }}
+      style={{ background: chip.color, color: readableTextOn(chip.color) }}
       aria-label={chip.ariaLabel}
       data-testid={`outcome-chip-${chip.id}`}
       onPointerDown={(e) => press.startPress(e as unknown as PointerEvent)}

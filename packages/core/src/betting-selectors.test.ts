@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canUndoResult, getSettlementTicker, sortPlayers } from "./betting-selectors.js";
+import {
+  canUndoResult,
+  getSettlementTicker,
+  seatedPlayers,
+  sortPlayers,
+} from "./betting-selectors.js";
 import { initialPlatformState } from "./platform-state.js";
 import type { Player } from "./data-model.js";
 
@@ -119,5 +124,45 @@ describe("betting selectors", () => {
     };
     const sorted = sortPlayers(players, state, "bankroll");
     expect(sorted.map((p) => p.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("seatedPlayers", () => {
+  const player = (
+    id: string,
+    seat: number | undefined,
+    status: Player["status"],
+    joinedAt: string,
+  ): Player => ({
+    id,
+    name: id,
+    color: "#E53935",
+    ...(seat !== undefined ? { seat } : {}),
+    status,
+    joinedAt,
+  });
+
+  it("lists admitted players with a seat, in seat order", () => {
+    const players = [
+      player("cy", 5, "active", "2026-01-01T00:00:03.000Z"),
+      player("ana", 2, "active", "2026-01-01T00:00:01.000Z"),
+      player("ben", 3, "away", "2026-01-01T00:00:02.000Z"),
+      player("dee", undefined, "active", "2026-01-01T00:00:04.000Z"),
+      player("eve", 4, "pending", "2026-01-01T00:00:05.000Z"),
+      player("fay", 6, "removed", "2026-01-01T00:00:06.000Z"),
+    ];
+    expect(seatedPlayers(players)).toEqual([
+      { seat: 2, playerId: "ana" },
+      { seat: 3, playerId: "ben" },
+      { seat: 5, playerId: "cy" },
+    ]);
+  });
+
+  it("gives a seat two players claim to the one who joined first", () => {
+    const players = [
+      player("late", 1, "active", "2026-01-01T00:00:09.000Z"),
+      player("early", 1, "active", "2026-01-01T00:00:01.000Z"),
+    ];
+    expect(seatedPlayers(players)).toEqual([{ seat: 1, playerId: "early" }]);
   });
 });

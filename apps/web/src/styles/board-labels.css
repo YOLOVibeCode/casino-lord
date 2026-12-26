@@ -12,7 +12,7 @@ html[data-board-language="ZH"]
   .display-view__bead
   .display-view__road-label::before {
   content: "珠盘";
-  font-size: 0.75rem;
+  font-size: var(--t-min, 0.75rem);
   line-height: normal;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -24,7 +24,7 @@ html[data-board-language="ZH"]
   .display-view__big-road-wrap
   .display-view__road-label::before {
   content: "大路";
-  font-size: 0.75rem;
+  font-size: var(--t-min, 0.75rem);
   line-height: normal;
   font-weight: 700;
   letter-spacing: 0.05em;

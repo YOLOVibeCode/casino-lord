@@ -1,4 +1,4 @@
-import { CardPicker, OutcomeChips } from "@casino-lord/ui";
+import { CardPicker, OutcomeChips, PlayingCard } from "@casino-lord/ui";
 import type { PickedCard } from "@casino-lord/ui";
 import type { Emit, Player, TableEvent, TableMeta } from "@casino-lord/core";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
@@ -17,7 +17,7 @@ import type {
   SeatOutcome,
   Suit,
 } from "../types.js";
-import { formatCardGlyph, handTotalLabel, isRedSuit } from "./card-display.js";
+import { cardLabel, handTotalLabel, isRedSuit } from "./card-display.js";
 import { deriveSeatIntents } from "./seat-intents.js";
 import "./blackjack-tokens.css";
 import "./dealer-view.css";
@@ -228,6 +228,7 @@ function tapHaptic(enabled: boolean): void {
 export function DealerView({
   state,
   rules,
+  table,
   emit,
   record,
   events = [],
@@ -300,14 +301,21 @@ export function DealerView({
     setPickerTarget(null);
   };
 
+  // Auto-advance opens the picker for the next round's first card, as it does after each
+  // card (SPEC-PLATFORM-v2 §10.1), when that is the dealer's next step: after a round
+  // entered with cards, at a table where nobody bets. After a quick-entry round the dealer
+  // is not entering cards; where players bet the next step is the betting round, and the
+  // picker would cover the dealer's betting controls. A tap on a slot opens it any time.
+  const playersBet = table.participation.playerMode === "on";
   useEffect(() => {
     const prev = prevResultsCountRef.current;
     const curr = state.rounds.length;
     prevResultsCountRef.current = curr;
-    if (autoAdvance && curr > prev) {
+    const last = state.rounds[curr - 1]?.data;
+    if (autoAdvance && curr > prev && !playersBet && (last?.dealer.cards.length ?? 0) > 0) {
       setTimeout(() => openPicker({ kind: "dealer", index: 0 }), 0);
     }
-  }, [state.rounds.length, autoAdvance]);
+  }, [state.rounds, autoAdvance, playersBet]);
 
   const handleUndoLast = () => {
     tapHaptic(haptics);
@@ -498,16 +506,18 @@ export function DealerView({
                   isHolePlaceholder
                     ? `Dealer hole card, face down${slotAriaSuffix(isNext)}`
                     : card
-                      ? `Dealer card ${i + 1}, ${formatCardGlyph(card)}${slotAriaSuffix(isNext)}`
+                      ? `Dealer card ${i + 1}, ${cardLabel(card)}${slotAriaSuffix(isNext)}`
                       : `Dealer card ${i + 1}, empty${slotAriaSuffix(isNext)}`
                 }
                 onClick={() => openPicker(target)}
               >
-                {!isHolePlaceholder && card ? (
-                  formatCardGlyph(card)
-                ) : !isHolePlaceholder ? (
+                {isHolePlaceholder ? (
+                  <PlayingCard faceDown size="md" />
+                ) : card ? (
+                  <PlayingCard rank={card.rank} suit={card.suit} size="md" />
+                ) : (
                   <span class="dealer-view__slot-plus">+</span>
-                ) : null}
+                )}
               </button>
             );
           })}
@@ -587,13 +597,13 @@ export function DealerView({
                         data-testid={`seat-${activeSeat}-hand-${hi}-slot-${ci}`}
                         aria-label={
                           card
-                            ? `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, ${formatCardGlyph(card)}${slotAriaSuffix(isNext)}`
+                            ? `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, ${cardLabel(card)}${slotAriaSuffix(isNext)}`
                             : `Seat ${activeSeat} hand ${hi + 1} card ${ci + 1}, empty${slotAriaSuffix(isNext)}`
                         }
                         onClick={() => openPicker(target)}
                       >
                         {card ? (
-                          formatCardGlyph(card)
+                          <PlayingCard rank={card.rank} suit={card.suit} size="md" />
                         ) : (
                           <span class="dealer-view__slot-plus">+</span>
                         )}

@@ -1,0 +1,43 @@
+.number-disc {
+  display: block;
+  flex: none;
+  width: var(--disc-size, 2.5em);
+  height: var(--disc-size, 2.5em);
+}
+
+.number-disc__value {
+  fill: #ffffff;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-weight: 800;
+}
+
+.number-disc__ring {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1.6;
+}
+
+.number-disc--red .number-disc__face {
+  fill: var(--color-red, #e8243c);
+}
+
+.number-disc--black .number-disc__face {
+  fill: var(--color-black, #1b2029);
+}
+
+.number-disc--black .number-disc__ring {
+  stroke: var(--color-black-ring, #e6e8ec);
+  stroke-width: 2.2;
+}
+
+.number-disc--green .number-disc__face {
+  fill: var(--color-green, #12a65a);
+}
+
+.number-disc--void .number-disc__face {
+  fill: var(--color-push, #5f6b78);
+}

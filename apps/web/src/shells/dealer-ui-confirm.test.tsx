@@ -58,7 +58,7 @@ describe("DealerShell UI confirm", () => {
     await waitFor(() => {
       const btn = screen.getByTestId("confirm-btn");
       expect(btn.getAttribute("aria-disabled")).not.toBe("true");
-      expect(btn.textContent).toContain("✓ CONFIRM BANKER 9");
+      expect(btn.textContent).toContain("CONFIRM BANKER 9");
     });
   });
 });

@@ -57,3 +57,16 @@
   color: inherit;
   font-size: max(1rem, 16px);
 }
+
+.player-settings-sheet__feedback {
+  width: 100%;
+  min-height: max(2.75rem, 44px);
+  margin-top: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

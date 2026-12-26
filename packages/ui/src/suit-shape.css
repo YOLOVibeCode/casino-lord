@@ -1,0 +1,27 @@
+.suit-shape {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  fill: currentColor;
+}
+
+/* On dark panels a red suit needs a lighter red than the one printed on a card face. */
+.suit-shape--red {
+  color: var(--suit-red-on-dark, #ff6b78);
+}
+
+.card-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.05em;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.card-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.45em;
+}

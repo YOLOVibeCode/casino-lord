@@ -3,6 +3,7 @@ import {
   commitFor,
   createSeededRng,
   hexToBytes,
+  seatedPlayers,
   triggerForKind,
   type ComposedState,
   type Rng,
@@ -10,6 +11,7 @@ import {
   type VirtualTrigger,
 } from "@casino-lord/core";
 import type { UntypedGameModule } from "./module-types.js";
+import { randomId } from "../random-id.js";
 
 export interface ScheduledEvent {
   event: Omit<TableEvent, "seq" | "at">;
@@ -158,7 +160,7 @@ export class VirtualDealer {
     newSeriesId?: string,
   ): Omit<TableEvent, "seq" | "at">[] {
     const ended = this.endSeriesEvent();
-    const nextSeriesId = newSeriesId ?? crypto.randomUUID();
+    const nextSeriesId = newSeriesId ?? randomId();
     const newSeed = randomSeed();
     this.state = {
       seriesId: nextSeriesId,
@@ -204,7 +206,7 @@ export class VirtualDealer {
     const moduleState = composed.module;
     const defaultTrigger = triggerForKind(module.virtual.kind);
 
-    const stepInput = {
+    const stepInput: Parameters<NonNullable<UntypedGameModule["virtual"]>["step"]>[0] = {
       state: moduleState,
       rules,
       rng: this.loggingRng(),
@@ -214,10 +216,11 @@ export class VirtualDealer {
           : defaultTrigger,
       session: this.state.session,
       seriesId: this.state.seriesId,
+      seated: seatedPlayers(composed.platform.players),
       ...(request.mode === "action" || request.mode === "force-action"
-        ? { action: { playerId: request.playerId, action: request.action } }
+        ? { action: { playerId: request.playerId, action: request.action as never } }
         : {}),
-    } as Parameters<NonNullable<UntypedGameModule["virtual"]>["step"]>[0];
+    };
 
     const out = module.virtual.step(stepInput);
 

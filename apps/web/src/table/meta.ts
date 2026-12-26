@@ -1,9 +1,5 @@
 import type { ComposedState, GameModule, TableEvent, TableMeta } from "@casino-lord/core";
-import { getCurrentSeriesResults } from "@casino-lord/core";
-
-export function countSeries(events: TableEvent[]): number {
-  return events.filter((e) => e.type === "SERIES_STARTED").length;
-}
+import { countSeries, getCurrentSeriesResults } from "@casino-lord/core";
 
 export function currentSeriesStartedAt(events: TableEvent[]): string {
   const starts = events.filter((e) => e.type === "SERIES_STARTED");
@@ -26,7 +22,7 @@ export function buildTableMeta<State>(
   module: GameModule<unknown, unknown, unknown, State>,
   _state: State,
 ): TableMeta {
-  const seriesNumber = Math.max(1, countSeries(events));
+  const seriesNumber = countSeries(events);
   const resultCount = getCurrentSeriesResults(composed.platform).length;
 
   return {

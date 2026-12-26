@@ -1,9 +1,12 @@
 import type { AnimationStyle } from "@casino-lord/core";
 import { createElement } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useMemo, useRef } from "preact/hooks";
 import { ChipsSegment } from "./chips-segment.js";
+import { useEffectBox } from "./effect-box.js";
+import { runFrames } from "./frames.js";
 import type { Point } from "./measure-path.js";
 import { SpinSegment } from "./spin-segment.js";
+import { burstField, confettiField, sparkAt } from "./sparks.js";
 import type { TimelinePhase } from "./scheduler.js";
 import "./animation-layer.css";
 
@@ -25,148 +28,80 @@ export interface AnimationLayerProps {
   onShakeChange?: (active: boolean, durationMs: number) => void;
 }
 
-const PARTICLE_CAP = 60;
+/** Fallback size unit before the box is measured (it is measured before the first paint). */
+const DEFAULT_UNIT = 8;
 
-function particleCount(intensity: 1 | 2 | 3): number {
-  return Math.min(PARTICLE_CAP, 20 * intensity);
-}
-
-function BurstCanvas({
+/**
+ * Sparks drawn as SVG: a burst of discs flying out, or confetti strips falling. The SVG's
+ * viewBox is the overlay's own size, so anchors (measured in overlay px) land exactly, and
+ * every size comes from the overlay's unit. Marks move from elapsed time on each frame.
+ */
+function SparksSvg({
+  kind,
   color,
   intensity,
   durationMs,
   anchor,
 }: {
+  kind: "burst" | "particles";
   color: string;
   intensity: 1 | 2 | 3;
   durationMs: number;
   anchor?: Point;
 }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<SVGSVGElement>(null);
+  const box = useEffectBox(ref);
+  const field = useMemo(() => {
+    if (!box) return null;
+    return kind === "burst"
+      ? burstField(box, intensity, anchor)
+      : confettiField(box, intensity, anchor);
+    // Anchor is compared by value: a new object with the same point is the same effect.
+  }, [box, kind, intensity, anchor?.x, anchor?.y]);
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    const cx = anchor?.x ?? rect.width / 2;
-    const cy = anchor?.y ?? rect.height / 2;
-    const count = particleCount(intensity);
-    const particles = Array.from({ length: count }, (_, i) => {
-      const angle = (i / count) * Math.PI * 2;
-      const speed = 80 + intensity * 40;
-      return {
-        x: cx,
-        y: cy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-      };
-    });
-
-    const start = performance.now();
-    let frame = 0;
-
-    const tick = (now: number): void => {
-      const elapsed = now - start;
-      if (elapsed >= durationMs) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return;
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const alpha = 1 - elapsed / durationMs;
-      ctx.fillStyle = color;
-      ctx.globalAlpha = alpha;
-
-      for (const p of particles) {
-        p.x += (p.vx * 16) / 1000;
-        p.y += (p.vy * 16) / 1000;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 2 + intensity, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [anchor?.x, anchor?.y, color, durationMs, intensity]);
-
-  return <canvas class="animation-layer__canvas" data-style="burst" ref={ref} aria-hidden="true" />;
-}
-
-function ParticlesCanvas({
-  color,
-  intensity,
-  durationMs,
-  anchor,
-}: {
-  color: string;
-  intensity: 1 | 2 | 3;
-  durationMs: number;
-  anchor?: Point;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    const originX = anchor?.x ?? rect.width / 2;
-    const originY = anchor?.y ?? rect.height * 0.2;
-    const count = particleCount(intensity);
-    const particles = Array.from({ length: count }, () => ({
-      x: originX + (Math.random() - 0.5) * 40,
-      y: originY,
-      vx: (Math.random() - 0.5) * 120,
-      vy: 60 + Math.random() * 160,
-      spin: Math.random() * Math.PI,
-    }));
-
-    const start = performance.now();
-    let frame = 0;
-
-    const tick = (now: number): void => {
-      const elapsed = now - start;
-      if (elapsed >= durationMs) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return;
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 1 - elapsed / durationMs;
-
-      for (const p of particles) {
-        p.x += (p.vx * 16) / 1000;
-        p.y += (p.vy * 16) / 1000;
-        p.spin += 0.05;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.spin);
-        ctx.fillRect(-3, -1, 6, 2);
-        ctx.restore();
-      }
-
-      frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [anchor?.x, anchor?.y, color, durationMs, intensity]);
+    const group = ref.current?.querySelector(".animation-layer__sparks");
+    if (!group || !field) return;
+    const marks = Array.from(group.children);
+    return runFrames(
+      durationMs,
+      (ms) => {
+        group.setAttribute("opacity", String(1 - ms / durationMs));
+        field.sparks.forEach((spark, i) => {
+          const p = sparkAt(spark, ms);
+          marks[i]?.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${p.angle})`);
+        });
+      },
+      () => group.setAttribute("opacity", "0"),
+    );
+  }, [field, durationMs]);
 
   return (
-    <canvas class="animation-layer__canvas" data-style="particles" ref={ref} aria-hidden="true" />
+    <svg
+      class="animation-layer__svg"
+      data-style={kind}
+      ref={ref}
+      aria-hidden="true"
+      {...(box ? { viewBox: `0 0 ${box.width} ${box.height}` } : {})}
+      style={{ "--anim-color": color }}
+    >
+      <g class="animation-layer__sparks">
+        {field?.sparks.map((spark, i) =>
+          kind === "burst" ? (
+            <circle key={i} r={field.width / 2} transform={`translate(${spark.x0} ${spark.y0})`} />
+          ) : (
+            <rect
+              key={i}
+              x={-field.width / 2}
+              y={-field.height / 2}
+              width={field.width}
+              height={field.height}
+              transform={`translate(${spark.x0} ${spark.y0}) rotate(${spark.angle0})`}
+            />
+          ),
+        )}
+      </g>
+    </svg>
   );
 }
 
@@ -189,12 +124,21 @@ function PathSvg({
   durationMs: number;
   path: Point[];
 }) {
-  const stroke = 4 + intensity * 2;
+  const ref = useRef<SVGSVGElement>(null);
+  const box = useEffectBox(ref);
+  const u = box?.unit ?? DEFAULT_UNIT;
+  const stroke = u * (0.5 + 0.25 * intensity);
   const d = pathD(path);
   const head = path[path.length - 1];
 
   return (
-    <svg class="animation-layer__svg" data-style={style} aria-hidden="true">
+    <svg
+      class="animation-layer__svg"
+      data-style={style}
+      ref={ref}
+      aria-hidden="true"
+      {...(box ? { viewBox: `0 0 ${box.width} ${box.height}` } : {})}
+    >
       <path
         class="animation-layer__path-glow"
         d={d}
@@ -212,8 +156,8 @@ function PathSvg({
           class="animation-layer__dragon-head"
           cx={head.x}
           cy={head.y}
-          rx={8 + intensity * 2}
-          ry={5 + intensity}
+          rx={u * (1 + 0.25 * intensity)}
+          ry={u * (0.625 + 0.125 * intensity)}
           style={{ "--anim-color": color }}
         />
       )}
@@ -243,7 +187,8 @@ function StyleSegment({ segment }: { segment: ActiveSegment }) {
       );
     case "burst":
       return (
-        <BurstCanvas
+        <SparksSvg
+          kind="burst"
           color={segment.color}
           intensity={segment.intensity}
           durationMs={segment.durationMs}
@@ -260,7 +205,8 @@ function StyleSegment({ segment }: { segment: ActiveSegment }) {
       );
     case "particles":
       return (
-        <ParticlesCanvas
+        <SparksSvg
+          kind="particles"
           color={segment.color}
           intensity={segment.intensity}
           durationMs={segment.durationMs}

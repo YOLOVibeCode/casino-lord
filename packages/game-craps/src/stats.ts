@@ -38,19 +38,19 @@ export function crapsStats(state: CrapsState, rules: CrapsRules): StatRow[] {
   }
 
   return [
-    { label: "Shooter rolls", value: String(shooter.rollCount) },
-    { label: "Points made", value: String(shooter.pointsMade) },
+    { label: "Shooter rolls", value: String(shooter.rollCount), key: true },
+    { label: "Points made", value: String(shooter.pointsMade), key: true },
     { label: "Distinct points", value: String(shooter.distinctPointsMade.length) },
-    { label: "Rolls since point", value: String(shooter.rollsSincePoint) },
+    { label: "Rolls since point", value: String(shooter.rollsSincePoint), key: true },
     {
       label: "Hard ways",
       value: `4:${shooter.hardWays["4"]} 6:${shooter.hardWays["6"]} 8:${shooter.hardWays["8"]} 10:${shooter.hardWays["10"]}`,
     },
     { label: "Small progress", value: shooter.ats.small.join(",") || "—" },
     { label: "Tall progress", value: shooter.ats.tall.join(",") || "—" },
-    { label: "Table rolls", value: String(table.rolls) },
-    { label: "Shooters", value: String(table.shooters) },
-    { label: "Longest hand", value: String(table.longestHand) },
+    { label: "Table rolls", value: String(table.rolls), key: true },
+    { label: "Shooters", value: String(table.shooters), key: true },
+    { label: "Longest hand", value: String(table.longestHand), key: true },
     { label: "Most points/hand", value: String(table.mostPointsMade) },
     { label: "Sevens", value: `${actualSevens} / ${expectedSevens.toFixed(1)} exp` },
     { label: "Distribution", value: distributionNote },

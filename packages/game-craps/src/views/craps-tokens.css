@@ -1,12 +1,19 @@
+.game-craps,
 .craps-display {
-  --craps-gold: #d4af37;
-  --craps-cream: #ede6d6;
-  --craps-red: #d7263d;
-  --craps-orange: #e08a1e;
-  --craps-purple: #8e5bd9;
-  --craps-surface: #0f172a;
-  --craps-panel: #1e293b;
-  --craps-border: #334155;
+  --craps-gold: var(--gold-accent);
+  --craps-cream: var(--text-primary);
+  --craps-red: var(--color-red);
+  --craps-orange: var(--color-warning);
+  --craps-purple: #9b6dff;
+  --craps-surface: var(--panel-sunken);
+  --craps-panel: var(--panel-raised);
+  --craps-border: var(--line);
+  --craps-felt: var(--felt-top);
+  --craps-felt-border: var(--gold-hairline);
+  --craps-fg: var(--text-primary);
+}
+
+.craps-display {
   color: var(--craps-cream);
   font-family: system-ui, sans-serif;
 }

@@ -1,48 +1,48 @@
-.result-detail {
+.game-roulette .result-detail {
   padding: 1rem;
   background: var(--roulette-panel);
 }
 
-.result-detail__outcome {
+.game-roulette .result-detail__outcome {
   font-size: 1.5rem;
   font-weight: 700;
   margin-bottom: 0.75rem;
 }
 
-.result-detail__outcome--red {
+.game-roulette .result-detail__outcome--red {
   color: var(--roulette-red);
 }
 
-.result-detail__outcome--black {
+.game-roulette .result-detail__outcome--black {
   color: #e5e7eb;
 }
 
-.result-detail__outcome--green {
+.game-roulette .result-detail__outcome--green {
   color: var(--roulette-green);
 }
 
-.result-detail__outcome--void {
+.game-roulette .result-detail__outcome--void {
   color: var(--roulette-void);
 }
 
-.result-detail__note {
+.game-roulette .result-detail__note {
   margin: 0;
   color: #9ca3af;
 }
 
-.result-detail__props {
+.game-roulette .result-detail__props {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.35rem 1rem;
   margin: 0;
 }
 
-.result-detail__props dt {
+.game-roulette .result-detail__props dt {
   color: #9ca3af;
-  font-size: 0.85rem;
+  font-size: max(0.875rem, 14px);
 }
 
-.result-detail__props dd {
+.game-roulette .result-detail__props dd {
   margin: 0;
   font-weight: 600;
 }

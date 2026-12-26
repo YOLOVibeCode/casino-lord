@@ -87,16 +87,16 @@ export const blackjackBets: BetCatalogue<
     const mainIds = new Set<BlackjackBetId>(["main", "double", "split"]);
     const main = bets.filter((b) => mainIds.has(b.type as BlackjackBetId));
     const side = bets.filter((b) => !mainIds.has(b.type as BlackjackBetId));
-    const seatSet = new Set(main.map((b) => b.target?.seat).filter((s) => s !== undefined));
-
+    // The label is the name alone: the dealer's bar and the TV strip add the amount and
+    // the number of bets after it, as for every game.
     return [
       {
-        label: `MAIN ${main.reduce((a, b) => a + b.amount, 0)} (${seatSet.size})`,
+        label: "MAIN",
         amount: main.reduce((a, b) => a + b.amount, 0),
         count: main.length,
       },
       {
-        label: `SIDE ${side.reduce((a, b) => a + b.amount, 0)}`,
+        label: "SIDE",
         amount: side.reduce((a, b) => a + b.amount, 0),
         count: side.length,
       },
