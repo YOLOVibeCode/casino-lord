@@ -9,8 +9,17 @@ import {
   waitForDealerBetsClosed,
 } from "./helpers.js";
 
+/**
+ * The dice are random. The come-out roll decides the pass line one time in three; after a
+ * point each roll decides with a chance of 9/36 to 11/36. The chance of no decision in N
+ * rolls is about 1 in 197 for N = 16 (this test once failed that way), and about 1 in 120
+ * million for N = 60.
+ */
+const MAX_ROLLS = 60;
+
 test("sync virtual craps shooter rolls until pass-line settlement", async ({ browser }) => {
-  test.setTimeout(180_000);
+  // Up to MAX_ROLLS rolls of about 2–3 s each; a decision usually comes within a few.
+  test.setTimeout(300_000);
 
   const session = await setupSyncedTable(browser, {
     game: "craps",
@@ -41,7 +50,9 @@ test("sync virtual craps shooter rolls until pass-line settlement", async ({ bro
   const passLineDecision =
     /Decision: (?:natural|craps|point made|seven out)|— (?:natural|craps|point made|seven out)\b/i;
   let decided = false;
-  for (let i = 0; i < 16; i += 1) {
+  let rolls = 0;
+  for (let i = 0; i < MAX_ROLLS; i += 1) {
+    rolls = i + 1;
     await closeBetsIfOpen(dealer);
     await waitForDealerBetsClosed(dealer);
     await triggerVirtualShooterRoll(ana, dealer);
@@ -56,11 +67,16 @@ test("sync virtual craps shooter rolls until pass-line settlement", async ({ bro
       break;
     }
   }
-  expect(decided).toBe(true);
+  test
+    .info()
+    .annotations.push({ type: "rolls to a pass-line decision", description: String(rolls) });
+  expect(decided, `no pass-line decision in ${MAX_ROLLS} rolls`).toBe(true);
 
   await expect(dealer.getByTestId("virtual-last-result")).toContainText(passLineDecision);
   await expect(display.getByTestId("virtual-board-tag")).toBeVisible();
-  await expect(display.getByTestId("last-roll-dice")).toBeVisible();
+  // The TV shows the decided roll's dice. (It used to find the dealer's live dice here
+  // instead: a recorded roll's live input lingered, and now it clears.)
+  await expect(display.getByTestId("last-roll").getByRole("img")).toHaveCount(2);
 
   await closeSyncedSession(session);
 });

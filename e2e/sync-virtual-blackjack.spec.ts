@@ -2,15 +2,17 @@ import { expect, test } from "@playwright/test";
 import {
   closeBetsIfOpen,
   closeSyncedSession,
-  completeVirtualBlackjackHand,
   expectDisplaySettlement,
   openBets,
   placeFeltBet,
+  playVirtualBlackjackRound,
   setupSyncedTable,
   waitForVirtualResult,
 } from "./helpers.js";
 
-test("sync virtual blackjack deals seat 1 and settles after the turn", async ({ browser }) => {
+test("sync virtual blackjack deals every seated player, who each play their own turn", async ({
+  browser,
+}) => {
   test.setTimeout(150_000);
 
   const session = await setupSyncedTable(browser, {
@@ -39,10 +41,17 @@ test("sync virtual blackjack deals seat 1 and settles after the turn", async ({ 
   await placeFeltBet(ben, "felt-zone-main");
   await closeBetsIfOpen(dealer);
 
-  const settlement = expectDisplaySettlement(display, "Ana", "any", ana, 120_000);
-  await completeVirtualBlackjackHand(dealer, ana);
+  const anaSettled = expectDisplaySettlement(display, "Ana", "any", ana, 120_000);
+  const benSettled = expectDisplaySettlement(display, "Ben", "any", ben, 120_000);
+  const stands = await playVirtualBlackjackRound(dealer, [ana, ben]);
   await waitForVirtualResult(dealer);
-  await settlement;
+  await anaSettled;
+  await benSettled;
+  // Both seats were dealt (SPEC-BLACKJACK §13.4), and the TV shows each one's cards.
+  for (const seat of [1, 2]) {
+    await expect(display.getByTestId(`seat-${seat}-hand-0`).getByRole("img")).not.toHaveCount(0);
+  }
+  test.info().annotations.push({ type: "stands (Ana, Ben)", description: stands.join(", ") });
   await expect(display.getByTestId("virtual-board-tag")).toBeVisible();
   await expect(display.getByTestId("display-view")).toBeVisible();
 

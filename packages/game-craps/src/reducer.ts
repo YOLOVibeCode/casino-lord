@@ -1,7 +1,13 @@
 import type { TableEvent } from "@casino-lord/core";
 import { normalizeResult } from "./engine.js";
 import type { CrapsRules } from "./rules.js";
-import { initialState, rebuildFromResults, resetShooterScope, withLiveInput } from "./state.js";
+import {
+  initialState,
+  rebuildFromResults,
+  resetShooterScope,
+  shooterStartsWithout,
+  withLiveInput,
+} from "./state.js";
 import { assignShooter, passDice, rotateShooterAfterSevenOut } from "./shooter.js";
 import type { CrapsLiveInput, CrapsResult, CrapsState } from "./types.js";
 
@@ -47,19 +53,24 @@ export function reduce(state: CrapsState, event: TableEvent, rules: CrapsRules):
         shooterOrder: state.shooterOrder,
         seriesLabel: state.seriesLabel,
         table: state.table,
+        ...(state.shooterStarts !== undefined ? { shooterStarts: state.shooterStarts } : {}),
       });
     }
 
     case "RESULT_UNDONE":
     case "RESULT_DELETED": {
+      const removed = state.results.findIndex((r) => r.id === event.resultId);
+      if (removed < 0) return state;
       const results = state.results
         .filter((r) => r.id !== event.resultId)
         .map((r) => ({ id: r.id, data: r as CrapsResult }));
+      const shooterStarts = shooterStartsWithout(state.shooterStarts, removed);
       return rebuildFromResults(results, rules, {
         currentShooterId: state.currentShooterId,
         shooterOrder: state.shooterOrder,
         seriesLabel: state.seriesLabel,
         table: state.table,
+        ...(shooterStarts !== undefined ? { shooterStarts } : {}),
       });
     }
 
@@ -76,6 +87,7 @@ export function reduce(state: CrapsState, event: TableEvent, rules: CrapsRules):
         shooterOrder: state.shooterOrder,
         seriesLabel: state.seriesLabel,
         table: state.table,
+        ...(state.shooterStarts !== undefined ? { shooterStarts: state.shooterStarts } : {}),
       });
     }
 

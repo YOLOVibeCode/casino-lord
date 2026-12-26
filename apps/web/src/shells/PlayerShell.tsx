@@ -693,7 +693,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   }, [deviceSettings.haptics]);
 
   const addPending = useCallback(
-    (betType: string) => {
+    (betType: string, target?: unknown) => {
       hapticTap();
       if (!ensureOnlineForBet()) return;
       if (!module || !playerId || !openRound || !me) return;
@@ -725,6 +725,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
           type: betType,
           label: betLabel(module.bets, betType),
           amount: selectedDenom,
+          ...(target !== undefined ? { target } : {}),
         },
       ]);
     },

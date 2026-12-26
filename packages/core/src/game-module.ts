@@ -4,6 +4,7 @@ import type { BetCatalogue } from "./betting.js";
 import type { Settlement } from "./betting.js";
 import type { PlacedBet, Series } from "./data-model.js";
 import type { BettingRound } from "./data-model.js";
+import type { SeatedPlayer } from "./betting-selectors.js";
 import type { TableEvent } from "./events.js";
 import type { GameId } from "./types.js";
 import type {
@@ -100,6 +101,11 @@ export interface GameModule<Rules, Result, LiveInput, State, BetTarget = unknown
       action?: { playerId: string; action: Action };
       session?: unknown;
       seriesId?: string;
+      /**
+       * Who sits where, in seat order (`seatedPlayers`), for games with `seats`. A seat
+       * game deals to these seats. It is never a bet: the step must not see wagers.
+       */
+      seated?: readonly SeatedPlayer[];
     }): {
       events: Omit<TableEvent, "seq" | "at">[];
       awaiting: "none" | "action" | "trigger";

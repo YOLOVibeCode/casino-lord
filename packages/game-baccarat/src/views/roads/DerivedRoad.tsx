@@ -36,8 +36,7 @@ export function DerivedRoad({
 }: DerivedRoadProps) {
   const displayGrid = predictions ?? grid;
   const baseCols = grid.cols;
-  const totalCols = Math.max(displayGrid.cols, 1);
-  const { ref } = useRoadScroll(displayGrid.cols);
+  const { ref, cols: totalCols } = useRoadScroll(displayGrid.cols, displayGrid.rows);
 
   return (
     <div class="derived-road" data-testid={`derived-road-${variant}`}>
@@ -47,7 +46,9 @@ export function DerivedRoad({
           {Array.from({ length: displayGrid.rows }, (_, row) =>
             Array.from({ length: totalCols }, (_, col) => {
               const cell = displayGrid.cells[row]?.[col];
-              const isPrediction = predictions !== undefined && col >= baseCols;
+              // Only the two columns after the road are predictions; past them is empty grid.
+              const isPrediction =
+                predictions !== undefined && col >= baseCols && col < displayGrid.cols;
               const predSide: "B" | "P" | undefined = isPrediction
                 ? col === baseCols
                   ? "B"
@@ -58,7 +59,7 @@ export function DerivedRoad({
                   key={`${row}-${col}`}
                   row={row}
                   col={col}
-                  isNew={newColCount > 0 && !isPrediction && col >= baseCols - newColCount}
+                  isNew={newColCount > 0 && col >= baseCols - newColCount && col < baseCols}
                   {...(isPrediction ? { class: "derived-road__prediction" } : {})}
                   label={
                     cell

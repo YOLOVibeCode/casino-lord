@@ -8,7 +8,7 @@ import { blackjackConfirm } from "../confirm.js";
 import { reduce } from "../reducer.js";
 import { DEFAULT_BLACKJACK_RULES } from "../rules.js";
 import { initialState } from "../state.js";
-import type { Card } from "../types.js";
+import type { BlackjackResult, Card } from "../types.js";
 import { DealerView } from "./DealerView.js";
 
 const TABLE: TableMeta = {
@@ -400,5 +400,66 @@ describe("DealerView", () => {
     });
 
     expect(screen.queryByTestId("seat-intent-3")).toBeNull();
+  });
+
+  describe("after a recorded round, with auto-advance on", () => {
+    const rules = DEFAULT_BLACKJACK_RULES;
+    const carded: BlackjackResult = {
+      dealer: { cards: [c("10"), c("7")], total: 17, bust: false, blackjack: false },
+      seats: {},
+      depth: "outcomes",
+      dealerError: false,
+    };
+    const quick: BlackjackResult = {
+      dealer: { cards: [], total: 20, bust: false, blackjack: false },
+      seats: {},
+      depth: "quick",
+      dealerError: false,
+    };
+
+    async function pickerAfterRound(result: BlackjackResult, table: TableMeta) {
+      let state = initialState(rules);
+      const view = (s: typeof state) => (
+        <DealerView state={s} rules={rules} table={table} emit={vi.fn()} record={vi.fn()} />
+      );
+      const { rerender } = render(view(state));
+      state = reduce(
+        state,
+        {
+          seq: 1,
+          at: "2026-01-01T00:00:01.000Z",
+          type: "RESULT_RECORDED",
+          result: {
+            id: "r1",
+            index: 0,
+            recordedAt: "2026-01-01T00:00:01.000Z",
+            quick: result.depth === "quick",
+            source: "physical",
+            by: "dealer",
+            data: result,
+          },
+        },
+        rules,
+      );
+      rerender(view(state));
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+      return screen.queryByTestId("card-picker");
+    }
+
+    it("opens the picker for the next up card after a round entered with cards", async () => {
+      expect(await pickerAfterRound(carded, TABLE)).not.toBeNull();
+    });
+
+    it("leaves it closed after a quick-entry round", async () => {
+      expect(await pickerAfterRound(quick, TABLE)).toBeNull();
+    });
+
+    it("leaves it closed where players bet, so the betting controls stay free", async () => {
+      const playersTable: TableMeta = {
+        ...TABLE,
+        participation: { ...TABLE.participation, playerMode: "on" },
+      };
+      expect(await pickerAfterRound(carded, playersTable)).toBeNull();
+    });
   });
 });
