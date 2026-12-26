@@ -154,18 +154,25 @@ export class TableRegistry {
     }
     this.repository.saveEvent(code, appended.event);
 
+    // Every log opens with its first series, as in Solo, so the dealer's New Shoe / Session /
+    // Shooter always starts the next one (SPEC.md §8.6).
+    const seriesId = crypto.randomUUID();
+    let seriesEvent = {
+      type: "SERIES_STARTED",
+      seriesId,
+      label: module.seriesLabel,
+    } as Omit<TableEvent, "seq" | "at">;
     if (participation.outcomeSource === "virtual") {
-      const seriesId = crypto.randomUUID();
       const dealer = new VirtualDealer(code, seriesId);
       this.virtualDealers.set(code, dealer);
       this.persistVirtualDealer(code);
-      const seriesEvent = dealer.startSeriesEvent(module.seriesLabel);
-      const seriesAppended = table.appendEvent(seriesEvent, `server-series-${code}`, at);
-      if (seriesAppended.kind !== "new") {
-        throw new Error("unexpected duplicate on series start");
-      }
-      this.repository.saveEvent(code, seriesAppended.event);
+      seriesEvent = dealer.startSeriesEvent(module.seriesLabel);
     }
+    const seriesAppended = table.appendEvent(seriesEvent, `server-series-${code}`, at);
+    if (seriesAppended.kind !== "new") {
+      throw new Error("unexpected duplicate on series start");
+    }
+    this.repository.saveEvent(code, seriesAppended.event);
 
     this.tables.set(code, table);
     return { code, dealerToken, table };

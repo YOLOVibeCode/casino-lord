@@ -31,7 +31,7 @@ describe("currentSeriesCommit", () => {
 });
 
 describe("buildTableMeta", () => {
-  it("moves to the next shoe at a synced table, whose log has no start for the first", () => {
+  it("moves to the next shoe at a synced table saved without a start for the first", () => {
     const module = asUntypedModule(baccaratModule);
     let n = 0;
     const store = createTableStore({
@@ -45,7 +45,7 @@ describe("buildTableMeta", () => {
       const composed = store.getComposed();
       return buildTableMeta(composed, events, module, composed.module).seriesNumber;
     };
-    // The server's log for the same table: only the first SERIES_STARTED is missing.
+    // The log an older server saved for the same table: only the first SERIES_STARTED is missing.
     const synced = (): TableEvent[] => store.events.filter((_, i) => i !== 1);
 
     store.record({ outcome: "B" }, { quick: true });

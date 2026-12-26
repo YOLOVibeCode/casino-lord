@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { closeBetsIfOpen, createTable, openBets, parseBankroll } from "./helpers.js";
+import {
+  closeBetsIfOpen,
+  closeSyncedSession,
+  createTable,
+  openBets,
+  parseBankroll,
+  setupSyncedTable,
+} from "./helpers.js";
 
 test("sync baccarat with player buy-in, bet, and banker settlement", async ({ browser }) => {
   const landing = await browser.newPage();
@@ -65,7 +72,6 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
     { timeout: 10_000 },
   );
 
-  // A synced table's log has no series start for its first shoe (SPEC.md §8.1, §8.6).
   await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 1");
   await dealer.getByTestId("menu-btn").click();
   await dealer.getByTestId("menu-new-series").click();
@@ -76,4 +82,20 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
   await dealer.close();
   await display.close();
   await player.close();
+});
+
+test("New Shoe before the first hand moves the dealer and the TV to Shoe 2", async ({
+  browser,
+}) => {
+  const session = await setupSyncedTable(browser, { players: [] });
+  const { dealer, display } = session;
+  await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 1");
+  await expect(display.getByTestId("display-shell")).toContainText("Shoe 1");
+
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-new-series").click();
+  await dealer.getByTestId("confirm-sheet-confirm").click();
+  await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 2");
+  await expect(display.getByTestId("display-shell")).toContainText("Shoe 2");
+  await closeSyncedSession(session);
 });

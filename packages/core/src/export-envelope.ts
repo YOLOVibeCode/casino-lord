@@ -53,9 +53,10 @@ export interface SeriesStart {
 /**
  * Where each series begins, in order: series n is entry n - 1.
  *
- * A synced table with a physical dealer has no SERIES_STARTED until the dealer first taps
- * New Shoe / Session / Shooter (SPEC.md §8.1, §8.6), so results recorded before any start are
- * series 1. Everything that numbers series must read them from here.
+ * Every new table's log opens with its first SERIES_STARTED. Synced tables with a physical
+ * dealer saved before the server wrote it have none until the dealer first taps New Shoe /
+ * Session / Shooter (SPEC.md §8.6), so results recorded before any start are series 1.
+ * Everything that numbers series must read them from here.
  */
 export function listSeriesStarts(events: readonly TableEvent[]): SeriesStart[] {
   const starts: SeriesStart[] = [];
