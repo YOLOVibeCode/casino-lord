@@ -5,32 +5,8 @@ import { getSyncBaseUrl } from "../sync/config.js";
 import { saveDealerToken } from "../sync/dealer-token.js";
 import { QrCode } from "../sync/QrCode.js";
 import { tableUrl } from "../sync/urls.js";
+import { CopyButton } from "../ui/CopyButton.js";
 import "./table-created.css";
-
-function CopyButton(props: { text: string; label: string; testId: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(props.text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // clipboard unavailable
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      class="table-created__copy"
-      data-testid={props.testId}
-      onClick={() => void handleCopy()}
-    >
-      {copied ? "Copied" : props.label}
-    </button>
-  );
-}
 
 export function TableCreatedPage(_props: { path?: string }) {
   const { params, query } = useRoute();
@@ -93,7 +69,12 @@ export function TableCreatedPage(_props: { path?: string }) {
         <p class="table-created__code" data-testid="table-code">
           {code}
         </p>
-        <CopyButton text={code} label="Copy code" testId="copy-table-code" />
+        <CopyButton
+          class="table-created__copy"
+          text={code}
+          label="Copy code"
+          testId="copy-table-code"
+        />
       </div>
 
       <ol class="table-created__next" data-testid="table-created-next-steps">
@@ -106,7 +87,12 @@ export function TableCreatedPage(_props: { path?: string }) {
         <section>
           <h2>Display QR</h2>
           {qrReady && qrButton(displayUrl, "Display QR", "display-qr")}
-          <CopyButton text={displayUrl} label="Copy Display URL" testId="copy-display-url" />
+          <CopyButton
+            class="table-created__copy"
+            text={displayUrl}
+            label="Copy Display URL"
+            testId="copy-display-url"
+          />
           <a href={displayUrl} data-testid="open-display">
             Open Display here
           </a>
@@ -114,7 +100,12 @@ export function TableCreatedPage(_props: { path?: string }) {
         <section>
           <h2>Dealer QR</h2>
           {qrReady && qrButton(dealerUrl, "Dealer QR", "dealer-qr")}
-          <CopyButton text={dealerUrl} label="Copy Dealer URL" testId="copy-dealer-url" />
+          <CopyButton
+            class="table-created__copy"
+            text={dealerUrl}
+            label="Copy Dealer URL"
+            testId="copy-dealer-url"
+          />
           <a href={dealerUrl} data-testid="open-dealer">
             Open Dealer here
           </a>
@@ -127,7 +118,12 @@ export function TableCreatedPage(_props: { path?: string }) {
           <section>
             <h2>Player QR</h2>
             {qrButton(playUrl, "Player QR", "play-qr")}
-            <CopyButton text={playUrl} label="Copy Join URL" testId="copy-play-url" />
+            <CopyButton
+              class="table-created__copy"
+              text={playUrl}
+              label="Copy Join URL"
+              testId="copy-play-url"
+            />
             <a href={playUrl} data-testid="open-play">
               Open Join here
             </a>

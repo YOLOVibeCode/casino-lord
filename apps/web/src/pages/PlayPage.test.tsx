@@ -57,6 +57,7 @@ import { rouletteModule, DEFAULT_ROULETTE_RULES } from "@casino-lord/game-roulet
 import { getTableMeta, joinTablePlayer } from "../sync/api.js";
 import { describeSyncError, SYNC_JOIN_TIMEOUT } from "../sync/error-copy.js";
 import { PlayPage } from "./PlayPage.js";
+import { UiProviders } from "../ui/test-providers.js";
 import { createTableStore } from "../table/store.js";
 import { asUntypedModule } from "../table/module-types.js";
 
@@ -103,11 +104,13 @@ function buildMockStore(options?: {
 function renderPlayPage(path = "/play/K7X2PQ") {
   window.history.replaceState({}, "", path);
   render(
-    <LocationProvider>
-      <Router>
-        <PlayPage path="/play/:code" />
-      </Router>
-    </LocationProvider>,
+    <UiProviders>
+      <LocationProvider>
+        <Router>
+          <PlayPage path="/play/:code" />
+        </Router>
+      </LocationProvider>
+    </UiProviders>,
   );
 }
 

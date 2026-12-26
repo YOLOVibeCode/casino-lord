@@ -1,5 +1,6 @@
 import { Icon } from "@casino-lord/ui";
 import { useState } from "preact/hooks";
+import { CopyButton } from "../ui/CopyButton.js";
 import { formatJoinDiagnostics, type JoinDiagnosticReport } from "./join-diagnostics.js";
 
 export function JoinDiagnosticsPanel({
@@ -10,18 +11,7 @@ export function JoinDiagnosticsPanel({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const [copied, setCopied] = useState(false);
   const text = formatJoinDiagnostics(report);
-
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <section class="join-diag" data-testid="join-diagnostics">
@@ -42,14 +32,12 @@ export function JoinDiagnosticsPanel({
           <pre class="join-diag__pre" data-testid="join-diagnostics-text">
             {text}
           </pre>
-          <button
-            type="button"
+          <CopyButton
             class="join-diag__copy"
-            data-testid="join-diagnostics-copy"
-            onClick={() => void copy()}
-          >
-            {copied ? "Copied" : "Copy diagnostics"}
-          </button>
+            text={text}
+            label="Copy diagnostics"
+            testId="join-diagnostics-copy"
+          />
         </div>
       )}
     </section>

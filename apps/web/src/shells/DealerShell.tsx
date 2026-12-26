@@ -39,6 +39,7 @@ import "../ui/sheet.css";
 import "./dealer-shell.css";
 import { openFeedback } from "../feedback.js";
 import { useBottomInset } from "../ui/bottom-inset.js";
+import { copyText } from "../copy-text.js";
 import { randomId } from "../random-id.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
@@ -404,11 +405,10 @@ export function DealerShell({
 
         const resultCount = getCurrentSeriesResults(store.getComposed().platform).length;
         const successMessage = opts?.toastMessage ?? `Export copied — ${resultCount} results`;
-        try {
-          await navigator.clipboard.writeText(text);
+        if (await copyText(text)) {
           toast.success(successMessage, { testId: "dealer-toast" });
           setMenuOpen(false);
-        } catch {
+        } else {
           await prompt({
             title: "Export",
             label: "Copy this text manually",
