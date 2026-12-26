@@ -402,7 +402,7 @@ export function DealerShell({
           });
         }
 
-        const resultCount = countSeriesResults(store.events);
+        const resultCount = getCurrentSeriesResults(store.getComposed().platform).length;
         const successMessage = opts?.toastMessage ?? `Export copied — ${resultCount} results`;
         try {
           await navigator.clipboard.writeText(text);

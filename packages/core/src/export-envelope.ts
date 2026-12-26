@@ -90,6 +90,21 @@ export function sliceEventsForSeries(events: TableEvent[], seriesNumber: number)
   return events.slice(startIdx, endIdx);
 }
 
+/** A series' results as they stand: undone and deleted ones gone, edited ones as edited. */
+function standingResults(slice: readonly TableEvent[]): ResultEnvelope<unknown>[] {
+  let results: ResultEnvelope<unknown>[] = [];
+  for (const event of slice) {
+    if (event.type === "RESULT_RECORDED") {
+      results.push(event.result);
+    } else if (event.type === "RESULT_EDITED") {
+      results = results.map((r) => (r.id === event.result.id ? event.result : r));
+    } else if (event.type === "RESULT_UNDONE" || event.type === "RESULT_DELETED") {
+      results = results.filter((r) => r.id !== event.resultId);
+    }
+  }
+  return results;
+}
+
 export function buildSeriesFromEvents<R>(
   events: TableEvent[],
   seriesNumber: number,
@@ -110,15 +125,6 @@ export function buildSeriesFromEvents<R>(
 
   const seriesId = startEvent?.seriesId ?? `series-${seriesNumber}`;
 
-  const results = slice
-    .filter((e) => e.type === "RESULT_RECORDED")
-    .map((e) => {
-      if (e.type !== "RESULT_RECORDED") {
-        throw new Error("unreachable");
-      }
-      return e.result;
-    });
-
   const endEvent = slice.find((e) => e.type === "SERIES_ENDED");
 
   return {
@@ -130,7 +136,7 @@ export function buildSeriesFromEvents<R>(
     ...(endEvent?.type === "SERIES_ENDED" && endEvent.seed !== undefined
       ? { seed: endEvent.seed }
       : {}),
-    results: results as ResultEnvelope<R>[],
+    results: standingResults(slice) as ResultEnvelope<R>[],
     rounds: [],
   };
 }
