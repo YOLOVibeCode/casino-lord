@@ -7,7 +7,9 @@ import {
   buildBetsView,
   buildLeaderboard,
   buyInByPlayerFromEvents,
+  getCurrentRound,
   getCurrentSeriesResults,
+  getRoundBets,
   type ResultEnvelope,
 } from "@casino-lord/core";
 import type { UntypedGameModule } from "../table/module-types.js";
@@ -121,11 +123,14 @@ export function DealerShell({
     module.virtual?.kind === "wheel" ? "SPIN" : module.virtual?.kind === "dice" ? "ROLL" : "DEAL";
   const awaitingPlayerAction =
     virtualTable && virtualStatus?.awaiting === "action" && virtualStatus.turnPlayerId;
-  const confirmState = module.confirm(composed.module, rules);
-
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
   const [editingEnvelope, setEditingEnvelope] = useState<ResultEnvelope<unknown> | null>(null);
+  const roundToSettle = editingEnvelope
+    ? composed.platform.rounds.find((r) => r.resultId === editingEnvelope.id)
+    : getCurrentRound(composed.platform);
+  const roundBets = roundToSettle ? getRoundBets(composed.platform, roundToSettle.id) : [];
+  const confirmState = module.confirm(composed.module, rules, roundBets);
   const toast = useToast();
   const { confirm } = useConfirm();
   const { prompt } = usePrompt();
@@ -665,6 +670,7 @@ export function DealerShell({
             table,
             events: store.events,
             players: composed.platform.players,
+            roundBets,
             emit: (body: Parameters<typeof store.emit>[0]) => {
               if (body.type === "LIVE_INPUT") betting.onDealerEntry();
               store.emit(body);

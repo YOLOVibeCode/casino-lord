@@ -62,6 +62,30 @@ function settleMainLike(
   }
 }
 
+/**
+ * True when the round says nothing about how this bet ended: the dealer recorded only a total,
+ * or missed the seat, or never entered the cards a side bet is about. Nobody has lost such a
+ * bet, so the stake goes back (SPEC-BLACKJACK §13.6 settles per hand, and there is no hand).
+ * A dealer blackjack still decides the main bets, and insurance needs only the dealer's hand.
+ */
+function isUndecided(
+  type: BlackjackBetId,
+  hand: HandInput | undefined,
+  result: BlackjackResult,
+): boolean {
+  switch (type) {
+    case "insurance":
+      return false;
+    case "perfect_pairs":
+    case "twenty_one_plus_three":
+      return !hand || hand.cards.length < 2;
+    case "even_money":
+      return !hand?.outcome;
+    default:
+      return !hand?.outcome && !result.dealer.blackjack;
+  }
+}
+
 function dealerBlackjackLossScope(rules: BlackjackRules, hand: HandInput): number {
   if (rules.peek) {
     if (hand.doubled || hand.fromSplit) return 0;
@@ -78,6 +102,7 @@ export function settleBlackjack(input: SettleInput): Settlement<BlackjackBetTarg
     const hand = getHand(result, bet.target);
     const handIndex = bet.target.handIndex ?? 0;
     const outcome = hand?.outcome ?? null;
+    if (isUndecided(bet.type as BlackjackBetId, hand, result)) return push(bet.id, bet.amount);
 
     switch (bet.type as BlackjackBetId) {
       case "even_money":

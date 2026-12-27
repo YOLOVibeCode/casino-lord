@@ -1,3 +1,5 @@
+import type { PlacedBet } from "@casino-lord/core";
+import type { BlackjackBetTarget } from "./bet-target.js";
 import type { BlackjackRules } from "./rules.js";
 import { computeDealerFromCards, resolveRoundSeats, validateDealerPlay } from "./engine.js";
 import type { BlackjackLiveInput, BlackjackResult, EntryDepth, HandInput, Seat } from "./types.js";
@@ -16,6 +18,25 @@ function countResolvedSeats(seats: Partial<Record<Seat, HandInput[]>>): number {
     if (hands?.some((h) => h.outcome !== null || h.cards.length > 0)) n++;
   }
   return n;
+}
+
+/** The seats these bets are on, in seat order. */
+export function seatsWithBets(bets: readonly PlacedBet<BlackjackBetTarget>[]): Seat[] {
+  const seats = new Set<Seat>();
+  for (const bet of bets) {
+    if (bet.target) seats.add(bet.target.seat);
+  }
+  return [...seats].sort((a, b) => a - b);
+}
+
+/** Of the seats these bets are on, those whose result the dealer has yet to enter. */
+export function seatsAwaitingResult(
+  bets: readonly PlacedBet<BlackjackBetTarget>[],
+  seats: Partial<Record<Seat, HandInput[]>>,
+): Seat[] {
+  return seatsWithBets(bets).filter(
+    (seat) => !seats[seat]?.some((h) => h.outcome !== null || h.cards.length > 0),
+  );
 }
 
 function countOutcomes(seats: Partial<Record<Seat, HandInput[]>>): {

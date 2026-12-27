@@ -44,7 +44,12 @@ export interface GameModule<Rules, Result, LiveInput, State, BetTarget = unknown
 
   initialState(rules: Rules): State;
   reduce(state: State, event: TableEvent, rules: Rules): State;
-  confirm(state: State, rules: Rules): ConfirmState<Result> | null;
+  /** `bets`: the bets this result will settle, for games that must enter a result per bet. */
+  confirm(
+    state: State,
+    rules: Rules,
+    bets?: readonly PlacedBet<BetTarget>[],
+  ): ConfirmState<Result> | null;
 
   DealerView: Component<{
     state: State;

@@ -1,10 +1,12 @@
 import { CardPicker, OutcomeChips, PlayingCard } from "@casino-lord/ui";
 import type { PickedCard } from "@casino-lord/ui";
-import type { Emit, Player, TableEvent, TableMeta } from "@casino-lord/core";
+import type { Emit, PlacedBet, Player, TableEvent, TableMeta } from "@casino-lord/core";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { BlackjackBetTarget } from "../bet-target.js";
 import { rankPoints } from "../cards.js";
 import { canSplit, handValue, validateDealerPlay } from "../engine.js";
 import { parseQuickDealerToken } from "../quick-entry.js";
+import { seatsWithBets } from "../round-state.js";
 import type { BlackjackRules } from "../rules.js";
 import type { BlackjackState } from "../state.js";
 import type {
@@ -214,6 +216,7 @@ export interface DealerViewProps {
   record: (result: BlackjackResult, opts: { quick: boolean }) => void;
   events?: readonly TableEvent[];
   players?: readonly Player[];
+  roundBets?: readonly PlacedBet<BlackjackBetTarget>[];
   autoAdvance?: boolean;
   expressMode?: boolean;
   haptics?: boolean;
@@ -233,6 +236,7 @@ export function DealerView({
   record,
   events = [],
   players = [],
+  roundBets = [],
   autoAdvance = true,
   expressMode = true,
   haptics = false,
@@ -358,6 +362,10 @@ export function DealerView({
     hands?.some((h) => h.outcome !== null || h.cards.length > 0),
   );
 
+  // A total alone pays nobody: with bets down, the dealer enters each seat's result instead.
+  const betSeats = seatsWithBets(roundBets);
+  const quickEntryBlocked = hasSeatDetail || betSeats.length > 0;
+
   const handleCommit = (picked: PickedCard) => {
     if (!pickerTarget) return;
     const card = toCard(picked);
@@ -442,7 +450,7 @@ export function DealerView({
   };
 
   const handleQuickDealer = (id: string) => {
-    if (hasSeatDetail) return;
+    if (quickEntryBlocked) return;
     const result = parseQuickDealerToken(id);
     if (result) record(result, { quick: true });
   };
@@ -687,11 +695,19 @@ export function DealerView({
         </div>
       )}
 
+      {betSeats.length > 0 && !hasSeatDetail && (
+        <p class="dealer-view__quick-note" data-testid="quick-entry-note">
+          Bets on seat {betSeats.join(", ")}. Tap how each seat did, then enter the dealer's cards.
+        </p>
+      )}
+
       <div
-        class={`dealer-view__quick-entry${hasSeatDetail ? " dealer-view__quick-entry--disabled" : ""}`}
-        {...(hasSeatDetail
+        class={`dealer-view__quick-entry${quickEntryBlocked ? " dealer-view__quick-entry--disabled" : ""}`}
+        {...(quickEntryBlocked
           ? {
-              title: "Seat entries present — enter the dealer's cards and confirm",
+              title: hasSeatDetail
+                ? "Seat entries present — enter the dealer's cards and confirm"
+                : "Players have bets — enter each seat's result",
               "aria-disabled": "true",
             }
           : {})}

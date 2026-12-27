@@ -41,7 +41,7 @@ You need a TV or laptop for the board and a phone for the dealer. Players use th
 | Craps | The two dice, then **CONFIRM**. **Total mode** records a total with one tap. |
 | Blackjack | Each seat, then how it did (**WIN**, **LOSE**, **PUSH**, **BJ**…). Then the dealer's cards, and **CONFIRM**. |
 
-In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough only when nobody is betting. It records no winners, so every bet loses, even when the dealer busts.
+In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough when nobody is betting. Once players have bets, the app asks how each of their seats did, so it knows who to pay.
 
 ### Let the app deal
 
