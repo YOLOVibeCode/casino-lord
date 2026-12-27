@@ -412,7 +412,7 @@ describe("DisplayShell", () => {
 
     render(
       <DisplayShell
-        store={store}
+        store={asSyncStore(store, () => "connected")}
         module={module}
         rules={STUB_RULES}
         deviceSettings={DEFAULT_DEVICE_SETTINGS}
@@ -423,6 +423,32 @@ describe("DisplayShell", () => {
       expect(screen.getByText(`Scan to join · ${store.code}`)).toBeTruthy();
     });
     expect(screen.getAllByTestId("display-qr-badge")).toHaveLength(1);
+  });
+
+  it("shows no join QR in Solo, where a phone can't join", () => {
+    const module = asUntypedModule(createStubModule());
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: STUB_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => "s1",
+    });
+    store.emit({
+      type: "PARTICIPATION_CHANGED",
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+
+    render(
+      <DisplayShell
+        store={store}
+        module={module}
+        rules={STUB_RULES}
+        deviceSettings={DEFAULT_DEVICE_SETTINGS}
+      />,
+    );
+    expect(screen.queryByTestId("display-qr-badge")).toBeNull();
   });
 
   it("hides join QR when joining is closed or session ended", async () => {
@@ -446,7 +472,7 @@ describe("DisplayShell", () => {
 
     const { unmount } = render(
       <DisplayShell
-        store={store}
+        store={asSyncStore(store, () => "connected")}
         module={module}
         rules={STUB_RULES}
         deviceSettings={DEFAULT_DEVICE_SETTINGS}
@@ -463,7 +489,7 @@ describe("DisplayShell", () => {
 
     render(
       <DisplayShell
-        store={store}
+        store={asSyncStore(store, () => "connected")}
         module={module}
         rules={STUB_RULES}
         deviceSettings={DEFAULT_DEVICE_SETTINGS}

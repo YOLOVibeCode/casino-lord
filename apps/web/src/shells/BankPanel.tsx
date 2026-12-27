@@ -2,6 +2,7 @@ import { Icon } from "@casino-lord/ui";
 import { getBankroll, getChipsInPlay } from "@casino-lord/core";
 import type { ComposedState, TableSettings } from "@casino-lord/core";
 import { useCallback, useRef, useState } from "preact/hooks";
+import { isSyncStore } from "../table/sync-store-types.js";
 import type { TableStore } from "../table/store.js";
 import { useDialogA11y } from "./use-dialog-a11y.js";
 import "./bank-panel.css";
@@ -103,7 +104,9 @@ export function BankPanel({ store, composed, settings, onClose }: BankPanelProps
 
         {activePlayers.length === 0 ? (
           <p class="bank-panel__empty" data-testid="bank-empty">
-            No players yet — share the Join QR
+            {isSyncStore(store)
+              ? "No players yet — share the Join QR"
+              : "No players yet — open the Join link in another tab"}
           </p>
         ) : (
           <>
