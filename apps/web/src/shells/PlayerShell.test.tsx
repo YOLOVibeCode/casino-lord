@@ -349,6 +349,27 @@ describe("PlayerShell", () => {
     expect(screen.getByTestId("player-toast").textContent).toContain("Insufficient");
   });
 
+  it("lets a player bet the chips they have left, however much is on the table", () => {
+    const { store } = setupStore({ bankroll: 500 });
+    renderPlayerShell({ store, playerName: "Ana" });
+    const bet = (denom: number, times: number) => {
+      fireEvent.click(screen.getByTestId(`chip-denom-${denom}`));
+      for (let i = 0; i < times; i += 1) tapFeltZone(screen.getByTestId("felt-zone-banker"));
+      act(() => {
+        fireEvent.click(screen.getByTestId("bet-slip-place"));
+      });
+    };
+    const balance = () => store.getComposed().platform.bankrolls.p1;
+
+    bet(100, 4);
+    expect(balance()).toBe(100);
+    bet(100, 1);
+    expect(balance()).toBe(0);
+    bet(5, 1);
+    expect(balance()).toBe(0);
+    expect(screen.getByTestId("player-toast").textContent).toContain("Insufficient");
+  });
+
   it("shows over max validation toast", () => {
     const { store } = setupStore();
     store.emit({
@@ -866,6 +887,38 @@ describe("PlayerShell", () => {
         }),
       }),
     );
+  });
+
+  it("a number takes its stake from the balance, and pays 35 to 1 with the stake back", () => {
+    const { store } = setupGameStore("roulette");
+    renderPlayerShell({ store, playerName: "Ana" });
+    const balance = () => store.getComposed().platform.bankrolls.p1;
+
+    fireEvent.click(screen.getByTestId("chip-denom-25"));
+    act(() => {
+      fireEvent.click(screen.getByTestId("felt-hit-straight:17"));
+    });
+    expect(balance()).toBe(475);
+
+    act(() => {
+      store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" });
+      store.record({ pocket: 17 }, { quick: false });
+    });
+    expect(balance()).toBe(475 + 25 + 25 * 35);
+  });
+
+  it("a number is only declared where there is no house bank", () => {
+    const { store } = setupGameStore("roulette");
+    store.emit({
+      type: "PARTICIPATION_CHANGED",
+      participation: { playerMode: "on", bank: "none", outcomeSource: "physical" },
+    });
+    renderPlayerShell({ store, playerName: "Ana" });
+    fireEvent.click(screen.getByTestId("felt-hit-straight:17"));
+    expect(store.getComposed().platform.bets[0]).toMatchObject({
+      type: "straight",
+      declared: true,
+    });
   });
 
   it("a blackjack bet from the felt names the player's seat, and pays when that hand wins", () => {
