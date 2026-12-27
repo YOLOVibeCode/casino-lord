@@ -846,6 +846,8 @@ test("the board keeps its size while the extra stats change", async ({ browser }
     await host.getByTestId("dealer-shell").waitFor();
     await tv.goto(`/display/${code}`);
     await tv.getByTestId("display-shell").waitFor();
+    // Until the TV hears that the dealer is here, a strip above the board says so.
+    await expect(tv.getByTestId("dealer-waiting")).toBeHidden();
     for (const [name, color] of [
       ["", ""],
       ["Ana", "#E53935"],
