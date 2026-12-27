@@ -791,7 +791,7 @@ test("a long roulette session shows whole discs and every percentage", async ({ 
     for (const size of [TV_720, LAPTOP, TV_1080, TV_4K] as Size[]) {
       await resize(solo, size);
       const where = `Solo ${size.join("×")}${players ? " with players" : ""}`;
-      await expectBoard(solo, where, 4);
+      await expectBoard(solo, where, 3);
     }
   }
   await solo.context().close();
