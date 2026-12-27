@@ -323,7 +323,7 @@ export function LandingPage(_props: { path?: string }) {
                         </label>
                         <p class="landing__field-help" data-testid="house-bank-help">
                           {houseBank
-                            ? "House bank: you issue play chips; the app tracks bankrolls and settles automatically."
+                            ? "House bank: each player starts with play chips; the app tracks bankrolls and settles automatically."
                             : "No house bank: players track chips themselves; bets are declared for display and the app shows what each bet would pay."}
                         </p>
                         {houseBank && (

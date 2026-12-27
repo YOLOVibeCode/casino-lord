@@ -164,10 +164,11 @@ export function registerTableRoutes(
 
     if (result.pending) {
       options.notifyPending?.(code);
-    } else if (result.event) {
-      // The join was appended to the log over REST; connected dealer/display
-      // sockets only learn about it if we push it to the room (SPEC.md §17).
-      options.broadcastEvent?.(code, result.event);
+    }
+    // The join was appended to the log over REST; connected dealer/display
+    // sockets only learn about it if we push it to the room (SPEC.md §17).
+    for (const event of result.events) {
+      options.broadcastEvent?.(code, event);
     }
 
     return reply.code(201).send({

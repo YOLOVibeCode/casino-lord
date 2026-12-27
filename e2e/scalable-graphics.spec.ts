@@ -20,7 +20,6 @@ import {
   createTable,
   dealerPane,
   dismissCardPicker,
-  issueChipsToAll,
   joinAsPlayer,
   openBets,
   placeFeltBet,
@@ -513,7 +512,6 @@ for (const game of GAMES) {
     const player = await newPage(browser, [390, 844]);
     await joinAsPlayer(player, code, "Ana", "#E53935");
     await admitIfPending(player, dealer);
-    await issueChipsToAll(dealer);
     await waitForBankroll(player, 500);
     const tv = await newPage(browser, TV_1080);
     await tv.goto(`/display/${code}`);

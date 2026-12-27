@@ -14,13 +14,14 @@ export interface JoinPlayerResult {
   playerId: string;
   playerToken: string;
   pending: boolean;
-  event?: TableEvent;
+  /** What the join added to the log: the player, then their buy-in if it is automatic. */
+  events: TableEvent[];
 }
 
 export type AdmitPlayerResult =
   | {
       ok: true;
-      event?: TableEvent;
+      events: TableEvent[];
       declined?: boolean;
     }
   | {
@@ -104,7 +105,7 @@ export class PlayerService {
     this.repository.savePlayer(row);
 
     if (joinApproval) {
-      return { playerId, playerToken, pending: true };
+      return { playerId, playerToken, pending: true, events: [] };
     }
 
     const player: Player = {
@@ -115,17 +116,41 @@ export class PlayerService {
       joinedAt: at,
     };
 
-    const appended = table.appendEvent(
+    const events = this.seatPlayer(table, player, at);
+    return { playerId, playerToken, pending: false, events };
+  }
+
+  /**
+   * Puts an admitted player in the log. At a house bank with automatic buy-in, their chips
+   * follow at once (SPEC.md §8.3), as they do in Solo.
+   */
+  private seatPlayer(table: TableInstance, player: Player, at: string): TableEvent[] {
+    const { participation, settings } = table.getComposed().platform;
+    const bodies: Omit<TableEvent, "seq" | "at">[] = [
       { type: "PLAYER_JOINED", player } as Omit<TableEvent, "seq" | "at">,
-      `server-join-${playerId}`,
-      at,
-    );
-    if (appended.kind !== "new") {
-      throw new Error("unexpected duplicate on player join");
+    ];
+    if (
+      participation.bank === "house" &&
+      settings.bank.autoBuyIn &&
+      settings.bank.defaultBuyIn > 0
+    ) {
+      bodies.push({
+        type: "BANK_ISSUED",
+        playerId: player.id,
+        amount: settings.bank.defaultBuyIn,
+        reason: "buyin",
+      } as Omit<TableEvent, "seq" | "at">);
     }
 
-    this.repository.setPlayerPending(table.code, playerId, false);
-    return { playerId, playerToken, pending: false, event: appended.event };
+    const events = bodies.map((body) => {
+      const appended = table.appendEvent(body, `server-${body.type}-${player.id}`, at);
+      if (appended.kind !== "new") {
+        throw new Error("unexpected duplicate on player join");
+      }
+      return appended.event;
+    });
+    this.repository.setPlayerPending(table.code, player.id, false);
+    return events;
   }
 
   verifyPlayerToken(table: TableInstance, token: string): PlayerRow | null {
@@ -161,7 +186,7 @@ export class PlayerService {
 
     if (!accept) {
       this.repository.deletePlayer(table.code, playerId);
-      return { ok: true, declined: true };
+      return { ok: true, declined: true, events: [] };
     }
 
     const player: Player = {
@@ -172,17 +197,7 @@ export class PlayerService {
       joinedAt: row.joinedAt,
     };
 
-    const appended = table.appendEvent(
-      { type: "PLAYER_JOINED", player } as Omit<TableEvent, "seq" | "at">,
-      `server-admit-${playerId}`,
-      at,
-    );
-    if (appended.kind !== "new") {
-      throw new Error("unexpected duplicate on player admit");
-    }
-
-    this.repository.setPlayerPending(table.code, playerId, false);
-    return { ok: true, event: appended.event };
+    return { ok: true, events: this.seatPlayer(table, player, at) };
   }
 
   reissueToken(table: TableInstance, playerId: string): { playerToken: string } | null {

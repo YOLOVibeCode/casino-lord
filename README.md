@@ -24,7 +24,7 @@ You need a TV or laptop for the board and a phone for the dealer. Players use th
 2. **Put the board on the TV.** Open the site in the TV's browser, tap **Join**, type the code, then tap **Continue**, **Staff** and **Join as Display**. Tap the board to fill the screen.
 3. **Open the dealer's controls.** Back on the dealer's phone, tap **Open Dealer here**. Keep that link and its QR code private: anyone who has them can run the table.
 4. **Let players in.** They scan the code on the TV, or open the site, tap **Join** and type the table code. Each one picks a name and a colour.
-5. **Give out chips.** The dealer taps **Bank**, then **Issue to all**. Everyone gets 500, unless you set another buy-in when you made the table.
+5. **Check the chips.** Each player starts with 500, unless you set another buy-in when you made the table. To give more, the dealer taps **Bank**.
 6. **Play a round.**
    - The dealer taps **OPEN BETS**.
    - Players tap a chip, tap where to bet, then **PLACE**. (In craps, the tap on the table is the bet. In blackjack, pick a seat first.)

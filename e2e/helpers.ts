@@ -272,7 +272,7 @@ export async function setupSyncedTable(
   }
 
   if (options.houseBank) {
-    await issueChipsToAll(dealer);
+    // Nobody issues these: a house bank buys each player in as they join (SPEC.md §8.3).
     for (const page of players) {
       await waitForBankroll(page, 500);
     }

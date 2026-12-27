@@ -3,9 +3,11 @@ import {
   closeBetsIfOpen,
   closeSyncedSession,
   createTable,
+  issueChipsToAll,
   openBets,
   parseBankroll,
   setupSyncedTable,
+  waitForBankroll,
 } from "./helpers.js";
 
 test("sync baccarat with player buy-in, bet, and banker settlement", async ({ browser }) => {
@@ -42,12 +44,16 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
     await player.getByTestId("player-shell").waitFor({ timeout: 10_000 });
   }
 
+  // The buy-in arrives by itself; the dealer can still issue more, to one player or to all.
+  await waitForBankroll(player, 500);
   await dealer.getByTestId("bank-btn").click();
   await dealer.getByTestId("bank-panel").waitFor();
   await dealer.getByTestId("issue-one").click();
   await dealer.getByTestId("bank-panel").locator('button[aria-label="Close"]').click();
+  await waitForBankroll(player, 1000);
+  await issueChipsToAll(dealer);
+  await waitForBankroll(player, 1500);
 
-  await player.getByTestId("player-bankroll").waitFor();
   const bankrollBefore = parseBankroll(await player.getByTestId("player-bankroll").textContent());
 
   await display.goto(`/display/${code}`);
