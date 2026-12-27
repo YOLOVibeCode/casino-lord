@@ -1,26 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   closeBetsIfOpen,
   closeSyncedSession,
+  enterBlackjackSeat,
+  enterDealerSeventeen,
   expectDisplaySettlement,
   openBets,
   placeFeltBet,
   setupSyncedTable,
   waitForBankroll,
 } from "./helpers.js";
-
-async function enterSeat(dealer: Page, seat: number, outcome: string): Promise<void> {
-  await dealer.getByTestId(`seat-tab-${seat}`).click();
-  await dealer.getByTestId(`seat-panel-${seat}`).getByText(outcome, { exact: true }).click();
-}
-
-async function enterDealerSeventeen(dealer: Page): Promise<void> {
-  await dealer.getByTestId("dealer-slot-0").click();
-  await dealer.getByTestId("rank-K").click();
-  await dealer.getByTestId("suit-S").click();
-  await dealer.getByTestId("dealer-slot-1").click();
-  await dealer.getByTestId("rank-7").click();
-}
 
 test("with bets down, the dealer enters each seat's result, not just a total", async ({
   browser,
@@ -54,15 +43,17 @@ test("with bets down, the dealer enters each seat's result, not just a total", a
   await expect(dealer.getByTestId("outcome-chip-BUST")).toHaveCSS("pointer-events", "none");
 
   // One seat entered: the round still can't be confirmed, and the button says why.
-  await enterSeat(dealer, 1, "LOSE");
+  await enterBlackjackSeat(dealer, 1, "LOSE");
   await enterDealerSeventeen(dealer);
   const confirm = dealer.getByTestId("confirm-btn");
   await expect(confirm).toContainText("ENTER SEAT 2");
-  await confirm.click();
+  // A tap on it is answered, not taken: `force` because the button says it is disabled.
+  await confirm.click({ force: true });
+  await expect(dealer.getByTestId("dealer-toast")).toContainText("Complete the hand");
   await waitForBankroll(ana, 400);
   await expect(ana.getByTestId("player-status-bar")).not.toContainText("-100");
 
-  await enterSeat(dealer, 2, "PUSH");
+  await enterBlackjackSeat(dealer, 2, "PUSH");
   await expect(confirm).toContainText("DEALER 17 · 0W 1L 1P");
   await confirm.click();
 
@@ -96,8 +87,8 @@ test("a real dealer marks each seat, and the winning seat is paid", async ({ bro
   await placeFeltBet(ben, "felt-zone-main");
   await closeBetsIfOpen(dealer);
 
-  await enterSeat(dealer, 1, "WIN");
-  await enterSeat(dealer, 2, "LOSE");
+  await enterBlackjackSeat(dealer, 1, "WIN");
+  await enterBlackjackSeat(dealer, 2, "LOSE");
   await enterDealerSeventeen(dealer);
   await dealer.getByTestId("confirm-btn").click();
 

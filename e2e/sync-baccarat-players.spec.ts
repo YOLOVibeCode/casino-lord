@@ -3,6 +3,7 @@ import {
   closeBetsIfOpen,
   closeSyncedSession,
   createTable,
+  displayStatValue,
   issueChipsToAll,
   openBets,
   parseBankroll,
@@ -104,4 +105,26 @@ test("New Shoe before the first hand moves the dealer and the TV to Shoe 2", asy
   await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 2");
   await expect(display.getByTestId("display-shell")).toContainText("Shoe 2");
   await closeSyncedSession(session);
+});
+
+test("a whole shoe imports at an online table, and the board shows it", async ({ browser }) => {
+  const dealer = await browser.newPage();
+  const { code, dealerToken } = await createTable(dealer, {});
+  await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
+  await dealer.getByTestId("dealer-shell").waitFor();
+  const display = await browser.newPage();
+  await display.goto(`/display/${code}`);
+  await display.getByTestId("display-shell").waitFor();
+
+  const shoe = Array.from({ length: 80 }, (_, i) => "PBBPBTPPB"[i % 9]).join(" ");
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-import").click();
+  await dealer.getByTestId("prompt-sheet-input").fill(shoe);
+  await dealer.getByTestId("prompt-sheet-confirm").click();
+
+  await expect(dealer.getByTestId("dealer-toast")).toContainText("Imported 80 results");
+  await expect(dealer.getByText(/Hand 81/)).toBeVisible();
+  await expect.poll(() => displayStatValue(display, "Hands this shoe")).toBe("80");
+  await dealer.close();
+  await display.close();
 });

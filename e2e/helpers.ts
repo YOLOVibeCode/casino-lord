@@ -314,6 +314,24 @@ export async function recordBlackjackQuick(dealer: Page, chipId: string): Promis
   await dealer.getByTestId(`outcome-chip-${chipId}`).click();
 }
 
+/** How one blackjack seat did, by the name on its chip (WIN, LOSE, PUSH…). */
+export async function enterBlackjackSeat(
+  dealer: Page,
+  seat: number,
+  outcome: string,
+): Promise<void> {
+  await dealer.getByTestId(`seat-tab-${seat}`).click();
+  await dealer.getByTestId(`seat-panel-${seat}`).getByText(outcome, { exact: true }).click();
+}
+
+export async function enterDealerSeventeen(dealer: Page): Promise<void> {
+  await dealer.getByTestId("dealer-slot-0").click();
+  await dealer.getByTestId("rank-K").click();
+  await dealer.getByTestId("suit-S").click();
+  await dealer.getByTestId("dealer-slot-1").click();
+  await dealer.getByTestId("rank-7").click();
+}
+
 /** Sync virtual trigger limit is 2 / 1000ms (apps/sync rate-limit). */
 const VIRTUAL_TRIGGER_GAP_MS = 650;
 

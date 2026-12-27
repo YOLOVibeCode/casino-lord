@@ -23,7 +23,8 @@ import {
   joinAsPlayer,
   openBets,
   placeFeltBet,
-  recordBlackjackQuick,
+  enterBlackjackSeat,
+  enterDealerSeventeen,
   recordRoulettePocket,
   startFreshSolo,
   triggerVirtualDeal,
@@ -230,9 +231,11 @@ async function playOneRound(game: Game, dealer: Page, player: Page, tv: Page): P
     if (await seat.isVisible().catch(() => false)) await seat.click();
     await placeFeltBet(player, "felt-zone-main");
     await closeBetsIfOpen(dealer);
-    await recordBlackjackQuick(dealer, "20");
-    // The dealer screen offers the next hand's up card; the dealer closes it to reopen bets.
-    await dismissCardPicker(dealer);
+    await enterBlackjackSeat(dealer, 1, "WIN");
+    await enterDealerSeventeen(dealer);
+    const confirm = dealer.getByTestId("confirm-btn");
+    await expect(confirm).toBeEnabled({ timeout: 10_000 });
+    await confirm.click();
   }
 }
 
