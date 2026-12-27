@@ -441,8 +441,6 @@ export function screenshotMaskLocators(page: Page) {
     page.locator(".display-shell--idle-attract .display-shell__module"),
     page.locator('[data-testid="virtual-pending-ring"]'),
     page.locator('[data-testid="connection-dot"]'),
-    // Changes page every few seconds, so a slow run would catch a different set.
-    page.locator('[data-testid="stat-rotator"]'),
     // Random per table.
     page.locator(".display-shell__header span", { hasText: /^Table / }),
   ];
