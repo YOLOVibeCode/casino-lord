@@ -15,6 +15,7 @@
 .display-page,
 .solo__display {
   container-type: size;
+  container-name: board-screen;
 }
 
 .display-shell {

@@ -47,12 +47,17 @@
   color: var(--text-secondary);
 }
 
-/* Newest at the top; as many as fit are shown, older ones fall off the bottom. */
+/*
+ * Newest first; as many as fit whole are shown. The first one with no room wraps into a second
+ * column (a second line in portrait), which is outside the box, so it's hidden and not cut.
+ */
 .game-roulette .display-view__history-col {
   display: flex;
-  flex-direction: column;
+  flex-flow: column wrap;
+  align-content: flex-start;
   align-items: center;
   gap: var(--s-1);
+  width: calc(var(--u) * 7);
   min-height: 0;
   overflow: hidden;
 }
@@ -167,6 +172,8 @@
   grid-auto-rows: calc(var(--u) * 8);
   align-content: start;
   justify-content: center;
+  width: auto;
+  height: auto;
 }
 
 .game-roulette .display-view--results-focus .display-view__section-label {
@@ -193,8 +200,9 @@
 }
 
 .game-roulette .display-view--portrait .display-view__history-col {
-  flex-direction: row;
-  flex-wrap: nowrap;
+  flex-flow: row wrap;
+  width: auto;
+  height: calc(var(--u) * 6.5);
 }
 
 .game-roulette .display-view--portrait .display-view__stats-col {
@@ -209,12 +217,58 @@
   }
 
   .game-roulette .display-view__history-col {
-    flex-direction: row;
-    flex-wrap: nowrap;
+    flex-flow: row wrap;
+    width: auto;
+    height: calc(var(--u) * 6.5);
   }
 
   .game-roulette .display-view__stats-col {
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/*
+ * A nearly square screen (Solo's half of a laptop or TV): the stat tiles go under the board, so
+ * it's wider than tall but too short for the hot/cold numbers and the percentages in one column.
+ * The percentages become a strip of two lines across the board, and the wheel takes the rest.
+ */
+@container board-screen (orientation: portrait) {
+  @container (orientation: landscape) {
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__body {
+      grid-template-columns: auto minmax(0, 1fr) calc(var(--u) * 26);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .game-roulette .display-view--results-focus .display-view__body {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) calc(var(--u) * 26);
+    }
+
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__stats-col,
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__pct-row {
+      display: contents;
+    }
+
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__hotcold {
+      align-content: start;
+    }
+
+    /* 42 columns: seven shares on the first line (colour, parity, range), six on the second. */
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__percentages {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(42, minmax(0, 1fr));
+    }
+
+    .game-roulette .display-view:not(.display-view--portrait) .display-view__pct {
+      grid-column: span 6;
+    }
+
+    .game-roulette
+      .display-view:not(.display-view--portrait)
+      .display-view__pct-row:nth-child(n + 4)
+      .display-view__pct {
+      grid-column: span 7;
+    }
   }
 }
