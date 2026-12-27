@@ -13,6 +13,8 @@ const seatSchema = z.union([
   z.literal(6),
   z.literal(7),
 ]);
+/** A seat as an object key. Keys are always text, so checking them as numbers rejects them all. */
+const seatKeySchema = z.enum(["1", "2", "3", "4", "5", "6", "7"]);
 const seatOutcomeSchema = z.enum(["win", "lose", "push", "blackjack", "bust", "surrender"]);
 const depthSchema = z.enum(["outcomes", "full", "quick"]);
 
@@ -62,14 +64,14 @@ export const resultSchema = z.object({
     bust: z.boolean(),
     blackjack: z.boolean(),
   }),
-  seats: z.record(seatSchema, z.array(handInputSchema)),
+  seats: z.record(seatKeySchema, z.array(handInputSchema)),
   depth: depthSchema,
   dealerError: z.boolean(),
 });
 
 export const liveInputSchema = z.object({
   dealer: z.array(cardSchema),
-  seats: z.record(seatSchema, z.array(handInputSchema)),
+  seats: z.record(seatKeySchema, z.array(handInputSchema)),
   recordDespiteDealerError: z.boolean().optional(),
   virtual: z.any().optional(),
 }) as z.ZodType<import("./types.js").BlackjackLiveInput>;
