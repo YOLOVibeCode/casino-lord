@@ -35,6 +35,13 @@ import { randomId } from "../random-id.js";
 
 type TableEventInput = { type: TableEventType } & Record<string, unknown>;
 
+/**
+ * The pause between events saved while offline, once the table is back. The server refuses
+ * more than 20 a second from a dealer (SPEC.md §26), and a refused event is gone; this uses
+ * half of that, which leaves room for what the dealer taps meanwhile.
+ */
+const OFFLINE_SEND_GAP_MS = 100;
+
 interface PendingEmit {
   clientId: string;
   eventIndex: number;
@@ -327,6 +334,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
         await shiftOfflineQueue(code);
         item = (await peekOfflineQueue(code))[0];
+        if (item) await new Promise((resolve) => setTimeout(resolve, OFFLINE_SEND_GAP_MS));
       }
     } finally {
       flushing = false;

@@ -359,6 +359,33 @@ describe("synced store", () => {
     display.destroy();
   });
 
+  it("keeps every result of a long spell offline", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = await openDealer(server.url, code, dealerToken);
+    disconnectSyncStoreForTest(dealer);
+    await vi.waitFor(() => expect(dealer.getConnectionState()).not.toBe("connected"));
+
+    // More than the 20 events a second one dealer may send (SPEC.md §26).
+    for (let i = 0; i < 30; i++) {
+      dealer.record(minimalBaccaratResult(), { quick: false });
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    const recorded = getCurrentSeriesResults(dealer.getComposed().platform).map((r) => r.id);
+    expect(recorded).toHaveLength(30);
+
+    reconnectSyncStoreForTest(dealer);
+    await vi.waitFor(
+      () => {
+        const onServer = server.registry.get(code)!.getComposed().platform.currentSeriesResults;
+        expect(onServer.map((r) => r.id)).toEqual(recorded);
+      },
+      { timeout: 10_000, interval: 100 },
+    );
+    expect(dealer.getRejectReason()).toBeNull();
+    dealer.destroy();
+  }, 15_000);
+
   it("imports a whole shoe at once, in order, on every screen", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url);
