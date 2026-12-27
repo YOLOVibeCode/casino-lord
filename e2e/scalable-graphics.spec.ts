@@ -610,13 +610,37 @@ test("start, create, table-created and join pages fit phones", async ({ browser 
   await page.context().close();
 });
 
+/** Hot, cold and percentage entries of the roulette board that aren't drawn whole. */
+async function cutOffStats(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const wheel = document.querySelector(".wheel-graphic")!.getBoundingClientRect();
+    const entries = document.querySelectorAll(".display-view__hotcold-row, .display-view__pct");
+    if (entries.length !== 23) return [`${entries.length} entries, not 10 numbers + 13 shares`];
+    return [...entries].flatMap((entry) => {
+      const r = entry.getBoundingClientRect();
+      const name = [...entry.children].map((part) => part.textContent).join(" ");
+      if (r.left < wheel.right && r.right > wheel.left && r.top < wheel.bottom - 1) {
+        if (r.bottom > wheel.top) return [`${name} overlaps the wheel`];
+      }
+      if (entry.scrollWidth > entry.clientWidth + 1) return [`${name} is wider than its box`];
+      for (let box = entry.parentElement; box; box = box.parentElement) {
+        const { display, overflowY } = getComputedStyle(box);
+        if (overflowY === "visible" || display === "contents") continue;
+        const b = box.getBoundingClientRect();
+        if (r.bottom > b.bottom + 1 || r.right > b.right + 1) return [`${name} is cut off`];
+      }
+      return [];
+    });
+  });
+}
+
 /**
  * Solo's display pane is nearly square, so its tiles go below the board and leave a board
- * wider than tall: the board still gets a big wheel, and the baccarat board and each of its
- * roads fit their areas.
+ * wider than tall: the board still gets a big wheel beside every number and percentage, and the
+ * baccarat board and each of its roads fit their areas.
  */
-async function expectSoloBoard(page: Page, game: string): Promise<void> {
-  const where = `${game} Solo board`;
+async function expectSoloBoard(page: Page, game: Game, size: Size): Promise<void> {
+  const where = `${game} Solo board ${size.join("×")}`;
   if (game === "roulette") {
     const share = await page.evaluate(() => {
       const pane = document.querySelector(".solo__display")?.getBoundingClientRect();
@@ -625,6 +649,7 @@ async function expectSoloBoard(page: Page, game: string): Promise<void> {
       return Math.min(wheel.width, wheel.height) / Math.min(pane.width, pane.height);
     });
     expect(share, `${where}: wheel size / pane short side`).toBeGreaterThanOrEqual(0.35);
+    expect(await cutOffStats(page), `${where}: stats cut off or under the wheel`).toEqual([]);
   }
   if (game === "baccarat") {
     const spills = await page.evaluate(() =>
@@ -677,10 +702,10 @@ test("Solo stays vector and fits a phone and a laptop", async ({ browser }) => {
   for (const game of GAMES) {
     await resize(page, [390, 844]);
     await startFreshSolo(page, game);
-    for (const size of [[390, 844], LAPTOP, [1920, 1080]] as Size[]) {
+    for (const size of [[390, 844], TV_720, LAPTOP, TV_1080, TV_4K] as Size[]) {
       await resize(page, size);
       expectVector(await probe(page), `${game} Solo ${size[0]}×${size[1]}`);
-      if (size[0] >= LAPTOP[0]) await expectSoloBoard(page, game);
+      if (size[0] >= TV_720[0]) await expectSoloBoard(page, game, size);
     }
   }
   await page.context().close();
@@ -719,6 +744,70 @@ test("baccarat roads fill their boxes and keep the newest column in view", async
     expect(await roadProblems(page), where).toEqual([]);
   }
   await page.context().close();
+});
+
+/** More results than the roulette board has room for. */
+const MANY_SPINS = "17 0 32 5 17 20 8 11 30 2 35 9 14 22 31 7 18 25 3 36";
+
+/** The LAST discs the board shows: how many are whole, and how many are cut by its edge. */
+async function lastDiscs(page: Page): Promise<{ whole: number; cut: number }> {
+  return page.evaluate(() => {
+    const box = document.querySelector(".display-view__history-col")!.getBoundingClientRect();
+    const counts = { whole: 0, cut: 0 };
+    for (const disc of document.querySelectorAll(
+      ".display-view__history-col .display-view__chip",
+    )) {
+      const r = disc.getBoundingClientRect();
+      if (r.top >= box.bottom - 1 || r.left >= box.right - 1) continue;
+      const whole = r.bottom <= box.bottom + 1 && r.right <= box.right + 1;
+      counts[whole ? "whole" : "cut"] += 1;
+    }
+    return counts;
+  });
+}
+
+test("a long roulette session shows whole discs and every percentage", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const importSpins = async (dealer: Page) => {
+    await dealer.getByTestId("menu-btn").click();
+    await dealer.getByTestId("menu-import").click();
+    await dealer.getByTestId("prompt-sheet-input").fill(MANY_SPINS);
+    await dealer.getByTestId("prompt-sheet-confirm").click();
+  };
+  const expectBoard = async (page: Page, where: string, atLeast: number) => {
+    await expect(page.locator(".display-view__header")).toContainText("Spins 20");
+    const discs = await lastDiscs(page);
+    expect(discs.cut, `${where}: discs cut in half`).toBe(0);
+    expect(discs.whole, `${where}: whole discs`).toBeGreaterThanOrEqual(atLeast);
+    expect(await cutOffStats(page), `${where}: stats cut off or under the wheel`).toEqual([]);
+  };
+
+  // Solo, without and then with players on this device, whose bets add a line under the board.
+  const solo = await newPage(browser, TV_1080);
+  await startFreshSolo(solo, "roulette");
+  await importSpins(solo);
+  for (const players of [false, true]) {
+    if (players) await solo.getByTestId("local-players-toggle").locator("input").check();
+    for (const size of [TV_720, LAPTOP, TV_1080, TV_4K] as Size[]) {
+      await resize(solo, size);
+      const where = `Solo ${size.join("×")}${players ? " with players" : ""}`;
+      await expectBoard(solo, where, 4);
+    }
+  }
+  await solo.context().close();
+
+  const host = await newPage(browser, LAPTOP);
+  const { code, dealerToken } = await createTable(host, { game: "roulette" });
+  await host.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
+  await importSpins(host);
+  const tv = await newPage(browser, TV_1080);
+  await tv.goto(`/display/${code}`);
+  for (const size of [TV_720, TV_1080, TV_PORTRAIT] as Size[]) {
+    await resize(tv, size);
+    await expectBoard(tv, `TV ${size.join("×")}`, 10);
+  }
+  await host.context().close();
+  await tv.context().close();
 });
 
 /** The board's height on each page of the "more stats" panel, which changes every 6 seconds. */
