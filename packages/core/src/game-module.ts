@@ -51,6 +51,9 @@ export interface GameModule<Rules, Result, LiveInput, State, BetTarget = unknown
     bets?: readonly PlacedBet<BetTarget>[],
   ): ConfirmState<Result> | null;
 
+  /** Whether this result ends the series, so that the next one starts by itself (SPEC.md §8.6). */
+  endsSeries?(state: State, result: Result, rules: Rules): boolean;
+
   DealerView: Component<{
     state: State;
     rules: Rules;

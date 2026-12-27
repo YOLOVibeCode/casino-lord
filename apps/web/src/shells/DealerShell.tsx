@@ -494,12 +494,12 @@ export function DealerShell({
   };
 
   const handleQuickEdit = useCallback(
-    (result: unknown) => {
+    (result: unknown, quick = true) => {
       if (!editingEnvelope) return;
       store.editResult({
         ...editingEnvelope,
         data: result,
-        quick: true,
+        quick,
       });
       setEditingEnvelope(null);
     },
@@ -688,8 +688,14 @@ export function DealerShell({
             // A one-tap result closes the betting first, as CONFIRM does: a result recorded
             // while bets are open settles none of them.
             record: (result: unknown, opts: { quick: boolean }) => {
+              if (editingEnvelope) {
+                handleQuickEdit(result, opts.quick);
+                return;
+              }
+              const endsSeries = module.endsSeries?.(composed.module, result, rules) ?? false;
               betting.onDealerEntry();
               store.record(result, opts);
+              if (endsSeries) store.startNewSeries(undefined, { auto: true });
             },
             autoAdvance: deviceSettings.autoAdvance,
             expressMode: deviceSettings.expressMode,

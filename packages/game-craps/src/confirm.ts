@@ -3,11 +3,22 @@ import { classifyRoll, normalizeResult } from "./engine.js";
 import type { CrapsRules } from "./rules.js";
 import type { CrapsResult, CrapsState } from "./types.js";
 
+/** A seven-out passes the dice, unless the table starts new shooters by hand. */
+export function crapsEndsSeries(
+  state: CrapsState,
+  result: CrapsResult,
+  rules: CrapsRules,
+): boolean {
+  return (
+    rules.autoNewShooterOnSevenOut &&
+    classifyRoll(result, state.phase, state.point).decision === "seven_out"
+  );
+}
+
 export function crapsConfirm(
   state: CrapsState,
   rules: CrapsRules,
 ): ConfirmState<CrapsResult> | null {
-  void rules;
   const { a, b } = state.liveInput;
   if (a === null && b === null) return null;
 
@@ -62,7 +73,7 @@ export function crapsConfirm(
   };
   if (color) confirm.color = color;
   if (badges.length > 0) confirm.badges = badges;
-  if (info.decision === "seven_out" && rules.autoNewShooterOnSevenOut) {
+  if (crapsEndsSeries(state, result, rules)) {
     confirm.autoSeries = true;
   }
   return confirm;

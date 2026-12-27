@@ -3,7 +3,7 @@ import { actionSchema, crapsPlayerActions, type CrapsAction } from "./actions.js
 import { deriveCrapsAnimations, crapsAnimationEvents } from "./animations.js";
 import { crapsBets } from "./bets.js";
 import type { CrapsBetTarget } from "./bet-target.js";
-import { crapsConfirm } from "./confirm.js";
+import { crapsConfirm, crapsEndsSeries } from "./confirm.js";
 import { reduce } from "./reducer.js";
 import { DEFAULT_CRAPS_RULES, type CrapsRules } from "./rules.js";
 import {
@@ -50,6 +50,7 @@ export const crapsModule: GameModule<
   initialState,
   reduce,
   confirm: crapsConfirm,
+  endsSeries: crapsEndsSeries,
 
   DealerView: DealerView as unknown as GameModule<
     CrapsRules,
