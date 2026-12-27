@@ -8,7 +8,13 @@ import {
   STUB_RULES,
 } from "./testing/stub-module.js";
 import { DEFAULT_TABLE_SETTINGS } from "./settings.js";
-import { getChipsInPlay, getRoundBets } from "./betting-selectors.js";
+import {
+  canUndoResult,
+  getChipsInPlay,
+  getClosedRound,
+  getCurrentRound,
+  getRoundBets,
+} from "./betting-selectors.js";
 import { getBankroll } from "./platform-state.js";
 
 const module = createStubModule();
@@ -224,6 +230,88 @@ describe("platform round state machine", () => {
     expect(getBankroll(state.platform, "p1")).toBe(400);
     expect(state.platform.rounds.find((r) => r.id === "r1")?.status).toBe("closed");
     expect(state.platform.settlements.r1).toBeUndefined();
+  });
+
+  // The next round opens by itself a few seconds after a result (SPEC.md §13.1), often before
+  // the dealer has seen that the result was wrong.
+  it("an undone round is the next to be settled, even after another has opened", () => {
+    const bet = (id: string, roundId: string) => ({
+      type: "BET_PLACED" as const,
+      bet: {
+        id,
+        playerId: "p1",
+        roundId,
+        type: "high",
+        amount: 100,
+        declared: false,
+        working: false,
+        placedAt: "2026-01-01T00:00:06.000Z",
+        originRoundId: roundId,
+      },
+    });
+    const events = [
+      ...baseEvents(),
+      ev(5, "2026-01-01T00:00:05.000Z", { type: "BETS_OPENED", roundId: "r1" }),
+      ev(6, "2026-01-01T00:00:06.000Z", bet("b1", "r1")),
+      ev(7, "2026-01-01T00:00:07.000Z", { type: "BETS_CLOSED", roundId: "r1", by: "dealer" }),
+      ev(8, "2026-01-01T00:00:08.000Z", {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope("wrong", 0, 5, "r1"),
+      }),
+      ev(9, "2026-01-01T00:00:11.000Z", { type: "BETS_OPENED", roundId: "r2" }),
+      ev(10, "2026-01-01T00:00:12.000Z", { type: "RESULT_UNDONE", resultId: "wrong" }),
+    ];
+    const undone = replay(events, module, STUB_RULES).platform;
+    expect(getCurrentRound(undone)?.id).toBe("r1");
+    expect(getClosedRound(undone)?.id).toBe("r1");
+
+    events.push(
+      ev(11, "2026-01-01T00:00:13.000Z", {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope("right", 0, 15, "r1"),
+      }),
+    );
+    const fixed = replay(events, module, STUB_RULES).platform;
+    expect(getBankroll(fixed, "p1")).toBe(600);
+    expect(getCurrentRound(fixed)).toMatchObject({ id: "r2", status: "open" });
+    expect(canUndoResult(fixed, "right").ok).toBe(true);
+
+    events.push(ev(12, "2026-01-01T00:00:14.000Z", bet("b2", "r2")));
+    const later = replay(events, module, STUB_RULES).platform;
+    expect(canUndoResult(later, "right").ok).toBe(false);
+  });
+
+  it("settles an edited result again when the edit does not name its round", () => {
+    const events = [
+      ...baseEvents(),
+      ev(5, "2026-01-01T00:00:05.000Z", { type: "BETS_OPENED", roundId: "r1" }),
+      ev(6, "2026-01-01T00:00:06.000Z", {
+        type: "BET_PLACED",
+        bet: {
+          id: "b1",
+          playerId: "p1",
+          roundId: "r1",
+          type: "high",
+          amount: 100,
+          declared: false,
+          working: false,
+          placedAt: "2026-01-01T00:00:06.000Z",
+          originRoundId: "r1",
+        },
+      }),
+      ev(7, "2026-01-01T00:00:07.000Z", { type: "BETS_CLOSED", roundId: "r1", by: "dealer" }),
+      ev(8, "2026-01-01T00:00:08.000Z", {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope("res1", 0, 5, "r1"),
+      }),
+      ev(9, "2026-01-01T00:00:09.000Z", {
+        type: "RESULT_EDITED",
+        result: resultEnvelope("res1", 0, 15),
+      }),
+    ];
+    const state = replay(events, module, STUB_RULES).platform;
+    expect(getBankroll(state, "p1")).toBe(600);
+    expect(state.rounds[0]).toMatchObject({ status: "settled", resultId: "res1" });
   });
 
   it("returns stake on BET_REMOVED with by: dealer same as without by", () => {

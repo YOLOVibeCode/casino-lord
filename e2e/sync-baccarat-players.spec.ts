@@ -7,6 +7,7 @@ import {
   issueChipsToAll,
   openBets,
   parseBankroll,
+  placeFeltBet,
   setupSyncedTable,
   waitForBankroll,
 } from "./helpers.js";
@@ -127,4 +128,47 @@ test("a whole shoe imports at an online table, and the board shows it", async ({
   await expect.poll(() => displayStatValue(display, "Hands this shoe")).toBe("80");
   await dealer.close();
   await display.close();
+});
+
+test("a wrong result is put right by undo or in the history, and the chips follow", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const session = await setupSyncedTable(browser, {
+    withPlayers: true,
+    houseBank: true,
+    players: [{ name: "Ana", color: "#E53935" }],
+  });
+  const { dealer, players } = session;
+  const ana = players[0]!;
+  const status = dealer.getByTestId("betting-bar").locator(".betting-bar__status");
+
+  await openBets(dealer);
+  await placeFeltBet(ana, "felt-zone-banker");
+  await waitForBankroll(ana, 400);
+  // One tap, with the bets still open. It was Banker, not Player.
+  await dealer.getByTestId("outcome-chip-P").click();
+  // The next round opens by itself before the dealer notices.
+  await expect(status).toContainText("BETS OPEN", { timeout: 10_000 });
+  await dealer.getByTestId("undo-btn").click();
+  await dealer.getByTestId("undo-btn").click();
+  await expect(status).toContainText("NO MORE BETS");
+  await waitForBankroll(ana, 400);
+  await dealer.getByTestId("outcome-chip-B").click();
+  await waitForBankroll(ana, 595);
+  await expect(status).toContainText("BETS OPEN");
+
+  // In the history: Banker after all was Tie, so the stake comes back, then Banker again.
+  for (const [outcome, chips] of [
+    ["T", 500],
+    ["B", 595],
+  ] as const) {
+    await dealer.getByTestId("menu-btn").click();
+    await dealer.getByTestId("menu-history").click();
+    await dealer.getByTestId("history-row-0").click();
+    await dealer.getByTestId("history-edit-btn").click();
+    await dealer.getByTestId(`outcome-chip-${outcome}`).click();
+    await waitForBankroll(ana, chips);
+  }
+  await closeSyncedSession(session);
 });
