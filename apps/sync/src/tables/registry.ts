@@ -251,6 +251,23 @@ export class TableRegistry {
     return hashToken(token) === row.dealerTokenHash;
   }
 
+  /** Adds events that belong together: all of them reach the log, in order. */
+  appendEvents(code: string, bodies: Omit<TableEvent, "seq" | "at">[], id: string): TableEvent[] {
+    const table = this.get(code);
+    if (!table) {
+      return [];
+    }
+    const at = this.now();
+    const events: TableEvent[] = [];
+    for (const [i, body] of bodies.entries()) {
+      const appended = table.appendEvent(body, `${id}:${i}`, at);
+      if (appended.kind === "duplicate") continue;
+      this.persistEvent(code, appended.event);
+      events.push(appended.event);
+    }
+    return events;
+  }
+
   joinPlayer(code: string, name: string, color: string): JoinPlayerResult | { error: string } {
     const table = this.get(code);
     if (!table) {

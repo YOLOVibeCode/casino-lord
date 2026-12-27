@@ -1,5 +1,6 @@
 import type { GameModule, TableEvent, TableEventType } from "@casino-lord/core";
 import { z } from "zod";
+import { IMPORT_MAX_RESULTS } from "../rate-limit.js";
 
 const baseEventSchema = z.object({
   type: z.string(),
@@ -164,4 +165,25 @@ export const createTableBodySchema = z.object({
 export const joinPlayerBodySchema = z.object({
   name: z.string(),
   color: z.string(),
+});
+
+/**
+ * Results from an earlier series. A `roundId` is dropped: history must not settle the bets
+ * that are on the table now.
+ */
+export const importResultsBodySchema = z.object({
+  results: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        index: z.number().int().nonnegative(),
+        recordedAt: z.string().min(1),
+        quick: z.boolean(),
+        source: z.literal("physical"),
+        by: z.literal("dealer"),
+        data: z.unknown(),
+      }),
+    )
+    .min(1)
+    .max(IMPORT_MAX_RESULTS),
 });

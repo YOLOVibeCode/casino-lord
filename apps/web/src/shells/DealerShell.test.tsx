@@ -198,7 +198,38 @@ describe("DealerShell", () => {
     await waitFor(() => {
       expect(store.events.filter((e) => e.type === "RESULT_RECORDED")).toHaveLength(1);
       expect(screen.getByTestId("dealer-toast").textContent).toContain(
-        "1 players, 1 bets in this export — not imported",
+        "Imported 1 result. 1 players, 1 bets in this export — not imported",
+      );
+    });
+  });
+
+  it("says why when an import fails", async () => {
+    const module = asUntypedModule(createStubModule());
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: STUB_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => "s1",
+    });
+    store.importResults = () => Promise.reject(new Error("MIXED_SERIES"));
+
+    renderDealerShell({
+      store,
+      module,
+      rules: STUB_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    openDealerMenu();
+    fireEvent.click(screen.getByTestId("menu-import"));
+    fireEvent.input(screen.getByTestId("prompt-sheet-input"), { target: { value: "15" } });
+    fireEvent.click(screen.getByTestId("prompt-sheet-confirm"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dealer-toast").textContent).toContain(
+        "Import failed — the app is dealing at this table",
       );
     });
   });

@@ -382,7 +382,7 @@ export function createSoloPlayerStore(options: CreateSoloPlayerStoreOptions): Sy
     deleteResult: () => undefined,
     startNewSeries: () => undefined,
     endSession: () => undefined,
-    importResults: () => undefined,
+    importResults: async () => undefined,
     sendVirtual: () => undefined,
     getVirtualStatus: (): VirtualStatus | null => null,
     getVirtualPending: (): VirtualPendingState | null => null,
@@ -508,7 +508,7 @@ export function createSoloDisplayStore(options: CreateSoloDisplayStoreOptions): 
     deleteResult: noop,
     startNewSeries: noop,
     endSession: noop,
-    importResults: noop,
+    importResults: async () => undefined,
     sendVirtual: noop,
     subscribe(listener) {
       listeners.add(listener);

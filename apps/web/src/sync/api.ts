@@ -1,4 +1,9 @@
-import { normalizeTableCode, type GameId, type Participation } from "@casino-lord/core";
+import {
+  normalizeTableCode,
+  type GameId,
+  type Participation,
+  type ResultEnvelope,
+} from "@casino-lord/core";
 
 export interface CreateTableBody {
   game: GameId;
@@ -95,6 +100,30 @@ export async function fetchTableExport(
     throw new Error(`export failed: ${response.status}`);
   }
   return response.text();
+}
+
+/** Adds a whole series in one request; it either all arrives or none of it does. */
+export async function importTableResults(
+  baseUrl: string,
+  rawCode: string,
+  results: ResultEnvelope<unknown>[],
+  dealerToken: string,
+): Promise<void> {
+  const code = normalizeTableCode(rawCode);
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/tables/${code}/import`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${dealerToken}` },
+      body: JSON.stringify({ results }),
+    });
+  } catch {
+    throw new Error("OFFLINE");
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? `error ${response.status}`);
+  }
 }
 
 export async function reissuePlayerToken(

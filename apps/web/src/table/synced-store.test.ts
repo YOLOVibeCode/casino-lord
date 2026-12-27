@@ -359,6 +359,53 @@ describe("synced store", () => {
     display.destroy();
   });
 
+  it("imports a whole shoe at once, in order, on every screen", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = await openDealer(server.url, code, dealerToken);
+    const display = await openDisplay(server.url, code);
+    dealer.record(minimalBaccaratResult(), { quick: false });
+    await vi.waitFor(() => expect(display.events.at(-1)?.type).toBe("RESULT_RECORDED"));
+
+    // More than the 20 events a second one dealer may send (SPEC.md §26).
+    const shoe = Array.from({ length: 80 }, (_, i) => ({
+      ...minimalBaccaratResult(),
+      outcome: (["P", "B", "T"] as const)[i % 3]!,
+    }));
+    await dealer.importResults(shoe);
+
+    for (const screen of [dealer, display]) {
+      await vi.waitFor(() => {
+        const results = getCurrentSeriesResults(screen.getComposed().platform);
+        expect(results.map((r) => r.index)).toEqual(Array.from({ length: 81 }, (_, i) => i));
+        expect(results.slice(1).map((r) => (r.data as { outcome: string }).outcome)).toEqual(
+          shoe.map((r) => r.outcome),
+        );
+      });
+    }
+    expect(dealer.getRejectReason()).toBeNull();
+
+    dealer.destroy();
+    display.destroy();
+  });
+
+  it("says why an import failed, and adds nothing", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = await openDealer(server.url, code, dealerToken);
+    const results = () => getCurrentSeriesResults(dealer.getComposed().platform);
+
+    await expect(
+      dealer.importResults([minimalBaccaratResult(), { outcome: "nonsense" }]),
+    ).rejects.toThrow("invalid result payload");
+    expect(results()).toHaveLength(0);
+
+    await servers.pop()!.close();
+    await expect(dealer.importResults([minimalBaccaratResult()])).rejects.toThrow("OFFLINE");
+    expect(results()).toHaveLength(0);
+    dealer.destroy();
+  });
+
   it("player rejects bets locally when offline", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url, {

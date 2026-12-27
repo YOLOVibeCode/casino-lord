@@ -42,6 +42,7 @@ import "./dealer-shell.css";
 import { openFeedback } from "../feedback.js";
 import { useBottomInset } from "../ui/bottom-inset.js";
 import { copyText } from "../copy-text.js";
+import { formatPlural } from "../i18n/plural.js";
 import { randomId } from "../random-id.js";
 
 const OPTIMISTIC_DEALING_MS = 8000;
@@ -54,6 +55,7 @@ const REJECT_REASON_LABELS: Record<string, string> = {
   OFFLINE: "offline",
   rejected: "rejected",
   DECLINED: "declined",
+  MIXED_SERIES: "the app is dealing at this table",
 };
 
 function formatRejectReason(reason: string): string {
@@ -470,17 +472,25 @@ export function DealerShell({
       toast.error(imported.error, { testId: "dealer-toast" });
       return;
     }
-    store.importResults(imported.results);
-    if (!("error" in envelope) && (envelope.players.length > 0 || envelope.bets.length > 0)) {
-      toast.info(
-        `${envelope.players.length} players, ${envelope.bets.length} bets in this export — not imported`,
-        { testId: "dealer-toast" },
-      );
+    setMenuOpen(false);
+    try {
+      await store.importResults(imported.results);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "rejected";
+      toast.error(`Import failed — ${formatRejectReason(reason)}`, { testId: "dealer-toast" });
+      return;
     }
+    const count = imported.results.length;
+    const leftOut =
+      !("error" in envelope) && (envelope.players.length > 0 || envelope.bets.length > 0)
+        ? `. ${envelope.players.length} players, ${envelope.bets.length} bets in this export — not imported`
+        : "";
+    toast.success(`Imported ${count} ${formatPlural(count, "result", "results")}${leftOut}`, {
+      testId: "dealer-toast",
+    });
     for (const warning of imported.warnings) {
       toast.info(warning, { testId: "dealer-toast" });
     }
-    setMenuOpen(false);
   };
 
   const handleQuickEdit = useCallback(
