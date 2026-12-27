@@ -720,3 +720,59 @@ test("baccarat roads fill their boxes and keep the newest column in view", async
   }
   await page.context().close();
 });
+
+/** The board's height on each page of the "more stats" panel, which changes every 6 seconds. */
+async function boardHeights(page: Page): Promise<number[]> {
+  const heights: number[] = [];
+  for (let turn = 0; turn < 5; turn += 1) {
+    if (turn > 0) await page.clock.runFor(6_000);
+    const box = await page.locator(".display-shell__module").boundingBox();
+    heights.push(Math.round(box?.height ?? 0));
+  }
+  return heights;
+}
+
+test("the board keeps its size while the extra stats change", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const solo = await newPage(browser, LAPTOP);
+  await solo.clock.install();
+  for (const game of GAMES) {
+    await startFreshSolo(solo, game);
+    for (const size of [[1280, 720], TV_1080] as Size[]) {
+      await resize(solo, size);
+      const heights = await boardHeights(solo);
+      expect(new Set(heights).size, `${game} Solo ${size.join("×")}: ${heights}`).toBe(1);
+    }
+  }
+  await solo.context().close();
+
+  // With players, their list sits under the stats, so it would push the board too.
+  const tv = await newPage(browser, TV_PORTRAIT);
+  await tv.clock.install();
+  for (const game of GAMES) {
+    const host = await newPage(browser, LAPTOP);
+    const { code, dealerToken } = await createTable(host, { game, withPlayers: true });
+    await host.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
+    await host.getByTestId("dealer-shell").waitFor();
+    await tv.goto(`/display/${code}`);
+    await tv.getByTestId("display-shell").waitFor();
+    for (const [name, color] of [
+      ["", ""],
+      ["Ana", "#E53935"],
+      ["Ben", "#1E88E5"],
+      ["Cy", "#43A047"],
+    ] as const) {
+      if (name) {
+        const player = await newPage(browser, PHONES[0]!);
+        await joinAsPlayer(player, code, name, color);
+        await admitIfPending(player, host);
+        await expect(tv.getByTestId("display-shell")).toContainText(name);
+        await player.context().close();
+      }
+      const heights = await boardHeights(tv);
+      expect(new Set(heights).size, `${game} portrait TV, last in "${name}": ${heights}`).toBe(1);
+    }
+    await host.context().close();
+  }
+  await tv.context().close();
+});

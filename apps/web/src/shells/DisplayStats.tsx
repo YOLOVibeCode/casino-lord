@@ -97,7 +97,9 @@ export function RotatingStats({
   }, [total, step, intervalMs]);
 
   if (total === 0) return null;
-  const pages = Math.ceil(total / step);
+  // Pages hold as many rows as fit, so they differ: count rows, not pages.
+  const last = first + step;
+  const range = step > 1 ? `${first + 1}–${last}` : `${last}`;
   return (
     <section
       class={`display-stats__more${fit === 0 ? " display-stats__more--empty" : ""}`}
@@ -106,9 +108,9 @@ export function RotatingStats({
     >
       <h3 class="display-stats__title">
         <span>MORE STATS</span>
-        {pages > 1 && (
+        {total > step && (
           <span class="display-stats__page">
-            {Math.floor(first / step) + 1}/{pages}
+            {range}/{total}
           </span>
         )}
       </h3>
