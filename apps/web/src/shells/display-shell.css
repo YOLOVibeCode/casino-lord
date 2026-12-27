@@ -271,6 +271,10 @@
   color: var(--text-secondary);
 }
 
+.display-stats__title > span {
+  white-space: nowrap;
+}
+
 /* Not even one row fits: hide the panel rather than show a lone title. */
 .display-stats__more--empty {
   visibility: hidden;
@@ -446,9 +450,15 @@
     "strip";
 }
 
+/*
+ * The board gets the height this side panel leaves, so the panel must not change size when the
+ * extra stats turn to another page. They keep one height (rows with no room come up on the next
+ * turn), and the players' row takes only what is left beside the tiles.
+ */
 .display-shell--portrait .display-shell__side {
   display: grid;
   grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     "qr tiles more"
     "qr tiles players";
@@ -468,6 +478,7 @@
 
 .display-shell--portrait .display-stats__more {
   grid-area: more;
+  height: calc(var(--u) * 20);
 }
 
 .display-shell--portrait .display-shell__players {
@@ -489,6 +500,7 @@
   .display-shell__side {
     display: grid;
     grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas:
       "qr tiles more"
       "qr tiles players";
@@ -508,6 +520,7 @@
 
   .display-stats__more {
     grid-area: more;
+    height: calc(var(--u) * 20);
   }
 
   .display-shell__players {

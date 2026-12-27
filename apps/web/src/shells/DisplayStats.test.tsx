@@ -61,9 +61,10 @@ describe("display stats", () => {
         r.getAttribute("data-stat"),
       );
     expect(shown()).toEqual(["Player %", "Banker %", "Naturals", "Player pairs"]);
-    expect(screen.getByText("1/2")).toBeTruthy();
+    expect(screen.getByText("1–4/5")).toBeTruthy();
     act(() => vi.advanceTimersByTime(6000));
     expect(shown()).toEqual(["Banker pairs"]);
+    expect(screen.getByText("5/5")).toBeTruthy();
     act(() => vi.advanceTimersByTime(6000));
     expect(shown()[0]).toBe("Player %");
   });
@@ -84,7 +85,7 @@ describe("display stats", () => {
       render(<RotatingStats rows={splitStats(rows).more} language="EN" intervalMs={6000} />);
       const first = () => document.querySelector(".display-stats__row")?.getAttribute("data-stat");
       expect(first()).toBe("Player %");
-      expect(screen.getByText("1/3")).toBeTruthy();
+      expect(screen.getByText("1–2/5")).toBeTruthy();
       act(() => vi.advanceTimersByTime(6000));
       expect(first()).toBe("Naturals");
       act(() => vi.advanceTimersByTime(6000));

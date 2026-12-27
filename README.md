@@ -23,7 +23,7 @@ Milestones M1–M9 are complete; M10 (polish) is in progress.
 | M7 | Roulette | Complete |
 | M8 | Craps | Complete |
 | M9 | Blackjack | Complete |
-| M10 | Polish (themes, ZH labels, PWA, device matrix, visual regression, session export) | In progress — visual regression currently covers baccarat only; roulette/craps/blackjack baselines are still open. |
+| M10 | Polish (themes, ZH labels, PWA, device matrix, visual regression, session export) | In progress — visual regression covers every game at 720p, 1080p and 4K, its dealer, and its felt on two phone sizes, in the default layout only. |
 
 See [`SPEC.md`](SPEC.md) §29 for full milestone scope.
 
