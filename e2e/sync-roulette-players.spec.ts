@@ -77,11 +77,16 @@ test("numbers and dozens cost their stake, win or lose", async ({ browser }) => 
   await ben.getByTestId("chip-denom-100").click();
   await ben.getByTestId("felt-zone-dozen:1").click();
   await waitForBankroll(ben, 400);
+  // The racetrack: 17 and two neighbours each side, a 5 chip on each of the five.
+  await ben.getByTestId("chip-denom-5").click();
+  await ben.getByTestId("racetrack-toggle").click();
+  await ben.getByTestId("racetrack-pocket-17").click();
+  await waitForBankroll(ben, 375);
   await closeBetsIfOpen(dealer);
   await recordRoulettePocket(dealer, "17");
 
-  // SPEC-ROULETTE.md §13.2: 35 to 1, with the stake back.
-  await waitForBankroll(ana, 4000);
-  await waitForBankroll(ben, 400);
+  // SPEC-ROULETTE.md §13.1: a number pays 35 to 1, with the stake back.
+  await waitForBankroll(ana, 400 + 100 * 36);
+  await waitForBankroll(ben, 375 + 5 * 36);
   await closeSyncedSession(session);
 });

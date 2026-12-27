@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ROULETTE_BET_IDS } from "../bet-target.js";
 import { DEFAULT_ROULETTE_RULES } from "../rules.js";
 import { betTargetSchema } from "../schemas.js";
+import { settleOne } from "../test-helpers.js";
+import { wheelOrder } from "../wheel.js";
 import {
   betPayloadFromZone,
   enumerateFeltZones,
@@ -62,5 +64,24 @@ describe("felt-bet helpers", () => {
   it("disallows call bets when allowCallBets is false", () => {
     const rules = { ...DEFAULT_ROULETTE_RULES, allowCallBets: false };
     expect(isZoneAllowed("voisins", rules)).toBe("Call bets not available");
+  });
+
+  // SPEC-ROULETTE.md §13.1: the chip is the unit, and the slip shows the total.
+  it.each([
+    ["voisins", 9],
+    ["tiers", 6],
+    ["orphelins", 5],
+    ["jeu_zero", 4],
+    ["neighbours:17", 5],
+  ])("%s puts the chip on each of its %i units, and every unit pays in full", (zoneId, units) => {
+    const rules = DEFAULT_ROULETTE_RULES;
+    const { type, target, amount } = betPayloadFromZone(zoneId, { ...CTX, amount: 5 }, rules)!;
+    expect(amount).toBe(5 * units);
+
+    // Over one spin of each of the 37 numbers, any fair-table bet gets back 36 times its stake.
+    const returned = wheelOrder(rules).map(
+      (pocket) => settleOne(type, amount, pocket, rules, target!).returned,
+    );
+    expect(returned.reduce((sum, chips) => sum + chips, 0)).toBe(36 * amount);
   });
 });
