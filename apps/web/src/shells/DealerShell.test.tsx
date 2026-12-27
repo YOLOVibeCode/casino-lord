@@ -8,6 +8,7 @@ import { LocationProvider } from "preact-iso";
 import { DEFAULT_TABLE_SETTINGS, type TableEvent } from "@casino-lord/core";
 import { createStubModule, STUB_RULES } from "@casino-lord/core/testing";
 import { crapsModule, DEFAULT_CRAPS_RULES } from "@casino-lord/game-craps";
+import { baccaratModule, DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { asUntypedModule } from "../table/module-types.js";
 import { DEFAULT_DEVICE_SETTINGS } from "../settings/device-settings.js";
 import { createTableStore, type TableStore } from "../table/store.js";
@@ -201,6 +202,71 @@ describe("DealerShell", () => {
         "Imported 1 result. 1 players, 1 bets in this export — not imported",
       );
     });
+  });
+
+  // SPEC.md §18, betting.autoCloseOnEntry.
+  it.each([
+    ["closes the betting and pays the winner", true, { bankroll: 600, round: "settled" }],
+    ["leaves the bets alone with auto-close off", false, { bankroll: 400, round: "open" }],
+  ])("a one-tap result with bets open %s", (_what, autoCloseOnEntry, expected) => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    store.emit({
+      type: "SETTINGS_CHANGED",
+      patch: { betting: { betTimerSec: 0, autoOpenDelayMs: 0, autoCloseOnEntry } },
+    });
+    store.emit({
+      type: "PLAYER_JOINED",
+      player: {
+        id: "p1",
+        name: "Ana",
+        color: "#f00",
+        status: "active",
+        joinedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    store.emit({ type: "BANK_ISSUED", playerId: "p1", amount: 500, reason: "buyin" });
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    store.emit({
+      type: "BET_PLACED",
+      bet: {
+        id: "b1",
+        playerId: "p1",
+        roundId: "r1",
+        type: "player",
+        amount: 100,
+        declared: false,
+        working: false,
+        placedAt: "2026-01-01T00:00:00.000Z",
+        originRoundId: "r1",
+      },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+
+    const chip = screen.getByTestId("outcome-chip-P");
+    fireEvent.pointerDown(chip, { pointerId: 1 });
+    fireEvent.pointerUp(chip, { pointerId: 1 });
+
+    const { platform } = store.getComposed();
+    expect(platform.currentSeriesResults).toHaveLength(1);
+    expect({ bankroll: platform.bankrolls.p1, round: platform.rounds[0]?.status }).toEqual(
+      expected,
+    );
   });
 
   it("says why when an import fails", async () => {

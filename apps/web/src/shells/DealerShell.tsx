@@ -685,7 +685,12 @@ export function DealerShell({
               if (body.type === "LIVE_INPUT") betting.onDealerEntry();
               store.emit(body);
             },
-            record: store.record,
+            // A one-tap result closes the betting first, as CONFIRM does: a result recorded
+            // while bets are open settles none of them.
+            record: (result: unknown, opts: { quick: boolean }) => {
+              betting.onDealerEntry();
+              store.record(result, opts);
+            },
             autoAdvance: deviceSettings.autoAdvance,
             expressMode: deviceSettings.expressMode,
             haptics: deviceSettings.haptics,
