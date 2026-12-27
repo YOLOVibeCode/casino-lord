@@ -411,6 +411,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       ? getRoundBets(composed.platform, stakeRound.id).filter((b) => b.playerId === playerId)
       : [];
 
+  // Only the slip counts against the balance: a house bank takes a stake as it is placed.
   const pendingTotal = pendingBets.reduce((s, b) => s + b.amount, 0);
   const placedTotal = placedBets.reduce((s, b) => s + b.amount, 0);
 
@@ -708,7 +709,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         round: openRound,
         bankroll,
         amount: selectedDenom,
-        pendingTotal: pendingTotal + placedTotal,
+        pendingTotal,
         moduleState: composed.module,
         me: { id: playerId, bankroll },
         houseBank,
@@ -740,7 +741,6 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       bankroll,
       selectedDenom,
       pendingTotal,
-      placedTotal,
       composed.module,
       houseBank,
       showToast,
@@ -783,7 +783,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         rules,
         round: openRound,
         bankroll,
-        pendingTotal: placedTotal,
+        pendingTotal: 0,
         moduleState: composed.module,
         me: { id: playerId, bankroll },
         houseBank,
@@ -823,7 +823,6 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
     settings,
     rules,
     bankroll,
-    placedTotal,
     composed.module,
     houseBank,
     store,
@@ -860,7 +859,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         round: openRound,
         bankroll,
         amount: payload.amount,
-        pendingTotal: placedTotal,
+        pendingTotal,
         moduleState: composed.module,
         me: { id: playerId, bankroll },
         houseBank,
@@ -881,7 +880,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
           roundId: openRound.id,
           type: payload.type,
           amount: payload.amount,
-          declared: payload.declared,
+          // The table decides this, not the felt: at a house bank every stake leaves the balance.
+          declared: !houseBank,
           working: payload.working,
           placedAt: new Date().toISOString(),
           originRoundId: payload.originRoundId,
@@ -897,7 +897,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       settings,
       rules,
       bankroll,
-      placedTotal,
+      pendingTotal,
       composed.module,
       houseBank,
       store,
@@ -1040,7 +1040,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       rules,
       round: openRound,
       bankroll,
-      pendingTotal: placedTotal,
+      pendingTotal: 0,
       moduleState: composed.module,
       me: { id: playerId, bankroll },
       houseBank,
@@ -1054,7 +1054,6 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
     settings,
     rules,
     bankroll,
-    placedTotal,
     composed.module,
     houseBank,
   ]);

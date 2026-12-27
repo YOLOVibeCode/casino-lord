@@ -251,6 +251,23 @@ export class TableRegistry {
     return hashToken(token) === row.dealerTokenHash;
   }
 
+  /** Adds events that belong together: all of them reach the log, in order. */
+  appendEvents(code: string, bodies: Omit<TableEvent, "seq" | "at">[], id: string): TableEvent[] {
+    const table = this.get(code);
+    if (!table) {
+      return [];
+    }
+    const at = this.now();
+    const events: TableEvent[] = [];
+    for (const [i, body] of bodies.entries()) {
+      const appended = table.appendEvent(body, `${id}:${i}`, at);
+      if (appended.kind === "duplicate") continue;
+      this.persistEvent(code, appended.event);
+      events.push(appended.event);
+    }
+    return events;
+  }
+
   joinPlayer(code: string, name: string, color: string): JoinPlayerResult | { error: string } {
     const table = this.get(code);
     if (!table) {
@@ -261,8 +278,8 @@ export class TableRegistry {
     if ("error" in result) {
       return result;
     }
-    if (result.event) {
-      this.persistEvent(code, result.event);
+    for (const event of result.events) {
+      this.persistEvent(code, event);
     }
     table.touch(at);
     this.repository.updateLastSeen(code, at);
@@ -276,10 +293,10 @@ export class TableRegistry {
     }
     const at = this.now();
     const result = this.playerService.admitPlayer(table, playerId, accept, at);
-    if (result.ok && result.event) {
-      this.persistEvent(code, result.event);
-    }
     if (result.ok) {
+      for (const event of result.events) {
+        this.persistEvent(code, event);
+      }
       table.touch(at);
       this.repository.updateLastSeen(code, at);
     }

@@ -36,6 +36,8 @@ test.describe("solo mode local players", () => {
     // only ever time out on the phone that scans it, so there is no QR to scan.
     await expect(host.getByTestId("solo-play-qr")).toHaveCount(0);
     await expect(host.getByTestId("solo-display-qr")).toHaveCount(0);
+    await expect(host.getByTestId("display-shell")).toBeVisible();
+    await expect(host.getByTestId("display-qr-badge")).toHaveCount(0);
     await expect(host.getByTestId("solo-same-device-note")).toContainText(
       /phone cannot join a solo table/i,
     );

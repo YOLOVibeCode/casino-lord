@@ -99,7 +99,12 @@ export function canUndoResult(
   if (!affectedRound) return { ok: true };
 
   const affectedIndex = state.rounds.findIndex((r) => r.id === affectedRound.id);
-  const laterRoundIds = new Set(state.rounds.slice(affectedIndex + 1).map((r) => r.id));
+  // Later by order or by time: a round that was undone once sits after the one that followed it.
+  const laterRoundIds = new Set(
+    state.rounds
+      .filter((r, i) => i > affectedIndex || r.openedAt > affectedRound.openedAt)
+      .map((r) => r.id),
+  );
   const hasLaterBets = state.bets.some((b) => laterRoundIds.has(b.roundId));
   if (hasLaterBets) {
     return {

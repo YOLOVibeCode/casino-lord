@@ -1,5 +1,6 @@
 import type { PlacedBet } from "@casino-lord/core";
 import type { RouletteBetId, RouletteBetTarget } from "../bet-target.js";
+import { totalCallUnits } from "../call-bets.js";
 import { allInsideTargets } from "../targets.js";
 import { isEuropeanLayout, type RouletteRules } from "../rules.js";
 import { payoutRatio } from "../payout-table.js";
@@ -235,7 +236,8 @@ export function betPayloadFromZone(
     roundId: ctx.roundId,
     type,
     target,
-    amount: ctx.amount,
+    // A call bet is several bets at once, and the chip is the stake on each (§13.1).
+    amount: ctx.amount * totalCallUnits(target.kind),
     declared: ctx.declared,
     working: ctx.working ?? false,
     originRoundId: ctx.originRoundId,

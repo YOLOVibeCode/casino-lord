@@ -86,7 +86,10 @@ describe("BankPanel", () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByTestId("bank-empty").textContent).toContain("No players yet");
+    // This is a Solo table: its players join from another tab, not from a QR code.
+    expect(screen.getByTestId("bank-empty").textContent).toBe(
+      "No players yet — open the Join link in another tab",
+    );
     expect(screen.queryByTestId("issue-one")).toBeNull();
   });
 

@@ -10,8 +10,9 @@ import {
   type TableEvent,
   type TableEventType,
 } from "@casino-lord/core";
-import { buildResultEnvelope } from "../betting/build-result-envelope.js";
+import { buildImportEnvelopes, buildResultEnvelope } from "../betting/build-result-envelope.js";
 import { io, type Socket } from "socket.io-client";
+import { importTableResults } from "../sync/api.js";
 import { newClientId } from "../sync/client-id.js";
 import { saveDealerToken } from "../sync/dealer-token.js";
 import { savePlayerToken } from "../sync/player-token.js";
@@ -33,6 +34,13 @@ import type { Listener } from "./store.js";
 import { randomId } from "../random-id.js";
 
 type TableEventInput = { type: TableEventType } & Record<string, unknown>;
+
+/**
+ * The pause between events saved while offline, once the table is back. The server refuses
+ * more than 20 a second from a dealer (SPEC.md §26), and a refused event is gone; this uses
+ * half of that, which leaves room for what the dealer taps meanwhile.
+ */
+const OFFLINE_SEND_GAP_MS = 100;
 
 interface PendingEmit {
   clientId: string;
@@ -326,6 +334,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
         await shiftOfflineQueue(code);
         item = (await peekOfflineQueue(code))[0];
+        if (item) await new Promise((resolve) => setTimeout(resolve, OFFLINE_SEND_GAP_MS));
       }
     } finally {
       flushing = false;
@@ -682,8 +691,13 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     endSession: () => {
       void sendPersistedEvent({ type: "SESSION_ENDED" });
     },
-    importResults: (results) => {
-      for (const data of results) record(data, { quick: true });
+    importResults: async (results) => {
+      if (role !== "dealer" || !token) throw new Error("not authorized");
+      if (readOnly) throw new Error("demoted");
+      if (results.length === 0) return;
+      // Not shown ahead of the server: the events come back in order with everyone else's.
+      const envelopes = buildImportEnvelopes(getComposed(), results, { id, now });
+      await importTableResults(syncUrl, code, envelopes, token);
     },
     sendVirtual: (kind, payload) => {
       if (role === "display" || readOnly) return;

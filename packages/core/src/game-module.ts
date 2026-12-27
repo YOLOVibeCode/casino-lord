@@ -44,7 +44,15 @@ export interface GameModule<Rules, Result, LiveInput, State, BetTarget = unknown
 
   initialState(rules: Rules): State;
   reduce(state: State, event: TableEvent, rules: Rules): State;
-  confirm(state: State, rules: Rules): ConfirmState<Result> | null;
+  /** `bets`: the bets this result will settle, for games that must enter a result per bet. */
+  confirm(
+    state: State,
+    rules: Rules,
+    bets?: readonly PlacedBet<BetTarget>[],
+  ): ConfirmState<Result> | null;
+
+  /** Whether this result ends the series, so that the next one starts by itself (SPEC.md §8.6). */
+  endsSeries?(state: State, result: Result, rules: Rules): boolean;
 
   DealerView: Component<{
     state: State;

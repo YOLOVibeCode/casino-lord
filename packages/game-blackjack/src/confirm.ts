@@ -1,5 +1,6 @@
-import type { ConfirmState } from "@casino-lord/core";
-import { liveInputToResult } from "./round-state.js";
+import type { ConfirmState, PlacedBet } from "@casino-lord/core";
+import type { BlackjackBetTarget } from "./bet-target.js";
+import { liveInputToResult, seatsAwaitingResult } from "./round-state.js";
 import type { BlackjackRules } from "./rules.js";
 import type { BlackjackState } from "./state.js";
 import type { BlackjackResult } from "./types.js";
@@ -40,6 +41,7 @@ function confirmLabel(result: BlackjackResult): string {
 export function blackjackConfirm(
   state: BlackjackState,
   rules: BlackjackRules,
+  bets: readonly PlacedBet<BlackjackBetTarget>[] = [],
 ): ConfirmState<BlackjackResult> | null {
   const eval_ = state.roundEvaluation;
   const hasIllegal = eval_.dealerValidation.illegalActions.length > 0;
@@ -57,6 +59,17 @@ export function blackjackConfirm(
   }
 
   if (!eval_.ready) return null;
+
+  // Every bet needs its seat's result, or the round could not say who won.
+  const awaiting = seatsAwaitingResult(bets, state.liveInput.seats);
+  if (awaiting.length > 0) {
+    return {
+      label: `ENTER SEAT ${awaiting.join(", ")}`,
+      badges: ["A player has bet there"],
+      enabled: false,
+      result: null,
+    };
+  }
 
   const result = liveInputToResult(state.liveInput, rules, rules.entryDepth);
   const badges: string[] = [];

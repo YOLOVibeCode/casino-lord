@@ -28,6 +28,12 @@ export const DEALER_EVENT_LIMIT = 20;
 export const DEALER_EVENT_WINDOW_MS = 1_000;
 export const PLAYER_EVENT_LIMIT = 10;
 export const PLAYER_EVENT_WINDOW_MS = 1_000;
+/** One import carries a whole series, so a dealer needs few of them. */
+export const IMPORT_LIMIT = 10;
+export const IMPORT_WINDOW_MS = 60_000;
+/** Far more than a night at one table: a baccarat shoe is about 80 hands. */
+export const IMPORT_MAX_RESULTS = 5_000;
+export const IMPORT_MAX_BYTES = 8 * 1024 * 1024;
 /**
  * Every guest at a table is normally behind one NAT (the venue's wifi), so the
  * whole room shares a single `join:<ip>` bucket. The limit has to clear the

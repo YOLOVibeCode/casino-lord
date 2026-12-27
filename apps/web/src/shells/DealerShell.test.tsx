@@ -2,12 +2,13 @@
  * @vitest-environment jsdom
  */
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocationProvider } from "preact-iso";
 import { DEFAULT_TABLE_SETTINGS, type TableEvent } from "@casino-lord/core";
 import { createStubModule, STUB_RULES } from "@casino-lord/core/testing";
 import { crapsModule, DEFAULT_CRAPS_RULES } from "@casino-lord/game-craps";
+import { baccaratModule, DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { asUntypedModule } from "../table/module-types.js";
 import { DEFAULT_DEVICE_SETTINGS } from "../settings/device-settings.js";
 import { createTableStore, type TableStore } from "../table/store.js";
@@ -198,7 +199,206 @@ describe("DealerShell", () => {
     await waitFor(() => {
       expect(store.events.filter((e) => e.type === "RESULT_RECORDED")).toHaveLength(1);
       expect(screen.getByTestId("dealer-toast").textContent).toContain(
-        "1 players, 1 bets in this export — not imported",
+        "Imported 1 result. 1 players, 1 bets in this export — not imported",
+      );
+    });
+  });
+
+  // SPEC.md §18, betting.autoCloseOnEntry.
+  it.each([
+    ["closes the betting and pays the winner", true, { bankroll: 600, round: "settled" }],
+    ["leaves the bets alone with auto-close off", false, { bankroll: 400, round: "open" }],
+  ])("a one-tap result with bets open %s", (_what, autoCloseOnEntry, expected) => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    store.emit({
+      type: "SETTINGS_CHANGED",
+      patch: { betting: { betTimerSec: 0, autoOpenDelayMs: 0, autoCloseOnEntry } },
+    });
+    store.emit({
+      type: "PLAYER_JOINED",
+      player: {
+        id: "p1",
+        name: "Ana",
+        color: "#f00",
+        status: "active",
+        joinedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    store.emit({ type: "BANK_ISSUED", playerId: "p1", amount: 500, reason: "buyin" });
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    store.emit({
+      type: "BET_PLACED",
+      bet: {
+        id: "b1",
+        playerId: "p1",
+        roundId: "r1",
+        type: "player",
+        amount: 100,
+        declared: false,
+        working: false,
+        placedAt: "2026-01-01T00:00:00.000Z",
+        originRoundId: "r1",
+      },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+
+    const chip = screen.getByTestId("outcome-chip-P");
+    fireEvent.pointerDown(chip, { pointerId: 1 });
+    fireEvent.pointerUp(chip, { pointerId: 1 });
+
+    const { platform } = store.getComposed();
+    expect(platform.currentSeriesResults).toHaveLength(1);
+    expect({ bankroll: platform.bankrolls.p1, round: platform.rounds[0]?.status }).toEqual(
+      expected,
+    );
+  });
+
+  it("opens no new round while an undone one waits for its result", () => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const record = (outcome: "P" | "B") => {
+      const chip = screen.getByTestId(`outcome-chip-${outcome}`);
+      fireEvent.pointerDown(chip, { pointerId: 1 });
+      fireEvent.pointerUp(chip, { pointerId: 1 });
+    };
+    const statuses = () => store.getComposed().platform.rounds.map((r) => r.status);
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    record("P");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "open"]);
+    record("P");
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    wait(10_000);
+    expect(statuses()).toEqual(["settled", "closed"]);
+    record("B");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "settled", "open"]);
+  });
+
+  describe("putting a craps result right", () => {
+    function setupCraps() {
+      let n = 0;
+      const module = asUntypedModule(crapsModule);
+      const store = createTableStore({
+        game: "craps",
+        module,
+        rules: DEFAULT_CRAPS_RULES,
+        rng: () => 0,
+        now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+        id: () => `id-${++n}`,
+        participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+      });
+      renderDealerShell({
+        store,
+        module,
+        rules: DEFAULT_CRAPS_RULES,
+        deviceSettings: DEFAULT_DEVICE_SETTINGS,
+        onDeviceSettingsChange: () => {},
+      });
+      const tap = (testId: string) => {
+        const el = screen.getByTestId(testId);
+        fireEvent.pointerDown(el, { pointerId: 1 });
+        fireEvent.pointerUp(el, { pointerId: 1 });
+        fireEvent.click(el);
+      };
+      const totals = () =>
+        store
+          .getComposed()
+          .platform.currentSeriesResults.map((r) => (r.data as { total: number }).total);
+      return { store, tap, totals };
+    }
+
+    it("a one-tap total changes the roll being edited instead of adding one", () => {
+      const { tap, totals } = setupCraps();
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t4");
+      tap("outcome-chip-t9");
+      expect(totals()).toEqual([4, 9]);
+
+      openDealerMenu();
+      fireEvent.click(screen.getByTestId("menu-history"));
+      fireEvent.click(screen.getByTestId("history-row-1"));
+      fireEvent.click(screen.getByTestId("history-edit-btn"));
+      tap("outcome-chip-t8");
+      expect(totals()).toEqual([4, 8]);
+    });
+
+    // SPEC.md §8.6: a seven-out raises SERIES_STARTED { auto: true }.
+    it("a one-tap seven-out starts the next shooter, and only a seven-out does", () => {
+      const { store, tap } = setupCraps();
+      const shooters = () => store.events.filter((e) => e.type === "SERIES_STARTED");
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t7");
+      tap("outcome-chip-t4");
+      expect(shooters()).toHaveLength(1);
+      tap("outcome-chip-t7");
+      expect(shooters()).toHaveLength(2);
+      expect(shooters().at(-1)).toMatchObject({ auto: true });
+    });
+  });
+
+  it("says why when an import fails", async () => {
+    const module = asUntypedModule(createStubModule());
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: STUB_RULES,
+      rng: () => 0,
+      now: () => "2026-01-01T00:00:00.000Z",
+      id: () => "s1",
+    });
+    store.importResults = () => Promise.reject(new Error("MIXED_SERIES"));
+
+    renderDealerShell({
+      store,
+      module,
+      rules: STUB_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    openDealerMenu();
+    fireEvent.click(screen.getByTestId("menu-import"));
+    fireEvent.input(screen.getByTestId("prompt-sheet-input"), { target: { value: "15" } });
+    fireEvent.click(screen.getByTestId("prompt-sheet-confirm"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dealer-toast").textContent).toContain(
+        "Import failed — the app is dealing at this table",
       );
     });
   });

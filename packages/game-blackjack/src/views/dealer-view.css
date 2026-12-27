@@ -184,6 +184,11 @@
   cursor: pointer;
 }
 
+.game-blackjack .dealer-view__quick-note {
+  margin: 0;
+  font-size: max(0.875rem, 14px);
+  color: var(--bj-text, #ede6d6);
+}
 .game-blackjack .dealer-view__quick-entry {
   margin-top: 0.25rem;
 }

@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import type { Emit, Player, TableEvent, TableMeta } from "@casino-lord/core";
+import type { Emit, PlacedBet, Player, TableEvent, TableMeta } from "@casino-lord/core";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { BlackjackBetTarget } from "../bet-target.js";
 import { blackjackConfirm } from "../confirm.js";
 import { reduce } from "../reducer.js";
 import { DEFAULT_BLACKJACK_RULES } from "../rules.js";
@@ -41,6 +42,13 @@ function renderDealer(
       players={extra.players ?? []}
     />,
   );
+}
+
+/** The chips act on press and release; a click event alone does nothing. */
+function tapChip(id: string): void {
+  const chip = screen.getByTestId(`outcome-chip-${id}`);
+  fireEvent.pointerDown(chip, { pointerId: 1 });
+  fireEvent.pointerUp(chip, { pointerId: 1 });
 }
 
 const SEATED_PLAYER: Player = {
@@ -260,6 +268,43 @@ describe("DealerView", () => {
     expect(screen.queryByTestId("seat-intent-3")).toBeNull();
   });
 
+  it("asks for each seat's result instead of a dealer total when players have bets", () => {
+    const record = vi.fn();
+    const rules = DEFAULT_BLACKJACK_RULES;
+    const bet = (seat: 1 | 4): PlacedBet<BlackjackBetTarget> => ({
+      id: `b${seat}`,
+      playerId: `p${seat}`,
+      roundId: "r1",
+      type: "main",
+      target: { seat },
+      amount: 100,
+      declared: false,
+      working: false,
+      placedAt: "2026-01-01T00:00:00.000Z",
+      originRoundId: "r1",
+    });
+    const view = (roundBets: PlacedBet<BlackjackBetTarget>[]) => (
+      <DealerView
+        state={initialState(rules)}
+        rules={rules}
+        table={TABLE}
+        emit={vi.fn()}
+        record={record}
+        roundBets={roundBets}
+      />
+    );
+
+    const { rerender } = render(view([bet(4), bet(1)]));
+    tapChip("BUST");
+    expect(record).not.toHaveBeenCalled();
+    expect(screen.getByTestId("quick-entry-note").textContent).toContain("Bets on seat 1, 4.");
+
+    rerender(view([]));
+    expect(screen.queryByTestId("quick-entry-note")).toBeNull();
+    tapChip("BUST");
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
   it("does not record quick dealer entry when seat detail is present", () => {
     const emit = vi.fn();
     const record = vi.fn();
@@ -293,7 +338,7 @@ describe("DealerView", () => {
     render(<DealerView state={state} rules={rules} table={TABLE} emit={emit} record={record} />);
 
     act(() => {
-      fireEvent.click(screen.getByTestId("outcome-chip-BUST"));
+      tapChip("BUST");
     });
 
     expect(record).not.toHaveBeenCalled();

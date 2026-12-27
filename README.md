@@ -10,7 +10,17 @@ Games: Baccarat · Roulette · Craps · Blackjack.
 
 Open **[casinonight.app](https://casinonight.app)** in a browser. There is nothing to install and no account.
 
-You bring the cards, wheel or dice, and the app keeps score. Or it can [deal for you](#let-the-app-deal).
+You bring the cards, wheel or dice, and the app keeps score, holds the chips and pays the winners. Or it can [deal for you](#let-the-app-deal).
+
+- [Try it alone first](#try-it-alone-first)
+- [Host a game night](#host-a-game-night)
+- [For the dealer](#for-the-dealer): recording results, chips, players, the menu
+- [For players](#for-players): joining and betting, game by game
+- [Let the app deal](#let-the-app-deal)
+- [The TV](#the-tv)
+- [Settings](#settings)
+- [Fix a problem](#fix-a-problem)
+- [Run it on your own computer](#run-it-on-your-own-computer)
 
 ### Try it alone first
 
@@ -18,47 +28,137 @@ On the start page, tap **Solo** under a game. On a wide screen the dealer's cont
 
 ### Host a game night
 
-You need a TV or laptop for the board and a phone for the dealer. Players use their own phones.
+There are three kinds of screen, and they all follow the same table:
 
-1. **Create the table.** On the dealer's phone, tap **Create Table** and pick a game. Choose **With players**, tick **House bank**, and tap **Create**. You get a six-character table code. For a scoreboard with no betting, choose **Dealer only**, skip steps 4 and 5, and in step 6 just record each result.
+| Screen | Who has it | What it does |
+| --- | --- | --- |
+| **Dealer** | One phone or tablet | Opens betting, records results, looks after chips and players. |
+| **Display** | A TV or laptop | Shows the board, the bets, the players and the join code. Nobody has to touch it. |
+| **Player** | Each guest's own phone | Joins, bets, and shows the player's balance. |
+
+1. **Create the table.** On the dealer's phone, tap **Create Table** and pick a game. Choose **With players**, leave **House bank** ticked, and tap **Create**. You get a six-character table code.
 2. **Put the board on the TV.** Open the site in the TV's browser, tap **Join**, type the code, then tap **Continue**, **Staff** and **Join as Display**. Tap the board to fill the screen.
 3. **Open the dealer's controls.** Back on the dealer's phone, tap **Open Dealer here**. Keep that link and its QR code private: anyone who has them can run the table.
-4. **Let players in.** They scan the code on the TV, or open the site, tap **Join** and type the table code. Each one picks a name and a colour.
-5. **Give out chips.** The dealer taps **Bank**, then **Issue to all**. Everyone gets 500, unless you set another buy-in when you made the table.
-6. **Play a round.**
-   - The dealer taps **OPEN BETS**.
-   - Players tap a chip, tap where to bet, then **PLACE**. (In craps, the tap on the table is the bet. In blackjack, pick a seat first.)
+4. **Let players in.** They scan the code on the TV, or open the site, tap **Join** and type the table code. Each one picks a name and a colour, and starts with 500 chips.
+5. **Play a round.**
+   - The dealer taps **OPEN BETS**, and players place their bets.
    - The dealer taps **CLOSE BETS**, plays the hand, spin or roll, and [records the result](#record-a-result).
    - The app pays the winners, and the TV and every phone update.
-7. **Finish.** Open **Menu** and choose **End Session**. The TV shows the final leaderboard, and the dealer gets a copy of the night's results.
+   - Three seconds later the next round of betting opens by itself.
+6. **Finish.** Open **Menu** and choose **End Session**. The TV shows the final leaderboard, and the dealer gets a copy of the night's results.
 
-### Record a result
+**Only want a scoreboard?** Choose **Dealer only** in step 1. Skip step 4, and in step 5 just record each result.
 
-| Game | What the dealer taps |
+**Using real chips?** Choose **With players** and untick **House bank**. Phones can still place bets and the board shows them, but the app holds no chips: players pay each other at the table.
+
+### For the dealer
+
+#### Record a result
+
+| Game | What to tap |
 | --- | --- |
-| Baccarat | **P**, **B** or **T** for who won. Or enter the cards one by one, then **CONFIRM**. |
+| Baccarat | **P**, **B** or **T** for who won. That's all it needs. To show the cards on the TV, tap the card slots instead and enter each card, then **CONFIRM**. The app applies the third-card rule and works out the winner. |
 | Roulette | The winning number, then **CONFIRM**. |
-| Craps | The two dice, then **CONFIRM**. **Total mode** records a total with one tap. |
-| Blackjack | Each seat, then how it did (**WIN**, **LOSE**, **PUSH**, **BJ**…). Then the dealer's cards, and **CONFIRM**. |
+| Craps | The two dice, then **CONFIRM**. **Total mode** records a total with one tap, and **Seven Out** records a seven. After a seven-out the app starts the next shooter. |
+| Blackjack | A seat, then how it did: **WIN**, **LOSE**, **PUSH**, **BJ** (blackjack), **BUST** or **SURR** (surrender). Do that for every seat with a bet, enter the dealer's cards, then **CONFIRM**. |
 
-In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough only when nobody is betting. It records no winners, so every bet loses, even when the dealer busts.
+If betting is still open when you enter a result, the app closes it first.
+
+In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough when nobody is betting. Once players have bets, the app asks how each of their seats did, so it knows who to pay.
+
+On a keyboard: **Enter** confirms, **Z** undoes and **N** starts a new shoe, session or shooter. In baccarat, **P**, **B** and **T** record the winner.
+
+#### Fix a mistake
+
+- **The last result:** tap **Undo last** twice, then record the right one. The app takes back what it paid and pays again. If somebody has already bet on the next round, void those bets first: **Menu**, then **Void open bets**.
+- **An older result:** open **Menu**, then **History**. Tap the result, then **Edit**, and record the right one. Every balance is put right.
+- **A result that never happened:** tap **Delete** in the same place. Use it only when nobody had bet on that result, because it doesn't give the bets back.
+
+#### Look after the chips
+
+Tap **Bank**. You can:
+
+- **Issue to player** or **Issue to all**: give chips. This is how a player who runs out buys back in.
+- **Take back**: remove chips from a player.
+- **Adjust**: correct a balance, up or down.
+- Set the smallest and largest bet the table takes.
+
+#### Look after the players
+
+Tap **Players**. You can rename or remove someone, or tap **Reissue link** to move a player to another phone with their chips. **Close joining** stops new players and takes the code off the TV.
+
+#### The menu
+
+| Choice | What it does |
+| --- | --- |
+| New Shoe, New Session or New Shooter | Clears the board and starts again. Players keep their chips. |
+| Void open bets | Gives back every bet in the open round. |
+| End Session | Ends the night and shows the final leaderboard. The table takes no more results. |
+| Export | Copies the results as text. Paste it somewhere to keep it. |
+| Import | Adds the results from an export, or a list such as `P B B T P`, to the board. Players and bets are not imported. |
+| Calculator | Type a stake to see what every bet pays. |
+| History | Every result so far. Tap one to edit or delete it. |
+| Show QR | Codes for joining as a player, a board or the dealer. |
+| Settings | See [Settings](#settings). |
+
+### For players
+
+1. Scan the code on the TV, or open the site, tap **Join** and type the table code. Then pick a name (2 to 16 letters) and a colour.
+2. Your balance is at the top. When it says **BETS OPEN**, tap a chip (5, 25, 100 or 500), then tap where to bet. Tap again to add more.
+3. Tap **PLACE**. Your chips are on the table.
+4. Changed your mind? Until bets close, tap your bet slip to open it, then tap **×** next to the bet.
+
+| Game | Where to bet |
+| --- | --- |
+| Baccarat | **PLAYER**, **BANKER** or **TIE**, or a pair with **P PAIR** and **B PAIR**. Then **PLACE**. |
+| Roulette | Tap a number, or the line between numbers for a split, street or corner. Those, the dozens and the columns are placed at once. **RED**, **BLACK**, **EVEN**, **ODD**, **1–18** and **19–36** wait for **PLACE**. **Repeat last** places your last round's bets again. |
+| Craps | Every tap on the table is a bet: there is no **PLACE**. Start with **PASS LINE** or **DON'T PASS**. Once there is a point, **ODDS** appears next to your bet, and you can tap a number to place it. Hold a number for **Buy**, **Lay** and **Hard**. More bets are under **Props** and **Side**. |
+| Blackjack | Pick a seat first. Then tap **BET** and **PLACE**. With a real dealer, say your moves at the table. |
+
+In roulette, **Racetrack** opens the bets by section of the wheel. Your chip goes on *each* part of the bet, so a 5 chip on a number and its neighbours costs 25, and on **Voisins** it costs 45.
+
+At the bottom of the phone, **History** lists your bets, **Leaderboard** shows who is ahead, and **Rules** shows how this table is set up.
+
+If your phone sleeps or you close the page, open the same link again in the same browser. Your name and chips are still there.
 
 ### Let the app deal
 
-No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. In craps the shooter rolls from their own phone, and in blackjack each player plays their own hand. Every virtual shoe or session can be checked afterwards on the [Verify page](https://casinonight.app/verify).
+No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. In craps the shooter rolls from their own phone, by tapping **ROLL** or shaking it. In blackjack each player plays their own hand with **Hit**, **Stand**, **Double**, **Split** and **Surrender**.
+
+Every virtual shoe or session can be checked afterwards on the [Verify page](https://casinonight.app/verify): the app locks in its random numbers before the first bet, and shows them when the shoe or session ends.
+
+### The TV
+
+The board fills any screen, from a laptop to a 4K TV, and rearranges itself when the screen is upright.
+
+- **Full screen:** tap the board once.
+- **Colours, layout and sound** belong to each device. To change them on the TV, open **Solo** in the TV's browser, then **Menu**, **Settings** and **Device**. Pick what you like, then go back to the board.
+- **Lost connection:** the board keeps showing the last result and catches up by itself.
+
+### Settings
+
+Open **Menu**, then **Settings**. These apply to the whole table, except **Device**.
+
+| Tab | What you can change |
+| --- | --- |
+| Rules | The rules of the game: decks, commission and payouts in baccarat; European, American or French wheel in roulette; odds and prop payouts in craps; what blackjack pays and when the dealer draws. Also whether players can join and whether the app deals. |
+| Bank & Betting | The buy-in, the chip values, the smallest and largest bet, a countdown that closes betting, and how soon the next round opens. |
+| Players | How many can join, whether you approve each one, and what they see of each other's bets and chips. |
+| Virtual | Only when the app deals: how long the dice, wheel and cards take, how long a player has to act, and who shoots next. |
+| Animations | What plays on the board for each kind of result. |
+| Device | This device only: colours, layout, English or Chinese labels on the board, sounds, and vibration. |
 
 ### Fix a problem
 
 | Problem | What to do |
 | --- | --- |
-| Wrong result | Tap **Undo last** twice, then record the right one. For an older one: **Menu**, **History**, tap the result, then **Edit** or **Delete**. |
-| New cards, or a new shooter | **Menu**, then **New Shoe**, **New Session** or **New Shooter**. |
-| Someone arrives late | **Menu**, then **Show QR**. |
+| Someone arrives late | **Menu**, then **Show QR**. The code is also on the TV. |
 | A player lost their phone or their place | **Players**, then **Reissue link**. Their chips are still there. |
 | A player runs out of chips | **Bank**, choose the player, then **Issue to player**. |
 | You closed the dealer page | On the same phone, open the start page and look under **Your tables**. |
-
-On a keyboard: **Enter** confirms, **Z** undoes and **N** starts a new shoe, session or shooter. In baccarat, **P**, **B** and **T** record the winner.
+| Another phone should deal | Open the dealer link there and tap **Take over**. |
+| "Table not found" | Check the code. A table with nobody connected is deleted after a few hours, so **Export** anything you want to keep. |
+| The dealer lost the connection | Keep recording. The results are saved on the phone and sent when it is back. |
 
 ### Run it on your own computer
 
@@ -74,6 +174,17 @@ SQLITE_PATH=data/casino-lord.db pnpm start
 Find your computer's address (`ipconfig getifaddr en0` on a Mac), then open `http://<that address>:3000` on every device, **including the computer**. Don't use `localhost`: the QR codes repeat the address you opened, and a phone can't reach `localhost`.
 
 Tables are saved in `data/`. To keep nothing, start it with `PERSIST=memory pnpm start` instead.
+
+You can set these in front of `pnpm start`:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `PORT` | `3000` | The port to serve on. |
+| `SQLITE_PATH` | `/data/casino-lord.db` | Where tables are saved. The folder must exist. |
+| `PERSIST` | `sqlite` | `memory` saves nothing. |
+| `TABLE_TTL_HOURS` | `6` | Deletes a table after this many hours with nobody connected. |
+| `ENABLED_GAMES` | all four | The games to offer, such as `baccarat,roulette`. |
+| `ENABLE_VIRTUAL` | `true` | `false` turns off dealing by the app. |
 
 ## Status
 

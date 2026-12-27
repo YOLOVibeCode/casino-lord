@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PLAYER_COLORS } from "@casino-lord/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { PLAYER_JOIN_LIMIT } from "../rate-limit.js";
@@ -170,6 +173,96 @@ describe("player onboarding — join approval", () => {
     expect((await waitForMessage<{ op: string; code?: string }>(stale, () => true)).code).toBe(
       "BAD_TOKEN",
     );
+  });
+});
+
+// SPEC.md §8.3 step 4: with a house bank, `autoBuyIn` issues the default buy-in on joining.
+describe("player onboarding — automatic buy-in", () => {
+  const HOUSE = { ...PLAYER_MODE_PARTICIPATION, bank: "house" as const };
+  type EventMessage = { op: string; event?: { type: string; playerId?: string; seq: number } };
+
+  async function table(url: string, settings?: Record<string, unknown>, participation = HOUSE) {
+    return createTableViaRest(url, {
+      game: "baccarat",
+      participation,
+      ...(settings ? { settings } : {}),
+    });
+  }
+
+  function bankroll(server: Awaited<ReturnType<typeof boot>>, code: string, playerId: string) {
+    return server.registry.get(code)!.getComposed().platform.bankrolls[playerId];
+  }
+
+  it("gives a joining player their chips, and tells the room", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await table(server.url);
+    const dealer = await connectDealer(server.url, code, dealerToken);
+    const issued = waitForMessage<EventMessage>(dealer, (m) => m.event?.type === "BANK_ISSUED");
+
+    const { playerId } = await joinPlayerViaRest(server.url, code, {
+      name: "Ana",
+      color: PLAYER_COLORS[0]!,
+    });
+
+    expect((await issued).event).toMatchObject({ playerId, amount: 500, reason: "buyin" });
+    expect(bankroll(server, code, playerId)).toBe(500);
+  });
+
+  it("gives an approved player theirs once, on approval", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await table(server.url, {
+      players: { joinApproval: true },
+      bank: { defaultBuyIn: 200 },
+    });
+    const dealer = await connectDealer(server.url, code, dealerToken);
+    const { playerId } = await joinPlayerViaRest(server.url, code, {
+      name: "Ana",
+      color: PLAYER_COLORS[0]!,
+    });
+    expect(bankroll(server, code, playerId)).toBeUndefined();
+
+    const issued = waitForMessage<EventMessage>(dealer, (m) => m.event?.type === "BANK_ISSUED");
+    dealer.emit("message", { op: "admit", playerId, accept: true });
+    dealer.emit("message", { op: "admit", playerId, accept: true });
+    expect((await issued).event).toMatchObject({ playerId, amount: 200, reason: "buyin" });
+
+    const pong = waitForMessage(dealer, (m) => m.op === "pong");
+    dealer.emit("message", { op: "ping" });
+    await pong;
+    expect(bankroll(server, code, playerId)).toBe(200);
+  });
+
+  it("keeps the chips after a restart", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "casino-lord-buyin-"));
+    const sqlitePath = join(dir, "test.db");
+    try {
+      const first = await startTestServer({ persist: "sqlite", sqlitePath });
+      const { code } = await table(first.url);
+      const { playerId } = await joinPlayerViaRest(first.url, code, {
+        name: "Ana",
+        color: PLAYER_COLORS[0]!,
+      });
+      await first.close();
+
+      const second = await boot({ persist: "sqlite", sqlitePath });
+      expect(bankroll(second, code, playerId)).toBe(500);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ["automatic buy-in is off", { bank: { autoBuyIn: false } }, HOUSE],
+    ["there is no house bank", undefined, PLAYER_MODE_PARTICIPATION],
+  ])("issues nothing when %s", async (_when, settings, participation) => {
+    const server = await boot();
+    const { code } = await table(server.url, settings, participation as typeof HOUSE);
+    const { playerId } = await joinPlayerViaRest(server.url, code, {
+      name: "Ana",
+      color: PLAYER_COLORS[0]!,
+    });
+    expect(server.registry.get(code)!.allEvents.map((e) => e.type)).not.toContain("BANK_ISSUED");
+    expect(bankroll(server, code, playerId)).toBe(0);
   });
 });
 

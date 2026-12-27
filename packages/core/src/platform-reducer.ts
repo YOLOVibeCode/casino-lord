@@ -105,6 +105,16 @@ function reverseSettlementForRound(state: PlatformState, roundId: string): Platf
   return { ...next, settlements, rounds };
 }
 
+/**
+ * Puts an undone round last, so the next result settles it. The next round may have opened by
+ * itself in the meantime (SPEC.md §13.1); it keeps its place and is current again after that.
+ */
+function makeRoundNext(state: PlatformState, roundId: string): PlatformState {
+  const round = state.rounds.find((r) => r.id === roundId);
+  if (!round) return state;
+  return { ...state, rounds: [...state.rounds.filter((r) => r.id !== roundId), round] };
+}
+
 function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
   state: PlatformState,
   roundId: string,
@@ -310,8 +320,9 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
 
       let next = reverseSettlementForRound(withList, affectedRound.id);
 
-      if (event.type === "RESULT_EDITED" && event.result.roundId) {
-        return settleRound(next, event.result.roundId, event.result as ResultEnvelope<Result>, ctx);
+      // The round this result settled is known here, whether or not the edit names it.
+      if (event.type === "RESULT_EDITED") {
+        return settleRound(next, affectedRound.id, event.result as ResultEnvelope<Result>, ctx);
       }
       return next;
     }
@@ -320,7 +331,7 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
       const affectedRound = state.rounds.find((r) => r.resultId === event.resultId);
       const withList = removeSeriesResult(state, event.resultId);
       if (!affectedRound) return withList;
-      return reverseSettlementForRound(withList, affectedRound.id);
+      return makeRoundNext(reverseSettlementForRound(withList, affectedRound.id), affectedRound.id);
     }
 
     case "SERIES_ENDED":

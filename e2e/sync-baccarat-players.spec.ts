@@ -3,9 +3,13 @@ import {
   closeBetsIfOpen,
   closeSyncedSession,
   createTable,
+  displayStatValue,
+  issueChipsToAll,
   openBets,
   parseBankroll,
+  placeFeltBet,
   setupSyncedTable,
+  waitForBankroll,
 } from "./helpers.js";
 
 test("sync baccarat with player buy-in, bet, and banker settlement", async ({ browser }) => {
@@ -42,12 +46,16 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
     await player.getByTestId("player-shell").waitFor({ timeout: 10_000 });
   }
 
+  // The buy-in arrives by itself; the dealer can still issue more, to one player or to all.
+  await waitForBankroll(player, 500);
   await dealer.getByTestId("bank-btn").click();
   await dealer.getByTestId("bank-panel").waitFor();
   await dealer.getByTestId("issue-one").click();
   await dealer.getByTestId("bank-panel").locator('button[aria-label="Close"]').click();
+  await waitForBankroll(player, 1000);
+  await issueChipsToAll(dealer);
+  await waitForBankroll(player, 1500);
 
-  await player.getByTestId("player-bankroll").waitFor();
   const bankrollBefore = parseBankroll(await player.getByTestId("player-bankroll").textContent());
 
   await display.goto(`/display/${code}`);
@@ -97,5 +105,70 @@ test("New Shoe before the first hand moves the dealer and the TV to Shoe 2", asy
   await dealer.getByTestId("confirm-sheet-confirm").click();
   await expect(dealer.getByTestId("dealer-shell")).toContainText("Shoe 2");
   await expect(display.getByTestId("display-shell")).toContainText("Shoe 2");
+  await closeSyncedSession(session);
+});
+
+test("a whole shoe imports at an online table, and the board shows it", async ({ browser }) => {
+  const dealer = await browser.newPage();
+  const { code, dealerToken } = await createTable(dealer, {});
+  await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
+  await dealer.getByTestId("dealer-shell").waitFor();
+  const display = await browser.newPage();
+  await display.goto(`/display/${code}`);
+  await display.getByTestId("display-shell").waitFor();
+
+  const shoe = Array.from({ length: 80 }, (_, i) => "PBBPBTPPB"[i % 9]).join(" ");
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-import").click();
+  await dealer.getByTestId("prompt-sheet-input").fill(shoe);
+  await dealer.getByTestId("prompt-sheet-confirm").click();
+
+  await expect(dealer.getByTestId("dealer-toast")).toContainText("Imported 80 results");
+  await expect(dealer.getByText(/Hand 81/)).toBeVisible();
+  await expect.poll(() => displayStatValue(display, "Hands this shoe")).toBe("80");
+  await dealer.close();
+  await display.close();
+});
+
+test("a wrong result is put right by undo or in the history, and the chips follow", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const session = await setupSyncedTable(browser, {
+    withPlayers: true,
+    houseBank: true,
+    players: [{ name: "Ana", color: "#E53935" }],
+  });
+  const { dealer, players } = session;
+  const ana = players[0]!;
+  const status = dealer.getByTestId("betting-bar").locator(".betting-bar__status");
+
+  await openBets(dealer);
+  await placeFeltBet(ana, "felt-zone-banker");
+  await waitForBankroll(ana, 400);
+  // One tap, with the bets still open. It was Banker, not Player.
+  await dealer.getByTestId("outcome-chip-P").click();
+  // The next round opens by itself before the dealer notices.
+  await expect(status).toContainText("BETS OPEN", { timeout: 10_000 });
+  await dealer.getByTestId("undo-btn").click();
+  await dealer.getByTestId("undo-btn").click();
+  await expect(status).toContainText("NO MORE BETS");
+  await waitForBankroll(ana, 400);
+  await dealer.getByTestId("outcome-chip-B").click();
+  await waitForBankroll(ana, 595);
+  await expect(status).toContainText("BETS OPEN");
+
+  // In the history: Banker after all was Tie, so the stake comes back, then Banker again.
+  for (const [outcome, chips] of [
+    ["T", 500],
+    ["B", 595],
+  ] as const) {
+    await dealer.getByTestId("menu-btn").click();
+    await dealer.getByTestId("menu-history").click();
+    await dealer.getByTestId("history-row-0").click();
+    await dealer.getByTestId("history-edit-btn").click();
+    await dealer.getByTestId(`outcome-chip-${outcome}`).click();
+    await waitForBankroll(ana, chips);
+  }
   await closeSyncedSession(session);
 });

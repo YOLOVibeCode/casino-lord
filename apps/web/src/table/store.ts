@@ -13,7 +13,7 @@ import {
   type TableEvent,
   type TableEventType,
 } from "@casino-lord/core";
-import { buildResultEnvelope } from "../betting/build-result-envelope.js";
+import { buildImportEnvelopes, buildResultEnvelope } from "../betting/build-result-envelope.js";
 import { loadVirtualState, saveTableEvents, saveVirtualState } from "./persistence.js";
 import { buildTableMeta } from "./meta.js";
 import type { UntypedGameModule } from "./module-types.js";
@@ -46,7 +46,8 @@ export interface TableStore {
   deleteResult(resultId: string): void;
   startNewSeries(label?: string, opts?: { auto?: boolean }): void;
   endSession(): void;
-  importResults(results: unknown[]): void;
+  /** Adds an earlier series' results to this one. Rejects, with the reason, if it can't. */
+  importResults(results: unknown[]): Promise<void>;
   sendVirtual(kind: "trigger" | "action" | "force", payload?: unknown): void;
   getVirtualStatus?(): VirtualStatus | null;
   getVirtualPending?(): VirtualPendingState | null;
@@ -248,9 +249,12 @@ function buildStore(internals: StoreInternals): TableStore {
     append({ type: "SESSION_ENDED" });
   };
 
-  const importResults = (results: unknown[]): void => {
-    for (const data of results) {
-      record(data, { quick: true });
+  const importResults = async (results: unknown[]): Promise<void> => {
+    if (isVirtual()) {
+      throw new Error("MIXED_SERIES");
+    }
+    for (const result of buildImportEnvelopes(getComposed(), results, { id, now })) {
+      append({ type: "RESULT_RECORDED", result });
     }
   };
 

@@ -2,15 +2,18 @@ import { expect, test } from "@playwright/test";
 import {
   closeBetsIfOpen,
   closeSyncedSession,
+  enterBlackjackSeat,
+  enterDealerSeventeen,
   expectDisplaySettlement,
   openBets,
   placeFeltBet,
-  recordBlackjackQuick,
   setupSyncedTable,
   waitForBankroll,
 } from "./helpers.js";
 
-test("sync blackjack with two seated players and quick-entry settlement", async ({ browser }) => {
+test("with bets down, the dealer enters each seat's result, not just a total", async ({
+  browser,
+}) => {
   test.setTimeout(90_000);
   const session = await setupSyncedTable(browser, {
     game: "blackjack",
@@ -35,10 +38,27 @@ test("sync blackjack with two seated players and quick-entry settlement", async 
   await placeFeltBet(ben, "felt-zone-main");
   await closeBetsIfOpen(dealer);
 
-  await recordBlackjackQuick(dealer, "17");
+  // A dealer total alone can't say who won, so it records nothing here.
+  await expect(dealer.getByTestId("quick-entry-note")).toContainText("Bets on seat 1, 2.");
+  await expect(dealer.getByTestId("outcome-chip-BUST")).toHaveCSS("pointer-events", "none");
 
+  // One seat entered: the round still can't be confirmed, and the button says why.
+  await enterBlackjackSeat(dealer, 1, "LOSE");
+  await enterDealerSeventeen(dealer);
+  const confirm = dealer.getByTestId("confirm-btn");
+  await expect(confirm).toContainText("ENTER SEAT 2");
+  // A tap on it is answered, not taken: `force` because the button says it is disabled.
+  await confirm.click({ force: true });
+  await expect(dealer.getByTestId("dealer-toast")).toContainText("Complete the hand");
   await waitForBankroll(ana, 400);
-  await waitForBankroll(ben, 400);
+  await expect(ana.getByTestId("player-status-bar")).not.toContainText("-100");
+
+  await enterBlackjackSeat(dealer, 2, "PUSH");
+  await expect(confirm).toContainText("DEALER 17 · 0W 1L 1P");
+  await confirm.click();
+
+  await waitForBankroll(ben, 500);
+  await waitForBankroll(ana, 400);
   await expect(ana.getByTestId("player-status-bar")).toContainText(/-|Dealer/, { timeout: 10_000 });
   await expectDisplaySettlement(display, "Ana", "lose", ana);
   await expect(display.getByTestId("display-view")).toBeVisible();
@@ -67,18 +87,9 @@ test("a real dealer marks each seat, and the winning seat is paid", async ({ bro
   await placeFeltBet(ben, "felt-zone-main");
   await closeBetsIfOpen(dealer);
 
-  for (const [seat, outcome] of [
-    [1, "WIN"],
-    [2, "LOSE"],
-  ] as const) {
-    await dealer.getByTestId(`seat-tab-${seat}`).click();
-    await dealer.getByTestId(`seat-panel-${seat}`).getByText(outcome, { exact: true }).click();
-  }
-  await dealer.getByTestId("dealer-slot-0").click();
-  await dealer.getByTestId("rank-K").click();
-  await dealer.getByTestId("suit-S").click();
-  await dealer.getByTestId("dealer-slot-1").click();
-  await dealer.getByTestId("rank-7").click();
+  await enterBlackjackSeat(dealer, 1, "WIN");
+  await enterBlackjackSeat(dealer, 2, "LOSE");
+  await enterDealerSeventeen(dealer);
   await dealer.getByTestId("confirm-btn").click();
 
   await waitForBankroll(ana, 600);

@@ -98,9 +98,12 @@ export function useBettingRound({
     if (bettingSettings.autoOpenDelayMs <= 0) return;
     if (autoOpenTimer.current) clock.clearTimeout(autoOpenTimer.current);
     autoOpenTimer.current = clock.setTimeout(() => {
+      // An undone result leaves its round waiting for the right one: betting opens after that.
+      const last = store.getComposed().platform.rounds.at(-1);
+      if (last && last.status !== "settled") return;
       openBets();
     }, bettingSettings.autoOpenDelayMs);
-  }, [bettingSettings.autoOpenDelayMs, clock, composed.platform.rounds, openBets]);
+  }, [bettingSettings.autoOpenDelayMs, clock, composed.platform.rounds, openBets, store]);
 
   useEffect(() => {
     if (!round || round.status !== "open" || !round.closesAt) return;

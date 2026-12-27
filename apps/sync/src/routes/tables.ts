@@ -4,12 +4,20 @@ import { getModule } from "../modules.js";
 import type { RateLimiter } from "../rate-limit.js";
 import {
   createRateLimiter,
+  IMPORT_LIMIT,
+  IMPORT_MAX_BYTES,
+  IMPORT_WINDOW_MS,
   PLAYER_JOIN_LIMIT,
   PLAYER_JOIN_WINDOW_MS,
   TABLE_CREATE_LIMIT,
   TABLE_CREATE_WINDOW_MS,
 } from "../rate-limit.js";
-import { createTableBodySchema, joinPlayerBodySchema } from "../schemas/event-input.js";
+import {
+  createTableBodySchema,
+  importResultsBodySchema,
+  joinPlayerBodySchema,
+  validateInboundEvent,
+} from "../schemas/event-input.js";
 import { buildExportText } from "../tables/export.js";
 import { buildTableMeta } from "../tables/meta.js";
 import { buildFairnessResponse, listSeriesFairness } from "../tables/fairness.js";
@@ -164,10 +172,11 @@ export function registerTableRoutes(
 
     if (result.pending) {
       options.notifyPending?.(code);
-    } else if (result.event) {
-      // The join was appended to the log over REST; connected dealer/display
-      // sockets only learn about it if we push it to the room (SPEC.md §17).
-      options.broadcastEvent?.(code, result.event);
+    }
+    // The join was appended to the log over REST; connected dealer/display
+    // sockets only learn about it if we push it to the room (SPEC.md §17).
+    for (const event of result.events) {
+      options.broadcastEvent?.(code, event);
     }
 
     return reply.code(201).send({
@@ -248,6 +257,58 @@ export function registerTableRoutes(
     });
 
     return reply.type("text/plain").send(text);
+  });
+
+  // The other half of /export. A series arrives in one request, all or nothing: sent as single
+  // events it runs into the dealer's events-per-second limit (SPEC.md §26) and loses the rest.
+  app.post("/tables/:code/import", { bodyLimit: IMPORT_MAX_BYTES }, async (request, reply) => {
+    const params = request.params as { code: string };
+    const code = normalizeTableCode(params.code);
+    const table = registry.get(code);
+    if (!table) {
+      return reply.code(404).send({ error: "NOT_FOUND" });
+    }
+
+    const token = parseBearer(request.headers.authorization);
+    if (!token || !registry.verifyDealerToken(code, token)) {
+      return reply.code(401).send({ error: "BAD_TOKEN" });
+    }
+
+    if (!rateLimiter.tryConsume(`import:${code}`, IMPORT_LIMIT, IMPORT_WINDOW_MS)) {
+      return reply.code(429).send({ error: "rate limit exceeded" });
+    }
+
+    if (table.sessionEnded) {
+      return reply.code(409).send({ error: "SESSION_ENDED" });
+    }
+    if (table.getComposed().platform.participation.outcomeSource === "virtual") {
+      return reply.code(409).send({ error: "MIXED_SERIES" });
+    }
+
+    const module = getModule(table.game);
+    if (!module) {
+      return reply.code(500).send({ error: "module missing" });
+    }
+
+    const parsed = importResultsBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "invalid request body" });
+    }
+
+    const bodies: Omit<TableEvent, "seq" | "at">[] = [];
+    for (const result of parsed.data.results) {
+      const check = validateInboundEvent({ type: "RESULT_RECORDED", result }, "dealer", module);
+      if (!check.ok) {
+        return reply.code(400).send({ error: check.reason });
+      }
+      bodies.push(check.event);
+    }
+
+    const events = registry.appendEvents(code, bodies, `import-${parsed.data.results[0]!.id}`);
+    for (const event of events) {
+      options.broadcastEvent?.(code, event);
+    }
+    return reply.code(201).send({ imported: events.length });
   });
 
   app.get("/tables/:code/fairness", async (request, reply) => {

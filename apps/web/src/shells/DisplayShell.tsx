@@ -147,8 +147,11 @@ export function DisplayShell({
   const sessionEnded = store.events.some((e) => e.type === "SESSION_ENDED");
   const bankHouse = playerModeOn && composed.platform.participation.bank === "house";
   const showBankrolls = bankHouse && composed.platform.settings.players.showBankrolls;
+  const syncStore = isSyncStore(store) ? store : null;
+  // Only a table on the server can be joined from a phone. Solo's local players are other tabs
+  // of this browser, so a code there would lead nowhere.
   const playUrl =
-    playerModeOn && joiningOpen && !sessionEnded && isSyncConfigured()
+    syncStore && playerModeOn && joiningOpen && !sessionEnded && isSyncConfigured()
       ? tableUrl(`/play/${store.code}`)
       : undefined;
   const layout = resolveLayout(module.layouts, deviceSettings.layoutId);
@@ -383,7 +386,6 @@ export function DisplayShell({
     }
   };
 
-  const syncStore = isSyncStore(store) ? store : null;
   const [connectionState, setConnectionState] = useState(
     () => syncStore?.getConnectionState() ?? "connected",
   );

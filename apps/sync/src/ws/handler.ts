@@ -335,8 +335,9 @@ export function attachWebSocket(io: Server, options: WsHandlerOptions): void {
           io.sockets.sockets.get(sid)?.emit("message", { op: "reject", reason: "DECLINED" });
         }
         table.disconnectPlayerSockets(playerId);
-      } else if (result.event) {
-        io.to(room(st.code)).emit("message", { op: "event", event: result.event });
+      }
+      for (const event of result.events) {
+        broadcastEvent(io, st.code, event);
       }
 
       io.to(room(st.code)).emit("message", {

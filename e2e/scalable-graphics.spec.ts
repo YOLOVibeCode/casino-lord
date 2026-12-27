@@ -20,11 +20,11 @@ import {
   createTable,
   dealerPane,
   dismissCardPicker,
-  issueChipsToAll,
   joinAsPlayer,
   openBets,
   placeFeltBet,
-  recordBlackjackQuick,
+  enterBlackjackSeat,
+  enterDealerSeventeen,
   recordRoulettePocket,
   startFreshSolo,
   triggerVirtualDeal,
@@ -231,9 +231,11 @@ async function playOneRound(game: Game, dealer: Page, player: Page, tv: Page): P
     if (await seat.isVisible().catch(() => false)) await seat.click();
     await placeFeltBet(player, "felt-zone-main");
     await closeBetsIfOpen(dealer);
-    await recordBlackjackQuick(dealer, "20");
-    // The dealer screen offers the next hand's up card; the dealer closes it to reopen bets.
-    await dismissCardPicker(dealer);
+    await enterBlackjackSeat(dealer, 1, "WIN");
+    await enterDealerSeventeen(dealer);
+    const confirm = dealer.getByTestId("confirm-btn");
+    await expect(confirm).toBeEnabled({ timeout: 10_000 });
+    await confirm.click();
   }
 }
 
@@ -513,7 +515,6 @@ for (const game of GAMES) {
     const player = await newPage(browser, [390, 844]);
     await joinAsPlayer(player, code, "Ana", "#E53935");
     await admitIfPending(player, dealer);
-    await issueChipsToAll(dealer);
     await waitForBankroll(player, 500);
     const tv = await newPage(browser, TV_1080);
     await tv.goto(`/display/${code}`);
@@ -845,6 +846,8 @@ test("the board keeps its size while the extra stats change", async ({ browser }
     await host.getByTestId("dealer-shell").waitFor();
     await tv.goto(`/display/${code}`);
     await tv.getByTestId("display-shell").waitFor();
+    // Until the TV hears that the dealer is here, a strip above the board says so.
+    await expect(tv.getByTestId("dealer-waiting")).toBeHidden();
     for (const [name, color] of [
       ["", ""],
       ["Ana", "#E53935"],
