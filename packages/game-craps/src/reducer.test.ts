@@ -87,6 +87,21 @@ describe("seven-out auto-series semantics", () => {
     expect(state.shooter.rollCount).toBe(1);
   });
 
+  it("leaves a new shooter without rolls when their first one is undone", () => {
+    const events = [
+      ev(1, { type: "SERIES_STARTED", seriesId: "s1" }),
+      roll("r1", 0, 8, 4, 4),
+      roll("r2", 1, 7, 4, 3),
+      ev(4, { type: "SERIES_STARTED", seriesId: "s2", auto: true }),
+      roll("r3", 0, 6, 2, 4),
+      ev(6, { type: "RESULT_UNDONE", resultId: "r3" }),
+    ];
+    const state = events.reduce((s, e) => reduce(s, e, DEFAULT_CRAPS_RULES), initialState());
+    expect(state.shooter.rolls).toEqual([]);
+    expect(state).toMatchObject({ phase: "come_out", point: null });
+    expect(state.table).toMatchObject({ rolls: 2, shooters: 2, longestHand: 2 });
+  });
+
   it("rebuilds correctly when mid-hand roll edited to seven-out", () => {
     let state = initialState();
     state = reduce(state, ev(1, { type: "SERIES_STARTED", seriesId: "s1" }), DEFAULT_CRAPS_RULES);
