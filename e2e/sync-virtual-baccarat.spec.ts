@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { createTable, waitForVirtualReveal } from "./helpers.js";
+import { createTable, waitForVirtualReveal, overTheInternet } from "./helpers.js";
 
 test("dealer-only virtual baccarat shows VIRTUAL tag after two deals", async ({ browser }) => {
   const landing = await browser.newPage();
   const { code, dealerToken } = await createTable(landing, { virtual: true });
   await landing.close();
 
-  const dealer = await browser.newPage();
-  const display = await browser.newPage();
+  const dealer = await overTheInternet(await browser.newPage());
+  const display = await overTheInternet(await browser.newPage());
 
   await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
   await dealer.getByTestId("dealer-shell").waitFor();

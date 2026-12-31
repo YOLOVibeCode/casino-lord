@@ -241,6 +241,23 @@ export async function expectDisplaySettlement(
     .toMatch(pattern);
 }
 
+/** One way, in ms. About what a phone on Wi-Fi or 5G has to a server in a data centre. */
+const INTERNET_DELAY_MS = 60;
+
+/**
+ * Puts a screen's live connection as far from the server as it is on a night. On one computer
+ * messages arrive at once, and taps never cross on the way: that hid bets that went missing.
+ * Call it before the page is opened.
+ */
+export async function overTheInternet(page: Page): Promise<Page> {
+  await page.routeWebSocket(/\/ws\//, (screen) => {
+    const server = screen.connectToServer();
+    screen.onMessage((message) => setTimeout(() => server.send(message), INTERNET_DELAY_MS));
+    server.onMessage((message) => setTimeout(() => screen.send(message), INTERNET_DELAY_MS));
+  });
+  return page;
+}
+
 export interface SyncedSession {
   code: string;
   dealer: Page;
@@ -256,13 +273,13 @@ export async function setupSyncedTable(
   const { code, dealerToken } = await createTable(landing, options);
   await landing.close();
 
-  const dealer = await browser.newPage();
+  const dealer = await overTheInternet(await browser.newPage());
   await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
   await dealer.getByTestId("dealer-shell").waitFor();
 
   const players: Page[] = [];
   for (const p of options.players) {
-    const page = await browser.newPage();
+    const page = await overTheInternet(await browser.newPage());
     await joinAsPlayer(page, code, p.name, p.color);
     players.push(page);
   }
@@ -278,7 +295,7 @@ export async function setupSyncedTable(
     }
   }
 
-  const display = await browser.newPage();
+  const display = await overTheInternet(await browser.newPage());
   await display.goto(`/display/${code}`);
   await display.getByTestId("display-shell").waitFor();
 
@@ -443,6 +460,13 @@ export async function openBets(dealerPage: Page): Promise<void> {
     await bar.getByTestId("betting-toggle-btn").click();
     await status.filter({ hasText: "BETS OPEN" }).waitFor({ timeout: 5_000 });
   }
+}
+
+/** After a result: waits until the player's phone has seen this round end and the next one open. */
+export async function waitForNextBets(player: Page): Promise<void> {
+  const status = player.getByTestId("player-status-bar");
+  await expect(status).not.toContainText("BETS OPEN");
+  await expect(status).toContainText("BETS OPEN", { timeout: 15_000 });
 }
 
 export async function closeBetsIfOpen(dealerPage: Page): Promise<void> {

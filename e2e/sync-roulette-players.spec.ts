@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   closeBetsIfOpen,
   closeSyncedSession,
@@ -10,6 +10,7 @@ import {
   recordRoulettePocket,
   setupSyncedTable,
   waitForBankroll,
+  waitForNextBets,
 } from "./helpers.js";
 
 test("sync roulette with two players, red bets, and physical 32 settlement", async ({
@@ -126,6 +127,60 @@ test("bets count when the dealer closes the betting and opens it again", async (
   await closeSyncedSession(session);
 });
 
+// The bet and the dealer's tap cross on the way, and neither has heard of the other yet.
+test("a bet that lands as the dealer closes the betting is on every screen", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const session = await setupSyncedTable(browser, {
+    game: "roulette",
+    withPlayers: true,
+    houseBank: true,
+    players: [
+      { name: "Ana", color: "#E53935" },
+      { name: "Ben", color: "#FB8C00" },
+    ],
+  });
+  const { dealer, display, players } = session;
+  const [ana, ben] = players;
+  if (!ana || !ben) throw new Error("expected two player pages");
+  const tap = (page: Page, testId: string, ms: number) =>
+    page.evaluate(
+      ([id, delay]) =>
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!.click();
+            resolve();
+          }, delay);
+        }),
+      [testId, ms] as const,
+    );
+
+  await openBets(dealer);
+  for (let round = 1; round <= 3; round++) {
+    for (const player of [ana, ben]) {
+      await expect(player.getByTestId("player-status-bar")).toContainText("BETS OPEN");
+      await player.getByTestId("felt-zone-red").click();
+    }
+    await Promise.all([
+      tap(ana, "bet-slip-place", 0),
+      tap(ben, "bet-slip-place", 10),
+      tap(dealer, "betting-toggle-btn", 25 * round),
+    ]);
+    await expect(dealer.getByTestId("betting-bar")).toContainText("RED 10 chips · 2 bets");
+    await expect(display.getByTestId("betting-strip")).toContainText("RED 10 (2)");
+    for (const player of [ana, ben]) {
+      await expect(player.getByTestId("felt-zone-red")).toContainText("Table: 10");
+    }
+    await recordRoulettePocket(dealer, "32");
+    await waitForBankroll(ana, 500 + 5 * round);
+    await waitForBankroll(ben, 500 + 5 * round);
+    await waitForNextBets(ana);
+  }
+
+  await closeSyncedSession(session);
+});
+
 test("a deleted spin gives back its bets and leaves the round in play alone", async ({
   browser,
 }) => {
@@ -154,9 +209,7 @@ test("a deleted spin gives back its bets and leaves the round in play alone", as
   await waitForBankroll(ana, 4000);
 
   // The next round opens by itself, and Ana has bet on it when the dealer sees the mistake.
-  await expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", {
-    timeout: 15_000,
-  });
+  await waitForNextBets(ana);
   await ana.getByTestId("felt-hit-straight:17").click();
   await waitForBankroll(ana, 3900);
   await deleteResult(dealer, 0);
