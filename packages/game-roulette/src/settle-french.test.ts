@@ -1,4 +1,12 @@
+import {
+  DEFAULT_TABLE_SETTINGS,
+  getBankroll,
+  getChipsOnFelt,
+  replay,
+  type TableEvent,
+} from "@casino-lord/core";
 import { describe, expect, it } from "vitest";
+import { rouletteModule } from "./module.js";
 import { FRENCH_ROULETTE_RULES } from "./rules.js";
 import { settleOne, makeBet } from "./test-helpers.js";
 import { settleRoulette } from "./settle.js";
@@ -47,5 +55,38 @@ describe("French zero rules", () => {
       rules,
     });
     expect(s!.outcome).toBe("lose");
+  });
+
+  it("an imprisoned bet that is released leaves the table with its stake", () => {
+    const rules = { ...FRENCH_ROULETTE_RULES, zeroRule: "en_prison" as const };
+    const participation = { playerMode: "on", bank: "house", outcomeSource: "physical" };
+    const at = "2026-01-01T00:00:00.000Z";
+    const player = { id: "p1", name: "Ana", color: "#f00", status: "active", joinedAt: at };
+    const spin = (id: string, roundId: string, pocket: number) => {
+      const envelope = { index: 0, recordedAt: at, quick: false, source: "physical", by: "dealer" };
+      return { type: "RESULT_RECORDED", result: { id, ...envelope, roundId, data: { pocket } } };
+    };
+    const log = [
+      {
+        type: "TABLE_CREATED",
+        game: "roulette",
+        participation,
+        settings: { ...DEFAULT_TABLE_SETTINGS, participation },
+      },
+      { type: "PLAYER_JOINED", player },
+      { type: "BANK_ISSUED", playerId: "p1", amount: 500, reason: "buyin" },
+      { type: "BETS_OPENED", roundId: "r1" },
+      { type: "BET_PLACED", bet: makeBet("red", 100, { kind: "red" }) },
+      spin("zero", "r1", 0),
+      { type: "BETS_OPENED", roundId: "r2" },
+      spin("red", "r2", 1),
+      { type: "BETS_OPENED", roundId: "r3" },
+    ].map((body, i) => ({ seq: i + 1, at, ...body }) as TableEvent);
+
+    const table = (events: TableEvent[]) => replay(events, rouletteModule, rules).platform;
+    expect(getBankroll(table(log.slice(0, 7)), "p1")).toBe(400);
+    expect(getChipsOnFelt(table(log.slice(0, 7)))).toBe(100);
+    expect(getBankroll(table(log), "p1")).toBe(500);
+    expect(getChipsOnFelt(table(log))).toBe(0);
   });
 });

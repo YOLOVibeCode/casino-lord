@@ -28,6 +28,7 @@ interface SimState {
   roundStatus: "none" | "open" | "closed" | "settled";
   betIds: string[];
   resultIds: string[];
+  roundOfResult: Record<string, string>;
   lastResultId: string | null;
   settings: TableSettings;
 }
@@ -44,6 +45,7 @@ function baseSim(settings: TableSettings): SimState {
     roundStatus: "none",
     betIds: [],
     resultIds: [],
+    roundOfResult: {},
     lastResultId: null,
     settings,
   };
@@ -87,6 +89,9 @@ function initTable(sim: SimState): SimState {
 
 type Command = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+/** Commands in about the mix of a night's play, so that most sequences settle bets. */
+const NIGHT = fc.constantFrom(0, 0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6);
+
 function applyCommand(sim: SimState, cmd: Command): SimState {
   if (sim.playerIds.length === 0) return sim;
 
@@ -119,7 +124,7 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
     }
     case 2: {
       if (sim.roundStatus !== "none" && sim.roundStatus !== "settled") return sim;
-      const roundId = `r${sim.betIds.length + 1}`;
+      const roundId = `r${sim.seq}`;
       sim.roundId = roundId;
       sim.roundStatus = "open";
       return pushEvent(sim, { type: "BETS_OPENED", roundId });
@@ -155,8 +160,9 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
     }
     case 5: {
       if (sim.roundStatus !== "closed" || !sim.roundId) return sim;
-      const resultId = `res${sim.resultIds.length + 1}`;
+      const resultId = `res${sim.seq}`;
       sim.resultIds.push(resultId);
+      sim.roundOfResult[resultId] = sim.roundId;
       sim.lastResultId = resultId;
       sim.roundStatus = "settled";
       const value = 5 + (sim.seq % 15);
@@ -173,7 +179,9 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
       if (!undoCheck.ok) return sim;
       sim.resultIds.pop();
       sim.lastResultId = sim.resultIds.at(-1) ?? null;
-      if (sim.roundId) sim.roundStatus = "closed";
+      // The undone round waits for the right result, before any that opened since.
+      sim.roundId = sim.roundOfResult[undoId]!;
+      sim.roundStatus = "closed";
       return pushEvent(sim, { type: "RESULT_UNDONE", resultId: undoId });
     }
     default:
@@ -181,11 +189,14 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
   }
 }
 
-function assertChipConservation(events: TableEvent[], takenBack: number): void {
+/** Every chip is in a balance, on the table, or went to or came from the house in a settlement. */
+function assertChipConservation(events: TableEvent[], takenBack: number): number {
   const state = replay(events, module, STUB_RULES, { code: "TEST01" });
   const chips = getChipsInPlay(state.platform);
-  const houseNet = chips.issued - takenBack - chips.inBankrolls - chips.onFelt;
-  expect(chips.issued - takenBack).toBe(chips.inBankrolls + chips.onFelt + houseNet);
+  const settled = Object.values(state.platform.settlements).flat();
+  const won = settled.reduce((sum, s) => sum + s.profit, 0);
+  expect(chips.inBankrolls + chips.onFelt).toBe(chips.issued - takenBack + won);
+  return settled.length;
 }
 
 function assertNonNegativeBankrolls(events: TableEvent[]): void {
@@ -209,21 +220,20 @@ function assertSettlementIntegers(events: TableEvent[]): void {
 describe("bank reducer properties", () => {
   for (const roundingMode of ["down"] as const) {
     it(`conserves chips under random event sequences (roundingMode=${roundingMode})`, () => {
+      let settled = 0;
       fc.assert(
-        fc.property(
-          fc.array(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 40 }),
-          (cmds) => {
-            const settings = houseSettings();
-            settings.bank = { ...settings.bank, autoBuyIn: false, roundingMode };
-            let sim = initTable(baseSim(settings));
-            for (const cmd of cmds) {
-              sim = applyCommand(sim, cmd as Command);
-            }
-            assertChipConservation(sim.events, sim.takenBack);
-          },
-        ),
+        fc.property(fc.array(NIGHT, { minLength: 1, maxLength: 120, size: "max" }), (cmds) => {
+          const settings = houseSettings();
+          settings.bank = { ...settings.bank, autoBuyIn: false, roundingMode };
+          let sim = initTable(baseSim(settings));
+          for (const cmd of cmds) {
+            sim = applyCommand(sim, cmd as Command);
+          }
+          settled += assertChipConservation(sim.events, sim.takenBack);
+        }),
         { numRuns: 150 },
       );
+      expect(settled).toBeGreaterThan(50);
     });
 
     it(`keeps bankrolls non-negative when autoBuyIn is false (roundingMode=${roundingMode})`, () => {

@@ -6,6 +6,11 @@ export interface Settlement<T = unknown> {
   returned: number;
   profit: number;
   note?: string;
+  /**
+   * The bet as it plays on. A bet that won with one is paid its winnings only (`returned`
+   * leaves the stake out), because the stake stays up. Without one, a win or a loss takes the
+   * bet off the table.
+   */
   carry?: PlacedBet<T>;
 }
 
