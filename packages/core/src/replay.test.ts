@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { replay, stableStringify, assertReplayDeterministic } from "./replay.js";
+import { replay, stableStringify, assertReplayDeterministic, standingLog } from "./replay.js";
 import {
   createStubModule,
   ev,
   houseSettings,
   resultEnvelope,
   STUB_RULES,
+  type StubResult,
 } from "./testing/stub-module.js";
+import type { TableEvent } from "./events.js";
 import { getClosedRound, getCurrentRound } from "./betting-selectors.js";
 import { DEFAULT_TABLE_SETTINGS } from "./settings.js";
+import { getLastResult } from "./series-selectors.js";
+import { buildSeriesFromEvents, countSeries } from "./export-envelope.js";
 
 describe("replay determinism", () => {
   it("replays a fixture log twice to byte-identical composed state", () => {
@@ -371,6 +375,151 @@ describe("a corrected result", () => {
     expect(edited.settlements).toEqual(right.settlements);
     expect(edited.bets).toEqual(right.bets);
     expect(right.bankrolls.p1).toBe(500 - 300 + 200);
+  });
+
+  it("moves a bet that rides on into a round that opened before its result was put right", () => {
+    const table = platform(
+      log([
+        open("r1"),
+        ["working", "r1"],
+        close("r1"),
+        result("wrong", 5, "r1"),
+        open("r2"),
+        { type: "RESULT_UNDONE", resultId: "wrong" },
+        result("right", 10, "r1"),
+      ]),
+    );
+    expect(table.bets).toMatchObject([{ id: "working-r1", roundId: "r2", originRoundId: "r1" }]);
+    expect(getCurrentRound(table)).toMatchObject({ id: "r2", status: "open" });
+    expect(table.bankrolls.p1).toBe(400);
+  });
+
+  it("keeps the rounds in order, however many were undone", () => {
+    const undo = (resultId: string) => ({ type: "RESULT_UNDONE" as const, resultId });
+    const undone = log([
+      open("r1"),
+      close("r1"),
+      result("a", 5, "r1"),
+      open("r2"),
+      close("r2"),
+      result("b", 5, "r2"),
+      open("r3"),
+      undo("b"),
+      undo("a"),
+    ]);
+    const next = (events: ReturnType<typeof log>, id: string) => {
+      const round = getCurrentRound(platform(events))!;
+      return [...events, ev(events.length + 1, at(events.length + 1), result(id, 5, round.id))];
+    };
+    const order = (events: ReturnType<typeof log>) => {
+      const { rounds } = platform(events);
+      return {
+        settled: rounds.filter((r) => r.resultId).map((r) => r.id),
+        last: rounds.at(-1)?.id,
+      };
+    };
+    const one = next(undone, "a2");
+    expect(order(one)).toEqual({ settled: ["r1"], last: "r2" });
+    const two = next(one, "b2");
+    expect(order(two)).toEqual({ settled: ["r1", "r2"], last: "r3" });
+    expect(order(next(two, "c"))).toEqual({ settled: ["r1", "r2", "r3"], last: "r3" });
+  });
+});
+
+// SPEC.md §8.6: a result can start the next series. The two are one action (SPEC-CRAPS §5.3).
+describe("a series that a result ended", () => {
+  /** A game in which a 7 ends the series. */
+  const module = {
+    ...createStubModule(),
+    endsSeries: (_: unknown, r: StubResult) => r.value === 7,
+  };
+  const at = (n: number) => `2026-01-01T00:00:${String(n).padStart(2, "0")}.000Z`;
+  const settings = houseSettings();
+  const log = (...bodies: Parameters<typeof ev>[2][]) =>
+    [
+      {
+        type: "TABLE_CREATED" as const,
+        game: "baccarat",
+        participation: settings.participation,
+        settings,
+      },
+      { type: "SERIES_STARTED" as const, seriesId: "s1" },
+      ...bodies,
+    ].map((body, i) => ev(i + 1, at(i + 1), body));
+  const result = (id: string, value: number) => ({
+    type: "RESULT_RECORDED" as const,
+    result: resultEnvelope(id, 0, value),
+  });
+  const edit = (id: string, value: number) => ({
+    type: "RESULT_EDITED" as const,
+    result: resultEnvelope(id, 0, value),
+  });
+  const next = { type: "SERIES_STARTED" as const, seriesId: "s2", auto: true };
+
+  /** The table's series, and the same as an export would number them. */
+  function series(events: TableEvent[]) {
+    const { platform } = replay(events, module, STUB_RULES);
+    const standing = standingLog(events, module, STUB_RULES);
+    expect(standingLog(standing, module, STUB_RULES)).toEqual(standing);
+    expect(countSeries(standing)).toBe(platform.seriesNumber);
+    const list = [
+      ...platform.endedSeries,
+      { number: platform.seriesNumber, results: platform.currentSeriesResults },
+    ].map((s) => ({
+      number: s.number,
+      values: s.results.map((r) => (r.data as StubResult).value),
+    }));
+    for (const { number, values } of list) {
+      const exported = buildSeriesFromEvents<StubResult>(standing, number, "baccarat")!;
+      expect(exported.results.map((r) => r.data.value)).toEqual(values);
+    }
+    return list;
+  }
+
+  it("keeps its results in reach, and the one that ended it is still the last", () => {
+    const events = log(result("a", 5), result("b", 7), next);
+    expect(series(events)).toEqual([
+      { number: 1, values: [5, 7] },
+      { number: 2, values: [] },
+    ]);
+    expect(getLastResult(replay(events, module, STUB_RULES).platform)?.id).toBe("b");
+  });
+
+  it.each([
+    ["undone", { type: "RESULT_UNDONE", resultId: "b" } as const, [5]],
+    ["deleted", { type: "RESULT_DELETED", resultId: "b" } as const, [5]],
+    ["edited", edit("b", 6), [5, 6]],
+  ])("goes on when that result is %s", (_, correction, values) => {
+    expect(series(log(result("a", 5), result("b", 7), next, correction))).toEqual([
+      { number: 1, values },
+    ]);
+  });
+
+  it("ends where a result is corrected to one that ends it", () => {
+    const events = log(result("a", 5), result("b", 6), result("c", 8), edit("b", 7));
+    expect(series(events)).toEqual([
+      { number: 1, values: [5, 7] },
+      { number: 2, values: [8] },
+    ]);
+  });
+
+  it("is not started twice when the dealer had already started the next one", () => {
+    const byHand = { type: "SERIES_STARTED" as const, seriesId: "s2" };
+    const events = log(result("a", 6), byHand, result("b", 8), edit("a", 7));
+    expect(series(events)).toEqual([{ number: 2, values: [8] }]);
+  });
+
+  it("is closed for good by a series the dealer starts", () => {
+    const byHand = { type: "SERIES_STARTED" as const, seriesId: "s3" };
+    const events = log(result("a", 7), next, byHand);
+    expect(series(events)).toEqual([{ number: 3, values: [] }]);
+    expect(getLastResult(replay(events, module, STUB_RULES).platform)).toBeNull();
+  });
+
+  // SPEC.md §14.3: every virtual series has its own committed shuffle, which has been used.
+  it("is closed for good at a virtual table", () => {
+    const events = log(result("a", 7), { ...next, commit: "c0" });
+    expect(series(events)).toEqual([{ number: 2, values: [] }]);
   });
 });
 

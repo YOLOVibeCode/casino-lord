@@ -186,8 +186,8 @@ export function DisplayShell({
   const [, setCountdownTick] = useState(0);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const lastAnnouncedResultId = useRef<string | null>(null);
-  const countdownAnnouncedRef = useRef<{ roundId: string; at10: boolean; at5: boolean }>({
-    roundId: "",
+  const countdownAnnouncedRef = useRef<{ countdown: string; at10: boolean; at5: boolean }>({
+    countdown: "",
     at10: false,
     at5: false,
   });
@@ -327,8 +327,10 @@ export function DisplayShell({
 
   useEffect(() => {
     if (round?.status !== "open" || betting.countdownSec === null) return;
-    if (countdownAnnouncedRef.current.roundId !== round.id) {
-      countdownAnnouncedRef.current = { roundId: round.id, at10: false, at5: false };
+    // A round that opens again gets a new countdown.
+    const countdown = `${round.id} ${round.closesAt}`;
+    if (countdownAnnouncedRef.current.countdown !== countdown) {
+      countdownAnnouncedRef.current = { countdown, at10: false, at5: false };
     }
     const state = countdownAnnouncedRef.current;
     if (betting.countdownSec <= 10 && !state.at10) {

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { act, cleanup, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import { createStubModule, houseSettings, STUB_RULES } from "@casino-lord/core/testing";
 import { asUntypedModule } from "../table/module-types.js";
@@ -64,7 +64,9 @@ describe("DealerShell undo blocking", () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId("undo-btn"));
-    expect(screen.getByTestId("dealer-toast").textContent).toMatch(/next round/i);
+    // A browser delivers no click to a disabled button; `fireEvent` would.
+    act(() => screen.getByTestId("undo-btn").click());
+    expect(screen.getByTestId("dealer-toast").textContent).toMatch(/next round.*in History/i);
+    expect(store.getComposed().platform.currentSeriesResults).toHaveLength(1);
   });
 });

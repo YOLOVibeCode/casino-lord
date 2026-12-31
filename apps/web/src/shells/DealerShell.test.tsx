@@ -8,6 +8,7 @@ import { LocationProvider } from "preact-iso";
 import { DEFAULT_TABLE_SETTINGS, type TableEvent } from "@casino-lord/core";
 import { createStubModule, STUB_RULES } from "@casino-lord/core/testing";
 import { crapsModule, DEFAULT_CRAPS_RULES } from "@casino-lord/game-craps";
+import { DEFAULT_ROULETTE_RULES, rouletteModule } from "@casino-lord/game-roulette";
 import { baccaratModule, DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { asUntypedModule } from "../table/module-types.js";
 import { DEFAULT_DEVICE_SETTINGS } from "../settings/device-settings.js";
@@ -310,6 +311,120 @@ describe("DealerShell", () => {
     expect(statuses()).toEqual(["settled", "settled", "open"]);
   });
 
+  it("keeps the bets that are up when the dealer opens the betting again", () => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const toggle = () => fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    const rounds = () => store.getComposed().platform.rounds.map((r) => [r.id, r.status]);
+
+    toggle();
+    const [[id]] = rounds() as [[string, string]];
+    toggle();
+    expect(rounds()).toEqual([[id, "closed"]]);
+    toggle();
+    expect(rounds()).toEqual([[id, "open"]]);
+    fireEvent.pointerDown(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
+    fireEvent.pointerUp(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
+    expect(rounds()).toEqual([[id, "settled"]]);
+  });
+
+  // SPEC.md §13.1: the next round opens after the result, by itself or by the dealer.
+  it("opens no betting while the app plays a hand", async () => {
+    const module = asUntypedModule(rouletteModule);
+    const store = createTableStore({
+      game: "roulette",
+      module,
+      rules: DEFAULT_ROULETTE_RULES,
+      rng: () => 0,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "virtual" },
+    });
+    const virtual = { ...store.getComposed().platform.settings.virtual, wheelSpinMs: 5_000 };
+    store.emit({ type: "SETTINGS_CHANGED", patch: { virtual } });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_ROULETTE_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const statuses = () => store.getComposed().platform.rounds.map((r) => r.status);
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    fireEvent.click(screen.getByTestId("deal-btn"));
+    await wait(1_000);
+    expect(statuses()).toEqual(["closed"]);
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    expect(statuses()).toEqual(["closed"]);
+    expect(screen.getByTestId("dealer-toast").textContent).toContain("after this spin");
+    await wait(5_000);
+    expect(statuses()).toEqual(["settled"]);
+
+    // The dealer spins again before the next round has opened by itself: it waits for that spin.
+    fireEvent.click(screen.getByTestId("deal-btn"));
+    await wait(4_500);
+    expect(statuses()).toEqual(["settled"]);
+    await wait(4_500);
+    expect(store.events.filter((e) => e.type === "RESULT_RECORDED")).toHaveLength(2);
+    expect(statuses()).toEqual(["settled", "open"]);
+  });
+
+  it("goes on opening rounds after one was undone with the next already open", () => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const record = (outcome: "P" | "B") => {
+      const chip = screen.getByTestId(`outcome-chip-${outcome}`);
+      fireEvent.pointerDown(chip, { pointerId: 1 });
+      fireEvent.pointerUp(chip, { pointerId: 1 });
+    };
+    const statuses = () => store.getComposed().platform.rounds.map((r) => r.status);
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    record("P");
+    wait(3_500);
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    record("B");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "open"]);
+    record("P");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "settled", "open"]);
+  });
+
   describe("putting a craps result right", () => {
     function setupCraps() {
       let n = 0;
@@ -369,6 +484,55 @@ describe("DealerShell", () => {
       tap("outcome-chip-t7");
       expect(shooters()).toHaveLength(2);
       expect(shooters().at(-1)).toMatchObject({ auto: true });
+    });
+
+    // SPEC-CRAPS §5.3: undoing a seven-out also takes back the shooter it started.
+    it("a seven-out can be undone, and the shooter it started goes with it", () => {
+      const { tap, totals } = setupCraps();
+      const header = () => screen.getByTestId("dealer-shell").querySelector("header")!.textContent;
+      const undo = screen.getByTestId<HTMLButtonElement>("undo-btn");
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t4");
+      tap("outcome-chip-t7");
+      expect(header()).toContain("Shooter 2");
+      expect(totals()).toEqual([]);
+
+      expect(undo.disabled).toBe(false);
+      fireEvent.click(undo);
+      expect(undo.textContent).toBe("Tap again to undo Roll 2");
+      fireEvent.click(undo);
+      expect(header()).toContain("Shooter 1");
+      expect(totals()).toEqual([4]);
+      expect(screen.getByTestId("dealer-puck").textContent).toContain("4");
+    });
+
+    it("a seven-out can be edited after the next shooter has rolled", () => {
+      const { tap, totals } = setupCraps();
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t4");
+      tap("outcome-chip-t7");
+      tap("outcome-chip-t11");
+      expect(totals()).toEqual([11]);
+
+      openDealerMenu();
+      fireEvent.click(screen.getByTestId("menu-history"));
+      expect(screen.getByTestId("history-series-1").textContent).toBe("Shooter 1");
+      fireEvent.click(screen.getByTestId("history-row-1-1"));
+      fireEvent.click(screen.getByTestId("history-edit-btn"));
+      expect(screen.getByTestId("edit-banner").textContent).toContain("Editing Roll 2");
+      tap("outcome-chip-t8");
+      expect(totals()).toEqual([4, 8, 11]);
+
+      // One shooter's rolls again, numbered in order.
+      openDealerMenu();
+      fireEvent.click(screen.getByTestId("menu-history"));
+      expect(screen.queryByTestId("history-series-1")).toBeNull();
+      const rows = [...screen.getByTestId("history-list").querySelectorAll("button")];
+      expect(rows.map((row) => row.dataset.testid)).toEqual([
+        "history-row-2",
+        "history-row-1",
+        "history-row-0",
+      ]);
     });
   });
 

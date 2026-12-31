@@ -345,10 +345,7 @@ export function createSoloPlayerStore(options: CreateSoloPlayerStoreOptions): Sy
     return resolveEffectiveRules(rules, composed.platform.settings.rules);
   };
 
-  const getTableMeta = () => {
-    const composed = getComposed();
-    return buildTableMeta(composed, events, module, composed.module);
-  };
+  const getTableMeta = () => buildTableMeta(getComposed());
 
   const emitLive = (body: TableEventInput): void => {
     if (destroyed) return;
@@ -480,10 +477,7 @@ export function createSoloDisplayStore(options: CreateSoloDisplayStoreOptions): 
     return resolveEffectiveRules(rules, composed.platform.settings.rules);
   };
 
-  const getTableMeta = () => {
-    const composed = getComposed();
-    return buildTableMeta(composed, events, module, composed.module);
-  };
+  const getTableMeta = () => buildTableMeta(getComposed());
 
   const noop = (): void => undefined;
 

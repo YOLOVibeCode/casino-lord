@@ -114,7 +114,7 @@ export function registerTableRoutes(
       return reply.code(500).send({ error: "module missing" });
     }
 
-    const meta = buildTableMeta(composed, [...table.allEvents], module, composed.module);
+    const meta = buildTableMeta(composed);
     const presence = table.presence();
     const playerCount = composed.platform.players.filter((p) => p.status === "active").length;
     const activeColors = composed.platform.players
@@ -228,7 +228,8 @@ export function registerTableRoutes(
       return reply.code(400).send({ error: "invalid series" });
     }
 
-    const maxSeries = maxExportableSeries([...table.persistedEvents]);
+    const events = table.standingEvents;
+    const maxSeries = maxExportableSeries(events);
     if (seriesNumber > maxSeries) {
       return reply.code(404).send({ error: "series not found" });
     }
@@ -238,7 +239,7 @@ export function registerTableRoutes(
       return reply.code(500).send({ error: "module missing" });
     }
 
-    const series = buildSeriesFromEvents([...table.persistedEvents], seriesNumber, table.game);
+    const series = buildSeriesFromEvents(events, seriesNumber, table.game);
     if (!series) {
       return reply.code(404).send({ error: "series not found" });
     }
@@ -253,7 +254,7 @@ export function registerTableRoutes(
       rules: table.getEffectiveRules(),
       module,
       series,
-      events: table.persistedEvents,
+      events,
     });
 
     return reply.type("text/plain").send(text);

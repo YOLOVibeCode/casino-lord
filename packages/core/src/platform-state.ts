@@ -3,6 +3,12 @@ import type { BettingRound, PlacedBet, Player, ResultEnvelope } from "./data-mod
 import type { Settlement } from "./betting.js";
 import { DEFAULT_TABLE_SETTINGS, type TableSettings } from "./settings.js";
 
+/** A series that ended by itself, with a result that starts the next one (a craps seven-out). */
+export interface EndedSeries {
+  number: number;
+  results: readonly ResultEnvelope<unknown>[];
+}
+
 export interface PlatformState {
   code: string;
   game: GameId;
@@ -17,6 +23,13 @@ export interface PlatformState {
   currentSeriesCommit: string | null;
   currentSeriesSeed: string | null;
   currentSeriesResults: ResultEnvelope<unknown>[];
+  /** Which series this is, from 1; 0 until the first begins. */
+  seriesNumber: number;
+  /**
+   * The series before this one that ended by themselves, oldest first, back to the last one the
+   * dealer ended. Their results can still be put right.
+   */
+  endedSeries: readonly EndedSeries[];
   chipsIssuedTotal: number;
 }
 
@@ -39,6 +52,8 @@ export function initialPlatformState(): PlatformState {
     currentSeriesCommit: null,
     currentSeriesSeed: null,
     currentSeriesResults: [],
+    seriesNumber: 0,
+    endedSeries: [],
     chipsIssuedTotal: 0,
   };
 }

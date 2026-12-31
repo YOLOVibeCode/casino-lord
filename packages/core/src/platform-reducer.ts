@@ -3,6 +3,7 @@ import type { Settlement } from "./betting.js";
 import type { PlacedBet, ResultEnvelope } from "./data-model.js";
 import type { TableEvent } from "./events.js";
 import { isBetOnFelt, ridesOn } from "./betting-selectors.js";
+import { isAutomaticStart } from "./events.js";
 import type { PlatformState } from "./platform-state.js";
 import { initialPlatformState } from "./platform-state.js";
 import { mergeTableSettings } from "./merge-settings.js";
@@ -63,11 +64,42 @@ function carryBets(state: PlatformState, newRoundId: string): PlacedBet[] {
   });
 }
 
+/**
+ * After an undo, rounds that opened later can be waiting for this one to be settled (SPEC.md
+ * §13.1). It goes back before them, and the bets that ride on join the one that is next: they
+ * would miss its result otherwise.
+ */
+function makeWayForLaterRounds(state: PlatformState, settledId: string): PlatformState {
+  const settled = state.rounds.find((r) => r.id === settledId);
+  if (!settled) return state;
+  const isWaiting = (r: PlatformState["rounds"][number]) =>
+    r.status !== "settled" && r.openedAt > settled.openedAt;
+  const waiting = state.rounds.filter(isWaiting);
+  const next = waiting.at(-1);
+  if (!next) return state;
+  const others = state.rounds.filter((r) => r !== settled && !isWaiting(r));
+  return {
+    ...state,
+    rounds: [...others, settled, ...waiting],
+    bets: carryBets(state, next.id),
+  };
+}
+
 function appendSeriesResult(state: PlatformState, result: ResultEnvelope<unknown>): PlatformState {
   return {
     ...state,
+    seriesNumber: Math.max(1, state.seriesNumber),
     currentSeriesResults: [...state.currentSeriesResults, result],
   };
+}
+
+function endedSeriesAfter(state: PlatformState, event: TableEvent): PlatformState["endedSeries"] {
+  if (!isAutomaticStart(event)) return [];
+  if (state.currentSeriesResults.length === 0) return state.endedSeries;
+  return [
+    ...state.endedSeries,
+    { number: state.seriesNumber, results: state.currentSeriesResults },
+  ];
 }
 
 function removeSeriesResult(state: PlatformState, resultId: string): PlatformState {
@@ -146,7 +178,7 @@ function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
     r.id === roundId ? { ...r, status: "settled" as const, resultId: result.id } : r,
   );
 
-  return { ...next, rounds };
+  return makeWayForLaterRounds({ ...next, rounds }, roundId);
 }
 
 /**
@@ -178,12 +210,13 @@ export function returnRoundBets<Rules, Result, LiveInput, State, BetTarget, Acti
     }
   }
 
-  return {
+  const over = {
     ...state,
     bankrolls,
     bets: state.bets.filter((b) => !returned.includes(b)),
     rounds: state.rounds.map((r) => (r.id === roundId ? { ...r, status: "settled" as const } : r)),
   };
+  return makeWayForLaterRounds(over, roundId);
 }
 
 export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Action>(
@@ -217,6 +250,8 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
         currentSeriesCommit: event.commit ?? null,
         currentSeriesSeed: null,
         currentSeriesResults: [],
+        seriesNumber: state.seriesNumber + 1,
+        endedSeries: endedSeriesAfter(state, event),
       };
 
     case "PLAYER_JOINED": {
@@ -259,16 +294,19 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
     }
 
     case "BETS_OPENED": {
+      // Opened again before its result, a round goes on, with the bets made so far.
+      const closed = state.rounds.find((r) => r.id === event.roundId);
+      if (closed && closed.status !== "closed") return state;
       const round = {
         id: event.roundId,
         status: "open" as const,
-        openedAt: event.at,
+        openedAt: closed?.openedAt ?? event.at,
         ...(event.closesAt !== undefined ? { closesAt: event.closesAt } : {}),
       };
       return {
         ...state,
         bets: carryBets(state, event.roundId),
-        rounds: [...state.rounds, round],
+        rounds: [...state.rounds.filter((r) => r !== closed), round],
       };
     }
 

@@ -17,6 +17,18 @@ export function getClosedRound(state: PlatformState): BettingRound | null {
   return closed[closed.length - 1] ?? null;
 }
 
+/**
+ * What closes the betting as the app starts to deal, spin or roll (SPEC.md §9.1). Null when no
+ * bets are open, or when the table leaves them open until the dealer closes them.
+ */
+export function betsClosedByDeal(
+  state: PlatformState,
+): { type: "BETS_CLOSED"; roundId: string; by: "auto" } | null {
+  const round = getCurrentRound(state);
+  if (round?.status !== "open" || !state.settings.betting.autoCloseOnEntry) return null;
+  return { type: "BETS_CLOSED", roundId: round.id, by: "auto" };
+}
+
 export function getRoundBets(state: PlatformState, roundId: string): PlacedBet[] {
   return state.bets.filter((b) => b.roundId === roundId);
 }
@@ -122,7 +134,8 @@ export function canUndoResult(
   if (hasLaterBets) {
     return {
       ok: false,
-      reason: "Undo blocked: bets exist for the next round. Void those bets first.",
+      reason:
+        "Undo blocked: there are bets on the next round. Edit the result in History instead, or void those bets first.",
     };
   }
   return { ok: true };

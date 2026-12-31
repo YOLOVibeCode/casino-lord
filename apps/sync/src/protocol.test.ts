@@ -357,6 +357,49 @@ describe("sync protocol", () => {
     expect(resolveRules("craps")).toEqual(expect.objectContaining({ maxOdds: "3-4-5x" }));
   });
 
+  // SPEC-CRAPS §5.3: undoing a seven-out also takes back the shooter it started.
+  it("numbers and exports the shooters as they stand after a seven-out is undone", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url, {
+      game: "craps",
+      participation: { playerMode: "off", bank: "none", outcomeSource: "physical" },
+    });
+    const dealer = connectClient(server.url);
+    await new Promise<void>((resolve) => dealer.on("connect", () => resolve()));
+    dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
+    await waitForMessage(dealer, (m) => m.op === "joined");
+
+    let sent = 0;
+    const send = async (event: unknown): Promise<void> => {
+      const clientId = `e${++sent}`;
+      dealer.emit("message", { op: "event", clientId, event });
+      await waitForMessage(dealer, (m) => m.op === "ack" && m.clientId === clientId);
+    };
+    const roll = (id: string, a: number, b: number) => {
+      const data = { a, b, total: a + b, hard: a === b };
+      const event = resultRecordedEvent(1, id) as { result: object };
+      return send({ ...event, result: { ...event.result, data } });
+    };
+    const exported = async (n: number) => {
+      const response = await fetch(`${server.url}/tables/${code}/export?series=${n}`, {
+        headers: { Authorization: `Bearer ${dealerToken}` },
+      });
+      return response.ok ? (await response.text()).split("\n")[1] : response.status;
+    };
+
+    await roll("r1", 4, 4);
+    await roll("r2", 3, 4);
+    await send({ type: "SERIES_STARTED", seriesId: "s2", auto: true });
+    expect([await exported(1), await exported(2)]).toEqual(["4-4 3-4", ""]);
+
+    await send({ type: "RESULT_UNDONE", resultId: "r2" });
+    await roll("r3", 2, 3);
+    expect([await exported(1), await exported(2)]).toEqual(["4-4 2-3", 404]);
+    const table = await (await fetch(`${server.url}/tables/${code}`)).json();
+    expect(table).toMatchObject({ seriesNumber: 1, resultCount: 2 });
+    dealer.close();
+  });
+
   it("rate limits the 6th table create per minute", async () => {
     const server = await boot();
     const body = {

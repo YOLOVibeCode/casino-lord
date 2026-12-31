@@ -1,7 +1,7 @@
 import type { GameModule } from "./game-module.js";
 import type { TableEvent } from "./events.js";
 import type { ResultEnvelope } from "./data-model.js";
-import { isPersistedEvent } from "./events.js";
+import { isAutomaticStart, isPersistedEvent } from "./events.js";
 import type { PlatformState } from "./platform-state.js";
 import { initialPlatformState } from "./platform-state.js";
 import {
@@ -63,20 +63,23 @@ function eventsForReplay(events: TableEvent[], includeEphemeral: boolean): Table
   return includeEphemeral ? events : events.filter(isPersistedEvent);
 }
 
-/** The results the dealer put right later: as last edited, or deleted. */
+/** The results the dealer put right later: as last edited, deleted, or undone. */
 interface Corrections {
   edited: ReadonlyMap<string, ResultEnvelope<unknown>>;
   deleted: ReadonlySet<string>;
+  undone: ReadonlySet<string>;
 }
 
 function findCorrections(events: readonly TableEvent[]): Corrections {
   const edited = new Map<string, ResultEnvelope<unknown>>();
   const deleted = new Set<string>();
+  const undone = new Set<string>();
   for (const event of events) {
     if (event.type === "RESULT_EDITED") edited.set(event.result.id, event.result);
     else if (event.type === "RESULT_DELETED") deleted.add(event.resultId);
+    else if (event.type === "RESULT_UNDONE") undone.add(event.resultId);
   }
-  return { edited, deleted };
+  return { edited, deleted, undone };
 }
 
 function asCorrected(event: TableEvent, { edited }: Corrections): TableEvent {
@@ -110,6 +113,85 @@ function applyDeletedResult<Rules, Result, LiveInput, State, BetTarget, Action>(
   };
 }
 
+/** Whether a series begins between this event and the next result. */
+function seriesStartsNext(log: readonly TableEvent[], index: number): boolean {
+  const next = log
+    .slice(index + 1)
+    .find((e) => e.type === "SERIES_STARTED" || e.type === "RESULT_RECORDED");
+  return next?.type === "SERIES_STARTED";
+}
+
+interface Run<State> {
+  composed: ComposedState<State>;
+  /** The events that count, with the starts of the series as they turned out. */
+  log: TableEvent[];
+}
+
+/**
+ * Plays a log from the start. A result that ends its series and the start of the next one are
+ * one action (SPEC-CRAPS §5.3): the start stands only while the result, as corrected, still ends
+ * the series, and a result corrected to one that does starts the next series too.
+ */
+function run<Rules, Result, LiveInput, State, BetTarget, Action>(
+  events: TableEvent[],
+  module: GameModule<Rules, Result, LiveInput, State, BetTarget, Action>,
+  rules: Rules,
+  options: ReplayOptions,
+): Run<State> {
+  const recorded = eventsForReplay(events, options.includeEphemeral ?? false);
+  const corrections = findCorrections(recorded);
+  const log: TableEvent[] = [];
+  let composed: ComposedState<State> = {
+    module: module.initialState(rules),
+    platform: initialPlatformState(),
+  };
+  /** Whether the last result ended the series; null when that isn't known. */
+  let seriesOver: boolean | null = null;
+
+  const apply = (event: TableEvent): void => {
+    log.push(event);
+    composed = applyEvent(composed, asCorrected(event, corrections), module, rules);
+  };
+
+  for (const [index, event] of recorded.entries()) {
+    if (event.type === "SERIES_STARTED") {
+      if (isAutomaticStart(event) && seriesOver === false) continue;
+      seriesOver = null;
+      apply(event);
+      continue;
+    }
+    if (event.type !== "RESULT_RECORDED") {
+      apply(event);
+      if (event.type === "TABLE_CREATED" && options.code !== undefined) {
+        composed = { ...composed, platform: { ...composed.platform, code: options.code } };
+      }
+      continue;
+    }
+
+    const { id } = event.result;
+    if (corrections.deleted.has(id)) {
+      log.push(event);
+      composed = applyDeletedResult(composed, event, module, rules);
+      seriesOver = false;
+      continue;
+    }
+    const edited = corrections.edited.get(id);
+    const result = (edited ?? event.result).data as Result;
+    const rulesNow = resolveEffectiveRules(rules, composed.platform.settings.rules);
+    seriesOver = corrections.undone.has(id)
+      ? false
+      : (module.endsSeries?.(composed.module, result, rulesNow) ?? null);
+    apply(event);
+    if (edited && seriesOver && !seriesStartsNext(recorded, index)) {
+      seriesOver = null;
+      const { seq, at } = event;
+      apply({ seq, at, type: "SERIES_STARTED", seriesId: `after-${id}`, auto: true });
+    }
+  }
+
+  return { composed, log };
+}
+
 /**
  * Rebuilds the table from its log. An edited or deleted result is put right where it was
  * recorded, so everything after it is worked out from the right one: the board, what that round
@@ -121,25 +203,19 @@ export function replay<Rules, Result, LiveInput, State, BetTarget = unknown, Act
   rules: Rules,
   options: ReplayOptions = {},
 ): ComposedState<State> {
-  const log = eventsForReplay(events, options.includeEphemeral ?? false);
-  const corrections = findCorrections(log);
-  let composed: ComposedState<State> = {
-    module: module.initialState(rules),
-    platform: initialPlatformState(),
-  };
+  return run(events, module, rules, options).composed;
+}
 
-  for (const event of log) {
-    if (event.type === "RESULT_RECORDED" && corrections.deleted.has(event.result.id)) {
-      composed = applyDeletedResult(composed, event, module, rules);
-      continue;
-    }
-    composed = applyEvent(composed, asCorrected(event, corrections), module, rules);
-    if (event.type === "TABLE_CREATED" && options.code !== undefined) {
-      composed = { ...composed, platform: { ...composed.platform, code: options.code } };
-    }
-  }
-
-  return composed;
+/**
+ * The saved log as the table reads it, for anything that divides it into series: without the
+ * series that a mistake started, and with those that a correction did.
+ */
+export function standingLog<Rules, Result, LiveInput, State, BetTarget = unknown, Action = never>(
+  events: readonly TableEvent[],
+  module: GameModule<Rules, Result, LiveInput, State, BetTarget, Action>,
+  rules: Rules,
+): TableEvent[] {
+  return run([...events], module, rules, {}).log;
 }
 
 export { stableStringify };

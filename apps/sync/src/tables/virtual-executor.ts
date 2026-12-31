@@ -4,7 +4,7 @@ import type { UntypedModule } from "../modules.js";
 import type { TableRegistry } from "./registry.js";
 import type { TableInstance } from "./table-instance.js";
 import type { VirtualActionTimer } from "./action-timer.js";
-import { getClosedRound, triggerForKind } from "@casino-lord/core";
+import { betsClosedByDeal, getClosedRound, triggerForKind } from "@casino-lord/core";
 import { VirtualDealer, type ScheduledEvent, type VirtualStepRequest } from "./virtual-dealer.js";
 
 function room(code: string): string {
@@ -86,6 +86,7 @@ export function executeVirtualStep(options: ExecuteVirtualOptions): void {
     return;
   }
 
+  const startsHand = virtualDealer.awaiting !== "action";
   let stepEvents: Omit<TableEvent, "seq" | "at">[];
   try {
     stepEvents = virtualDealer.runStep(table, module, request);
@@ -112,6 +113,12 @@ export function executeVirtualStep(options: ExecuteVirtualOptions): void {
   const code = table.code;
   const liveTable = table;
   virtualDealer.dealing = true;
+
+  const closing = startsHand ? betsClosedByDeal(table.getComposed().platform) : null;
+  if (closing) {
+    const at = new Date(startedAt).toISOString();
+    appendPacedEvent({ io, registry, code, liveTable, event: closing, at, clientId, index: -1 });
+  }
 
   void runScheduledEvents({
     io,

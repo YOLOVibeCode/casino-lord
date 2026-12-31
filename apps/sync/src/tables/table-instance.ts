@@ -3,6 +3,7 @@ import {
   isPersistedEvent,
   replay,
   resolveEffectiveRules,
+  standingLog,
   type ComposedState,
   type TableEvent,
   type TableSettings,
@@ -61,6 +62,11 @@ export class TableInstance {
 
   get persistedEvents(): readonly TableEvent[] {
     return this.events.filter(isPersistedEvent);
+  }
+
+  /** The saved events with the series as they stand after the dealer's corrections. */
+  get standingEvents(): TableEvent[] {
+    return standingLog(this.events, this.module, this.rules);
   }
 
   get allEvents(): readonly TableEvent[] {

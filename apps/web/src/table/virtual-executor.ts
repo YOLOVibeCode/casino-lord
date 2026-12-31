@@ -1,4 +1,5 @@
 import {
+  betsClosedByDeal,
   getClosedRound,
   getCurrentSeriesResults,
   type TableEvent,
@@ -55,6 +56,7 @@ export function executeLocalVirtualStep(options: ExecuteLocalVirtualOptions): vo
     return;
   }
 
+  const startsHand = virtualDealer.awaiting !== "action";
   let stepEvents: Omit<TableEvent, "seq" | "at">[];
   try {
     stepEvents = virtualDealer.runStep(ctx, module, request);
@@ -75,6 +77,8 @@ export function executeLocalVirtualStep(options: ExecuteLocalVirtualOptions): vo
 
   virtualDealer.dealing = true;
   onVirtualPending(null);
+  const closing = startsHand ? betsClosedByDeal(ctx.getComposed().platform) : null;
+  if (closing) appendPersisted(closing, new Date(startedAt).toISOString());
 
   void runScheduledEvents({
     virtualDealer,

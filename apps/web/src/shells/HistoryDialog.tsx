@@ -2,7 +2,7 @@ import { Icon } from "@casino-lord/ui";
 import { createElement, Fragment } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
-import { getCurrentSeriesResults, type ResultEnvelope } from "@casino-lord/core";
+import { getSeriesNumber, type ResultEnvelope } from "@casino-lord/core";
 import type { UntypedGameModule } from "../table/module-types.js";
 import type { TableStore } from "../table/store.js";
 import { buildResultList, type ResultListItem } from "../table/result-envelopes.js";
@@ -40,26 +40,38 @@ function resultBadges(data: unknown): string[] {
   return badges;
 }
 
-function outcomeLetter(data: unknown): string {
-  if (typeof data !== "object" || data === null) return "?";
+/** Baccarat's P, B or T; the other games have no winner to show. */
+function outcomeLetter(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
   const outcome = (data as Record<string, unknown>).outcome;
-  return typeof outcome === "string" ? outcome : "?";
+  return typeof outcome === "string" ? outcome : null;
 }
 
 export function HistoryDialog({ store, module, rules, onClose, onEdit }: HistoryDialogProps) {
   const { confirm } = useConfirm();
   const composed = store.getComposed();
   const playersOn = composed.platform.participation.playerMode === "on";
-  const seriesResults = getCurrentSeriesResults(composed.platform);
-  const items = useMemo(
+  const { platform } = composed;
+  // Newest first. A series that a result ended (a craps seven-out) is still on the list, so that
+  // a mistake which passed the dice can be put right.
+  const seriesList = useMemo(
     () =>
-      buildResultList(
-        seriesResults.map((r) => ({ id: r.id, data: r.data })),
-        store.events,
-      ),
-    [seriesResults, store.events],
+      [
+        ...platform.endedSeries,
+        { number: getSeriesNumber(platform), results: platform.currentSeriesResults },
+      ]
+        .map(({ number, results }) => ({
+          number,
+          items: buildResultList(
+            results.map((r) => ({ id: r.id, data: r.data })),
+            store.events,
+          ).reverse(),
+        }))
+        .filter(({ items }) => items.length > 0)
+        .reverse(),
+    [platform, store.events],
   );
-  const newestFirst = useMemo(() => [...items].reverse(), [items]);
+  const current = getSeriesNumber(platform);
 
   const [selected, setSelected] = useState<ResultListItem | null>(null);
 
@@ -107,38 +119,54 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
         </header>
         {!selected ? (
           <div class="history-dialog__list" data-testid="history-list">
-            {newestFirst.length === 0 && (
+            {seriesList.length === 0 && (
               <p style={{ padding: "1rem", color: "#aaa" }}>No results yet.</p>
             )}
-            {newestFirst.map((item) => {
-              const letter = outcomeLetter(item.data);
-              const summary = resultSummary(item.data);
-              const badges = resultBadges(item.data);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  class="history-dialog__row"
-                  data-testid={`history-row-${item.index}`}
-                  onClick={() => setSelected(item)}
-                >
-                  <span class="history-dialog__index">{item.index + 1}</span>
-                  <span class={`history-dialog__outcome history-dialog__outcome--${letter}`}>
-                    {letter}
-                  </span>
-                  <span>{summary}</span>
-                  {badges.length > 0 && (
-                    <span class="history-dialog__badges">
-                      {badges.map((b) => (
-                        <span key={b} class="history-dialog__badge">
-                          {b}
+            {seriesList.map(({ number, items }) => (
+              <Fragment key={number}>
+                {platform.endedSeries.length > 0 && (
+                  <h3 class="history-dialog__series" data-testid={`history-series-${number}`}>
+                    {module.seriesLabel} {number}
+                  </h3>
+                )}
+                {items.map((item) => {
+                  const letter = outcomeLetter(item.data);
+                  const summary =
+                    resultSummary(item.data) || module.describeResult?.(item.data, rules);
+                  const badges = resultBadges(item.data);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      class="history-dialog__row"
+                      data-testid={
+                        number === current
+                          ? `history-row-${item.index}`
+                          : `history-row-${number}-${item.index}`
+                      }
+                      onClick={() => setSelected(item)}
+                    >
+                      <span class="history-dialog__index">{item.index + 1}</span>
+                      {letter !== null && (
+                        <span class={`history-dialog__outcome history-dialog__outcome--${letter}`}>
+                          {letter}
                         </span>
-                      ))}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+                      )}
+                      <span>{summary}</span>
+                      {badges.length > 0 && (
+                        <span class="history-dialog__badges">
+                          {badges.map((b) => (
+                            <span key={b} class="history-dialog__badge">
+                              {b}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </Fragment>
+            ))}
           </div>
         ) : (
           <div class="history-dialog__detail" data-testid="history-detail">

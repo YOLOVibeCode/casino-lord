@@ -164,6 +164,23 @@ describe("synced store", () => {
     dealer.destroy();
   });
 
+  it("forgets a deal that was under way when the connection was lost", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url);
+    const dealer = await openDealer(server.url, code, dealerToken);
+    const untilAt = "2026-01-01T00:00:10.000Z";
+    const pending = { type: "VIRTUAL_PENDING", kind: "wheel", untilAt };
+    deliverMessageForTest(dealer, { op: "event", event: pending });
+    expect(dealer.getVirtualPending()).not.toBeNull();
+
+    // The server restarted during the spin: nothing will come of it.
+    disconnectSyncStoreForTest(dealer);
+    reconnectSyncStoreForTest(dealer);
+    await vi.waitFor(() => expect(dealer.getConnectionState()).toBe("connected"));
+    expect(dealer.getVirtualPending()).toBeNull();
+    dealer.destroy();
+  });
+
   it("replays a roulette table log with the roulette module", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url, {

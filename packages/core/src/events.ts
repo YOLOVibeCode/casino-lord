@@ -105,3 +105,11 @@ export function endsLiveInput(event: Pick<TableEvent, "type">): boolean {
     event.type === "SERIES_ENDED"
   );
 }
+
+/**
+ * Whether a result started this series (SPEC.md §8.6), rather than the dealer. A virtual series
+ * has its own shuffle and never counts: its results can't be taken back.
+ */
+export function isAutomaticStart(event: TableEvent): boolean {
+  return event.type === "SERIES_STARTED" && event.auto === true && event.commit === undefined;
+}

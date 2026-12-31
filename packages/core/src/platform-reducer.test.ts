@@ -281,6 +281,52 @@ describe("platform round state machine", () => {
     expect(canUndoResult(later, "right").ok).toBe(false);
   });
 
+  it("opening the bets again before the result goes on with the same round", () => {
+    const bet = (id: string) => ({
+      type: "BET_PLACED" as const,
+      bet: {
+        id,
+        playerId: "p1",
+        roundId: "r1",
+        type: "high",
+        amount: 100,
+        declared: false,
+        working: false,
+        placedAt: "2026-01-01T00:00:06.000Z",
+        originRoundId: "r1",
+      },
+    });
+    const closesAt = "2026-01-01T00:01:00.000Z";
+    const events = [
+      ...baseEvents(),
+      ev(5, "2026-01-01T00:00:05.000Z", { type: "BETS_OPENED", roundId: "r1", closesAt }),
+      ev(6, "2026-01-01T00:00:06.000Z", bet("b1")),
+      ev(7, "2026-01-01T00:00:07.000Z", { type: "BETS_CLOSED", roundId: "r1", by: "dealer" }),
+      ev(8, "2026-01-01T00:00:08.000Z", bet("late")),
+      ev(9, "2026-01-01T00:00:09.000Z", { type: "BETS_OPENED", roundId: "r1" }),
+      ev(10, "2026-01-01T00:00:10.000Z", bet("b2")),
+    ];
+    const open = replay(events, module, STUB_RULES).platform;
+    // Open as from the start: without the old countdown, or a time at which it closed.
+    expect(open.rounds).toEqual([
+      { id: "r1", status: "open", openedAt: "2026-01-01T00:00:05.000Z" },
+    ]);
+    expect(open.bets.map((b) => b.id)).toEqual(["b1", "b2"]);
+
+    events.push(
+      ev(11, "2026-01-01T00:00:11.000Z", { type: "BETS_CLOSED", roundId: "r1", by: "auto" }),
+      ev(12, "2026-01-01T00:00:12.000Z", {
+        type: "RESULT_RECORDED",
+        result: resultEnvelope("res1", 0, 15, "r1"),
+      }),
+      // Over is over: a round that has been paid can't be opened again.
+      ev(13, "2026-01-01T00:00:13.000Z", { type: "BETS_OPENED", roundId: "r1" }),
+    );
+    const settled = replay(events, module, STUB_RULES).platform;
+    expect(settled.rounds.map((r) => r.status)).toEqual(["settled"]);
+    expect(getBankroll(settled, "p1")).toBe(700);
+  });
+
   it("settles an edited result again when the edit does not name its round", () => {
     const events = [
       ...baseEvents(),

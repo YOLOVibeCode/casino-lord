@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { useLocation, useRoute } from "preact-iso";
 import { normalizeTableCode } from "@casino-lord/core";
 import { useDeviceSettings } from "../hooks/use-device-settings.js";
+import { useStore } from "../hooks/use-store.js";
 import { DisplayShell } from "../shells/DisplayShell.js";
 import { isSyncConfigured, getSyncBaseUrl } from "../sync/config.js";
 import { SYNC_JOIN_TIMEOUT } from "../sync/error-copy.js";
@@ -103,8 +104,7 @@ export function DisplayPage(_props: { path?: string }) {
     }
   }, [error, loading, store, route, code, offlineJoin]);
 
-  const [, setTick] = useState(0);
-  useEffect(() => store?.subscribe(() => setTick((n) => n + 1)), [store]);
+  useStore(store);
 
   const handleRetryConnect = (): void => {
     store?.destroy();

@@ -211,6 +211,13 @@ export function rebuildFromResults(
 
     if (record.info.decision === "seven_out") table = withHand(table, shooter);
   }
+  // The shooter who has the dice now may not have rolled yet.
+  if (starts.has(rolls.length)) {
+    table = withHand(table, shooter);
+    shooter = emptyShooterState();
+    phase = "come_out";
+    point = null;
+  }
 
   return {
     results: rolls,

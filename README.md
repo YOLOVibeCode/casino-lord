@@ -62,7 +62,7 @@ There are three kinds of screen, and they all follow the same table:
 | Craps | The two dice, then **CONFIRM**. **Total mode** records a total with one tap, and **Seven Out** records a seven. After a seven-out the app starts the next shooter. |
 | Blackjack | A seat, then how it did: **WIN**, **LOSE**, **PUSH**, **BJ** (blackjack), **BUST** or **SURR** (surrender). Do that for every seat with a bet, enter the dealer's cards, then **CONFIRM**. |
 
-If betting is still open when you enter a result, the app closes it first.
+If betting is still open when you enter a result, the app closes it first. Closed it too soon? Tap **OPEN BETS** again before you enter the result. The bets already made stay on the table.
 
 In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough when nobody is betting. Once players have bets, the app asks how each of their seats did, so it knows who to pay.
 
@@ -73,6 +73,7 @@ On a keyboard: **Enter** confirms, **Z** undoes and **N** starts a new shoe, ses
 - **The last result:** tap **Undo last** twice, then record the right one. The app takes back what it paid and pays again. Once somebody has bet on the next round, use **Edit** instead, as below.
 - **An older result:** open **Menu**, then **History**. Tap the result, then **Edit**, and record the right one. The app pays that round again, and every round after it, so all the balances come out right.
 - **A result that never happened:** tap **Delete** in the same place, then hold **Hold to delete**. Everyone gets back what they bet on it. In craps, bets that stay up from roll to roll, such as **PASS LINE**, stay on the table.
+- **A seven-out in craps:** all three work on it too. Undo, edit or delete it, and the dice go back to the shooter who had them, with the same point. In **History**, the shooters before this one are listed below.
 
 #### Look after the chips
 
@@ -97,7 +98,7 @@ Tap **Players**. You can rename or remove someone, or tap **Reissue link** to mo
 | Export | Copies the results as text. Paste it somewhere to keep it. |
 | Import | Adds the results from an export, or a list such as `P B B T P`, to the board. Players and bets are not imported. |
 | Calculator | Type a stake to see what every bet pays. |
-| History | Every result so far. Tap one to edit or delete it. |
+| History | The results of this shoe, session or shooter. Tap one to edit or delete it. In craps, the shooters who sevened out are there too, until you start a new shooter yourself. |
 | Show QR | Codes for joining as a player, a board or the dealer. |
 | Settings | See [Settings](#settings). |
 
@@ -123,7 +124,7 @@ If your phone sleeps or you close the page, open the same link again in the same
 
 ### Let the app deal
 
-No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. In craps the shooter rolls from their own phone, by tapping **ROLL** or shaking it. In blackjack each player plays their own hand with **Hit**, **Stand**, **Double**, **Split** and **Surrender**.
+No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. It closes the betting too, and the next round opens after the result. In craps the shooter rolls from their own phone, by tapping **ROLL** or shaking it. In blackjack each player plays their own hand with **Hit**, **Stand**, **Double**, **Split** and **Surrender**.
 
 Every virtual shoe or session can be checked afterwards on the [Verify page](https://casinonight.app/verify): the app locks in its random numbers before the first bet, and shows them when the shoe or session ends.
 

@@ -1,7 +1,7 @@
 import {
   canUndoResult,
   endsLiveInput,
-  getCurrentSeriesResults,
+  getLastResult,
   replay,
   resolveEffectiveRules,
   type ComposedState,
@@ -360,6 +360,8 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     joined = true;
     readOnly = false;
     rejectReason = null;
+    // A deal that was under way when the connection was lost may never have finished.
+    virtualPending = null;
     clearOfflineTimer();
     setConnectionState("connected");
 
@@ -606,10 +608,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     return resolveEffectiveRules(rules, composed.platform.settings.rules);
   };
 
-  const getTableMeta = () => {
-    const composed = getComposed();
-    return buildTableMeta(composed, events, module, composed.module);
-  };
+  const getTableMeta = () => buildTableMeta(getComposed());
 
   const emitLive = (body: TableEventInput): void => {
     if (role === "display" || readOnly) return;
@@ -630,13 +629,10 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   };
 
   const canUndoLastResult = (): { ok: boolean; reason?: string } => {
-    const composed = getComposed();
-    const results = getCurrentSeriesResults(composed.platform);
-    if (results.length === 0) {
-      return { ok: false, reason: "No result to undo." };
-    }
-    const last = results[results.length - 1]!;
-    return canUndoResult(composed.platform, last.id);
+    const { platform } = getComposed();
+    const last = getLastResult(platform);
+    if (!last) return { ok: false, reason: "No result to undo." };
+    return canUndoResult(platform, last.id);
   };
 
   const record = (result: unknown, opts: { quick: boolean }): void => {
@@ -667,12 +663,9 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     record,
     canUndoLastResult,
     undoLastResult: () => {
-      const check = canUndoLastResult();
-      if (!check.ok) return;
-      const composed = getComposed();
-      const results = getCurrentSeriesResults(composed.platform);
-      if (results.length === 0) return;
-      void sendPersistedEvent({ type: "RESULT_UNDONE", resultId: results[results.length - 1]!.id });
+      const last = getLastResult(getComposed().platform);
+      if (!last || !canUndoLastResult().ok) return;
+      void sendPersistedEvent({ type: "RESULT_UNDONE", resultId: last.id });
     },
     editResult: (result) => {
       void sendPersistedEvent({ type: "RESULT_EDITED", result });

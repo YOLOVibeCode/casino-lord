@@ -32,6 +32,14 @@
   flex: 1;
 }
 
+.history-dialog__series {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--border, #333);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: max(0.875rem, 14px);
+}
+
 .history-dialog__row {
   display: flex;
   align-items: center;

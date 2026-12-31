@@ -9,6 +9,7 @@ import {
   buyInByPlayerFromEvents,
   getCurrentRound,
   getCurrentSeriesResults,
+  getLastResult,
   getRoundBets,
   type ResultEnvelope,
 } from "@casino-lord/core";
@@ -141,6 +142,7 @@ export function DealerShell({
   );
 
   const settings = composed.platform.settings;
+  const lastResult = getLastResult(composed.platform);
   const undoCheck = store.canUndoLastResult();
   const betting = useBettingRound({
     store,
@@ -264,7 +266,9 @@ export function DealerShell({
 
   const handleUndo = useCallback(() => {
     if (editingEnvelope) return;
-    const count = getCurrentSeriesResults(composed.platform).length;
+    const { currentSeriesResults, endedSeries } = composed.platform;
+    // The last result may have ended its series, and be the last of the one before this.
+    const count = currentSeriesResults.length || (endedSeries.at(-1)?.results.length ?? 0);
     if (count === 0) return;
 
     const check = store.canUndoLastResult();
@@ -667,7 +671,11 @@ export function DealerShell({
           countdownSec={betting.countdownSec}
           onToggle={() => {
             if (betting.round?.status === "open") betting.closeBets();
-            else betting.openBets();
+            else if (betting.handInPlay()) {
+              toast.info(`Betting opens after this ${module.resultLabel.toLowerCase()}.`, {
+                testId: "dealer-toast",
+              });
+            } else betting.openBets();
           }}
         />
       )}
@@ -979,7 +987,8 @@ export function DealerShell({
                   type="button"
                   class="dealer-shell__btn"
                   onClick={handleUndo}
-                  disabled={!!editingEnvelope || readOnly || !undoCheck.ok}
+                  disabled={!!editingEnvelope || readOnly || !lastResult}
+                  aria-disabled={!undoCheck.ok}
                   data-testid="undo-btn"
                   title={undoCheck.reason}
                 >
