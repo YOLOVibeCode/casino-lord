@@ -28,6 +28,7 @@ const STYLE_OPTIONS: Array<{ value: AnimationStyle; label: string; disabled?: bo
   { value: "burst", label: "Burst" },
   { value: "sweep", label: "Sweep" },
   { value: "banner", label: "Banner" },
+  { value: "callout", label: "Callout" },
   { value: "particles", label: "Particles" },
   { value: "trail", label: "Trail" },
   { value: "dragon", label: "Dragon" },

@@ -11,6 +11,7 @@ import {
   getCurrentSeriesResults,
   getRoundSettlements,
   type PlacedBet,
+  type TableEvent,
 } from "@casino-lord/core";
 import { DEFAULT_ROULETTE_RULES, rouletteModule } from "@casino-lord/game-roulette";
 import type { CrapsBetTarget } from "@casino-lord/game-craps";
@@ -190,6 +191,58 @@ describe("PlayerShell", () => {
     fireEvent.click(screen.getByTestId("bet-slip-place"));
     await vi.waitFor(() => {
       expect(screen.getByTestId("player-toast").textContent).toContain("Bet placed — 25 on BANKER");
+    });
+  });
+
+  it("leaves the player's chips on the felt when the betting closes", async () => {
+    const { store } = setupStore();
+    renderPlayerShell({ store, playerName: "Ana" });
+    const stake = { type: "banker", amount: 25, declared: false, working: false, placedAt: "" };
+    const bet = { id: "b1", playerId: "p1", roundId: "r1", originRoundId: "r1", ...stake };
+    act(() => store.emit({ type: "BET_PLACED", bet }));
+    act(() => store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" }));
+    expect(screen.getByTestId("felt-zone-stake-banker").textContent).toContain("25");
+    expect(screen.getByTestId("felt-zone-table-banker").textContent).toContain("25");
+    expect(screen.getByTestId("bet-slip").textContent).toContain("Stake 25");
+  });
+
+  describe("when somebody else's tap gets in first", () => {
+    /** Puts an event in the log before the player's last one, as the server can. */
+    function getInFirst(store: SyncStore, event: Record<string, unknown>): void {
+      const events = store.events as TableEvent[];
+      const { seq, at } = events.at(-1)!;
+      events.splice(-1, 0, { seq, at, ...event } as TableEvent);
+      store.emit({ type: "BANK_ADJUSTED", playerId: "p2", delta: 0, reason: "correction" });
+    }
+    const placeOnBanker = async () => {
+      fireEvent.click(screen.getByTestId("chip-denom-25"));
+      tapFeltZone(screen.getByTestId("felt-zone-banker"));
+      fireEvent.click(screen.getByTestId("bet-slip-place"));
+      await vi.waitFor(() => expect(toast()).toContain("Bet placed"));
+      fireEvent.click(screen.getByTestId("chip-denom-5"));
+    };
+    const toast = () => screen.queryByTestId("player-toast")?.textContent ?? "";
+
+    it("says so when the betting had closed", async () => {
+      const { store } = setupStore();
+      renderPlayerShell({ store, playerName: "Ana" });
+      await placeOnBanker();
+      act(() => getInFirst(store, { type: "BETS_CLOSED", roundId: "r1", by: "dealer" }));
+      await vi.waitFor(() => expect(toast()).toContain("Too late"));
+      const balance = screen.getByTestId("player-bankroll");
+      await vi.waitFor(() => expect(balance.getAttribute("aria-label")).toBe("Balance 500 chips"));
+    });
+
+    it("tells the news once, and misses none", async () => {
+      const { store } = setupStore();
+      renderPlayerShell({ store, playerName: "Ana" });
+      const placedAt = "2026-01-01T00:00:02.000Z";
+      const other = { playerId: "p1", roundId: "r1", type: "banker", amount: 5, declared: false };
+      const bet = { id: "b0", ...other, working: false, placedAt, originRoundId: "r1" };
+      act(() => store.emit({ type: "BET_PLACED", bet }));
+      await placeOnBanker();
+      act(() => getInFirst(store, { type: "BET_REMOVED", betId: "b0", by: "dealer" }));
+      await vi.waitFor(() => expect(toast()).toContain("The dealer voided your bet"));
     });
   });
 

@@ -60,6 +60,25 @@ describe("AnimationLayer", () => {
     }
   });
 
+  it("draws the callout as SVG in the overlay's own coordinates, words in front", () => {
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ width: 1920, height: 1080, top: 0, left: 0 } as DOMRect);
+    try {
+      render(<AnimationLayer segments={[segment("callout", { text: "NO MORE BETS" })]} />);
+      const callout = document.querySelector('svg[data-style="callout"]')!;
+      expect(callout.getAttribute("viewBox")).toBe("0 0 1920 1080");
+      const words = [...callout.querySelectorAll(".callout__text--face")];
+      expect(words.map((word) => word.textContent)).toEqual(["NO", "MORE", "BETS"]);
+      const chip = callout.querySelector(".callout__chip")!;
+      const inFront = Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(chip.compareDocumentPosition(words[0]!) & inFront).toBeTruthy();
+      expect(document.querySelector("canvas, img")).toBeNull();
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   it("renders sweep banner and particles", () => {
     render(
       <AnimationLayer

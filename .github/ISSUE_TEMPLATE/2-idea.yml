@@ -1,0 +1,16 @@
+name: An idea
+description: Something you missed, or that would make the night better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What were you trying to do when you missed it?
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: For which game?
+      options: [All of them, Roulette, Craps, Blackjack, Baccarat, A new game]

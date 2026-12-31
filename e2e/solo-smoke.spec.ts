@@ -57,6 +57,30 @@ test.describe("solo smoke", () => {
     await expect(page.getByTestId("display-view")).toBeVisible();
   });
 
+  test("NO MORE BETS is called out on the board, not over the dealer's controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await startFreshSolo(page, "roulette");
+    await page.getByTestId("local-players-toggle").click();
+    await openBets(page);
+    const strip = page.getByTestId("betting-strip");
+    const whileOpen = (await strip.boundingBox())!.height;
+    await page.getByTestId("betting-toggle-btn").click();
+    const callout = page.locator('[data-style="callout"]');
+    await expect(callout).toBeVisible();
+    const [effect, board] = await Promise.all([
+      callout.boundingBox(),
+      page.locator(".solo__display").boundingBox(),
+    ]);
+    expect(Math.round(effect!.x)).toBe(Math.round(board!.x));
+    expect(Math.round(effect!.width)).toBe(Math.round(board!.width));
+    await expect(callout).toHaveCount(0, { timeout: 5_000 });
+    // The sign lights up in its place: a higher strip would make the board jump.
+    await expect(strip).toContainText("NO MORE BETS");
+    expect((await strip.boundingBox())!.height).toBe(whileOpen);
+  });
+
   test("a local player takes a seat at blackjack and bets", async ({ page }) => {
     await startFreshSolo(page, "blackjack");
     await page.getByTestId("local-players-toggle").click();

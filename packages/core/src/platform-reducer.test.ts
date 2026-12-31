@@ -360,6 +360,27 @@ describe("platform round state machine", () => {
     expect(state.rounds[0]).toMatchObject({ status: "settled", resultId: "res1" });
   });
 
+  it("lets a player take a bet back only while the betting is open", () => {
+    const at = "2026-01-01T00:00:06.000Z";
+    const stake = { type: "high", amount: 100, declared: false, working: false, placedAt: at };
+    const bet = { id: "b1", playerId: "p1", roundId: "r1", originRoundId: "r1", ...stake };
+    const closed = [
+      ...baseEvents(),
+      ev(5, "2026-01-01T00:00:05.000Z", { type: "BETS_OPENED", roundId: "r1" }),
+      ev(6, at, { type: "BET_PLACED", bet }),
+      ev(7, "2026-01-01T00:00:07.000Z", { type: "BETS_CLOSED", roundId: "r1", by: "dealer" }),
+    ];
+    const remove = (by?: "dealer") => {
+      const event = { type: "BET_REMOVED" as const, betId: "b1", ...(by ? { by } : {}) };
+      const events = [...closed, ev(8, "2026-01-01T00:00:08.000Z", event)];
+      return replay(events, module, STUB_RULES).platform;
+    };
+    expect(remove().bets).toHaveLength(1);
+    expect(getBankroll(remove(), "p1")).toBe(400);
+    expect(remove("dealer").bets).toHaveLength(0);
+    expect(getBankroll(remove("dealer"), "p1")).toBe(500);
+  });
+
   it("returns stake on BET_REMOVED with by: dealer same as without by", () => {
     const placed = {
       id: "b1",

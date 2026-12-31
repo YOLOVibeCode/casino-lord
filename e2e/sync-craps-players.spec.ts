@@ -9,7 +9,9 @@ import {
   parseBankroll,
   recordCrapsTotal,
   setupSyncedTable,
+  overTheInternet,
   waitForBankroll,
+  waitForNextBets,
 } from "./helpers.js";
 
 test("sync craps with two players, pass-line bets, and come-out 7 settlement", async ({
@@ -73,9 +75,7 @@ test("with real dice, a bet that was paid or lost doesn't play again", async ({ 
   /** Records a roll and waits for the next round of betting, which opens by itself. */
   const roll = async (total: number) => {
     await recordCrapsTotal(dealer, total);
-    await expect(ana.getByTestId("player-status-bar")).toContainText(/BETS OPEN/, {
-      timeout: 15_000,
-    });
+    await waitForNextBets(ana);
   };
 
   // SPEC-CRAPS §13.3: the shooter's phone says who has the dice, and has nothing to roll with.
@@ -126,13 +126,9 @@ test("editing a roll pays the pass line as the right roll would have", async ({ 
   await ana.getByTestId("bet-zone-pass").click();
   await waitForBankroll(ana, 400);
   await recordCrapsTotal(dealer, 6);
-  await expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", {
-    timeout: 15_000,
-  });
+  await waitForNextBets(ana);
   await recordCrapsTotal(dealer, 5);
-  await expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", {
-    timeout: 15_000,
-  });
+  await waitForNextBets(ana);
   await waitForBankroll(ana, 400);
 
   // It was a 6, the point, and by now the pass line has moved on to the next round.
@@ -163,8 +159,7 @@ test("a seven-out recorded by mistake is taken back with the shooter it started"
   const { dealer, display, players } = session;
   const [ana, ben] = players;
   if (!ana || !ben) throw new Error("expected two player pages");
-  const betsOpen = () =>
-    expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", { timeout: 15_000 });
+  const betsOpen = () => waitForNextBets(ana);
   const shooter = async (number: number, name: string, puck: string) => {
     await expect(dealer.getByTestId("dealer-shell").locator("header").first()).toContainText(
       `Shooter ${number}`,
@@ -226,17 +221,17 @@ test("on a phone, one tap on a number is one bet, and a tap on the chip picks it
   const landing = await browser.newPage();
   const table = { game: "craps", withPlayers: true, houseBank: true } as const;
   const { code, dealerToken } = await createTable(landing, table);
-  const dealer = await browser.newPage();
+  const dealer = await overTheInternet(await browser.newPage());
   await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
   const phone = { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch };
-  const ana = await (await browser.newContext(phone)).newPage();
+  const ana = await overTheInternet(await (await browser.newContext(phone)).newPage());
   await joinAsPlayer(ana, code, "Ana", "#E53935");
   await waitForBankroll(ana, 500);
-  const betsOpen = () =>
-    expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", { timeout: 15_000 });
+  const betsOpen = () => waitForNextBets(ana);
 
   await openBets(dealer);
+  await expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN");
   await recordCrapsTotal(dealer, 8);
   await betsOpen();
   await ana.getByTestId("chip-denom-100").tap();

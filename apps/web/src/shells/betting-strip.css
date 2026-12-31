@@ -24,6 +24,39 @@
   color: var(--gold-accent, #ffc940);
 }
 
+/*
+ * NO MORE BETS stays lit, like a sign over the table, until the result. It is all shadow: a
+ * border would make the strip higher, and the board smaller each time the betting closes.
+ */
+.betting-strip--closed .betting-strip__status {
+  --sign-edge: inset 0 0 0 calc(var(--u) * 0.25) var(--gold-accent, #ffc940);
+  padding: 0 calc(var(--u) * 1.6);
+  box-shadow: var(--sign-edge);
+  border-radius: 999rem;
+  background: #c00d24;
+  color: #fff;
+  animation: betting-strip-closed 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes betting-strip-closed {
+  from {
+    box-shadow:
+      var(--sign-edge),
+      0 0 0 0 rgba(255, 61, 80, 0);
+  }
+  to {
+    box-shadow:
+      var(--sign-edge),
+      0 0 calc(var(--u) * 2.4) calc(var(--u) * 0.6) rgba(255, 61, 80, 0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .betting-strip--closed .betting-strip__status {
+    animation: none;
+  }
+}
+
 .betting-strip__bar {
   height: calc(var(--u) * 1);
   width: calc(var(--u) * 24);

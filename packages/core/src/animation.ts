@@ -6,6 +6,7 @@ export type AnimationStyle =
   | "burst"
   | "sweep"
   | "banner"
+  | "callout"
   | "particles"
   | "trail"
   | "dragon"
@@ -19,6 +20,7 @@ export const animationStyleSchema = z.enum([
   "burst",
   "sweep",
   "banner",
+  "callout",
   "particles",
   "trail",
   "dragon",
@@ -65,6 +67,8 @@ export interface AnimationTrigger {
   vars: Record<string, string | number>;
   anchor?: { x: number; y: number };
   path?: { x: number; y: number }[];
+  /** The longest it may take, when there is something to see right behind it. */
+  maxMs?: number;
 }
 
 /** Patch value `null` removes an override key during merge. */

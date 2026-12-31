@@ -19,7 +19,12 @@ export function derivePlatformAnimations(
       triggers.push({ eventId: "bets_open", vars: {} });
       break;
     case "BETS_CLOSED":
-      triggers.push({ eventId: "bets_closed", vars: {} });
+      // Closed by the deal itself, the first cards are on their way.
+      triggers.push({
+        eventId: "bets_closed",
+        vars: {},
+        ...(event.by === "auto" ? { maxMs: 1500 } : {}),
+      });
       break;
     case "SESSION_ENDED":
       triggers.push({ eventId: "session_end", vars: {} });

@@ -10,6 +10,7 @@ import {
   placeFeltBet,
   setupSyncedTable,
   waitForBankroll,
+  overTheInternet,
 } from "./helpers.js";
 
 test("sync baccarat with player buy-in, bet, and banker settlement", async ({ browser }) => {
@@ -20,9 +21,9 @@ test("sync baccarat with player buy-in, bet, and banker settlement", async ({ br
   });
   await landing.close();
 
-  const dealer = await browser.newPage();
-  const display = await browser.newPage();
-  const player = await browser.newPage();
+  const dealer = await overTheInternet(await browser.newPage());
+  const display = await overTheInternet(await browser.newPage());
+  const player = await overTheInternet(await browser.newPage());
 
   const playerName = "Ana";
 
@@ -109,11 +110,11 @@ test("New Shoe before the first hand moves the dealer and the TV to Shoe 2", asy
 });
 
 test("a whole shoe imports at an online table, and the board shows it", async ({ browser }) => {
-  const dealer = await browser.newPage();
+  const dealer = await overTheInternet(await browser.newPage());
   const { code, dealerToken } = await createTable(dealer, {});
   await dealer.goto(`/dealer/${code}?t=${encodeURIComponent(dealerToken)}`);
   await dealer.getByTestId("dealer-shell").waitFor();
-  const display = await browser.newPage();
+  const display = await overTheInternet(await browser.newPage());
   await display.goto(`/display/${code}`);
   await display.getByTestId("display-shell").waitFor();
 

@@ -349,6 +349,9 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
       const bet = state.bets.find((b) => b.id === event.betId);
       // A bet that has been paid or collected can't be taken back as well.
       if (!bet || !isBetOnFelt(state, bet)) return state;
+      // Nor can a player take one back once the betting has closed (SPEC.md §13.1).
+      const isOpen = state.rounds.find((r) => r.id === bet.roundId)?.status === "open";
+      if (!isOpen && event.by !== "dealer") return state;
       let bankrolls = state.bankrolls;
       if (state.participation.bank === "house" && !bet.declared) {
         bankrolls = { ...state.bankrolls };

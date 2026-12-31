@@ -4,7 +4,7 @@ import {
   clearOfflineQueue,
   enqueueOfflineEvent,
   peekOfflineQueue,
-  shiftOfflineQueue,
+  removeOfflineEvent,
 } from "./offline-queue.js";
 
 const CODE = "K7X2PQ";
@@ -24,12 +24,15 @@ describe("offline queue", () => {
 
   it("keeps an event saved while an earlier one is being taken off", async () => {
     await add("sent");
-    const [first] = await Promise.all([shiftOfflineQueue(CODE), add("new")]);
-    expect(first?.clientId).toBe("sent");
+    await Promise.all([removeOfflineEvent(CODE, "sent"), add("new")]);
     expect(await queued()).toEqual(["new"]);
   });
 
-  it("has nothing to take off when it is empty", async () => {
-    expect(await shiftOfflineQueue(CODE)).toBeNull();
+  it("takes off only the event it is asked to", async () => {
+    await add("a");
+    await add("b");
+    await removeOfflineEvent(CODE, "b");
+    await removeOfflineEvent(CODE, "never there");
+    expect(await queued()).toEqual(["a"]);
   });
 });

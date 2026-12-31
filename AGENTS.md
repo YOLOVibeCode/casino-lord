@@ -65,7 +65,7 @@ On Node 26+, `dealer-token.test.ts` and `LandingPage.test.tsx` fail because the 
 | Typecheck | `pnpm typecheck` | Runs `tsc --noEmit` in every package. Must pass. |
 | Lint | `pnpm lint` | Prettier check. Fix with `pnpm format`. |
 | Test | `pnpm test` | Vitest, all packages, under a few seconds. |
-| E2E | `pnpm e2e` | Playwright, against a production-style build + in-memory sync server. CI's second job; not included in `pnpm check`. |
+| E2E | `pnpm e2e` | Playwright, against a production-style build + in-memory sync server. CI's second job; not included in `pnpm check`. Open an online table's pages with `overTheInternet` (`e2e/helpers.ts`): it adds the delay that a real night has. |
 | Build | `pnpm build` | Vite web bundle, then `tsc` for sync. |
 | Start | `pnpm start` | Production sync server (`apps/sync/dist/main.js`). |
 | Stamp | `pnpm stamp` | Write `apps/web/dist/version.json` (named `stamp` because `pnpm deploy` is reserved). |

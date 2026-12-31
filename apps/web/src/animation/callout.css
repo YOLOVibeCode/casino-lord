@@ -1,0 +1,251 @@
+/*
+ * The callout ("NO MORE BETS"). Sizes come from the drawing (callout-segment.tsx); this file only
+ * moves things, in shares of --anim-duration: together by 16%, words to 38%, off from 84%.
+ */
+.callout {
+  --callout-color: var(--anim-color, #e0142b);
+}
+
+.callout__veil {
+  fill: #000;
+  animation: callout-veil var(--anim-duration, 2.6s) linear both;
+}
+
+@keyframes callout-veil {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  84% {
+    opacity: 0.62;
+  }
+}
+
+.callout__rays {
+  animation: callout-rays var(--anim-duration, 2.6s) linear both;
+}
+
+@keyframes callout-rays {
+  0%,
+  12% {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.2);
+  }
+  24% {
+    opacity: 0.55;
+    transform: rotate(8deg) scale(1);
+  }
+  84% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(48deg) scale(1);
+  }
+}
+
+.callout__ray {
+  fill: var(--callout-color);
+}
+
+.callout__ray--gold {
+  fill: #ffc940;
+}
+
+.callout__ring {
+  fill: none;
+  stroke: #ffe08a;
+  animation: callout-ring var(--anim-duration, 2.6s) ease-out both;
+}
+
+@keyframes callout-ring {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+  16% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+
+.callout__marquee {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: callout-marquee var(--anim-duration, 2.6s) ease-in both;
+}
+
+@keyframes callout-marquee {
+  0%,
+  15% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.05) rotate(0.8deg);
+  }
+  21% {
+    transform: scale(0.99) rotate(-0.5deg);
+  }
+  25%,
+  84% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.callout__half {
+  animation: callout-half var(--anim-duration, 2.6s) cubic-bezier(0.45, 0.2, 0.85, 0.65) both;
+}
+
+.callout__half--left {
+  --callout-from: -72%;
+}
+
+.callout__half--right {
+  --callout-from: 72%;
+}
+
+@keyframes callout-half {
+  0% {
+    transform: translateX(var(--callout-from));
+  }
+  16%,
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.callout__band-light {
+  stop-color: #ff5a67;
+  stop-color: color-mix(in srgb, var(--callout-color) 72%, white);
+}
+
+.callout__band-mid {
+  stop-color: var(--callout-color);
+}
+
+.callout__band-dark {
+  stop-color: #7a0016;
+  stop-color: color-mix(in srgb, var(--callout-color) 55%, black);
+}
+
+.callout__bulb {
+  fill: #fff;
+  animation: callout-bulb 0.36s steps(1, end) infinite;
+}
+
+.callout__bulb--1 {
+  animation-delay: -0.12s;
+}
+
+.callout__bulb--2 {
+  animation-delay: -0.24s;
+}
+
+@keyframes callout-bulb {
+  0% {
+    fill: #fff;
+  }
+  34% {
+    fill: #a85c00;
+  }
+}
+
+.callout__word {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: callout-word calc(var(--anim-duration, 2.6s) * 0.16) cubic-bezier(0.3, 0, 0.4, 1) both;
+  animation-delay: calc(var(--anim-duration, 2.6s) * (0.16 + 0.07 * var(--callout-step, 0)));
+}
+
+@keyframes callout-word {
+  0% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  78% {
+    transform: scale(1.07);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.callout__text {
+  font-weight: 900;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.callout__text--shade {
+  fill: #3d0009;
+  stroke: #3d0009;
+}
+
+.callout__text--face {
+  stroke: #5c0010;
+}
+
+.callout__chip {
+  --callout-chip: #e0142b;
+  animation: callout-chip calc(var(--anim-duration, 2.6s) * 0.62) cubic-bezier(0.12, 0.7, 0.4, 1)
+    both;
+  animation-delay: calc(var(--anim-duration, 2.6s) * 0.15);
+}
+
+.callout__chip--1 {
+  --callout-chip: #1f7ae0;
+}
+
+.callout__chip--2 {
+  --callout-chip: #17a34a;
+}
+
+.callout__chip--3 {
+  --callout-chip: #7c3aed;
+}
+
+@keyframes callout-chip {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  8%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--callout-x), var(--callout-y)) rotate(var(--callout-spin)) scale(1.5);
+  }
+}
+
+.callout__chip-face {
+  fill: var(--callout-chip);
+}
+
+.callout__chip-spots {
+  fill: none;
+  stroke: #fff;
+}
+
+.callout__chip-inlay {
+  fill: color-mix(in srgb, var(--callout-chip) 70%, white);
+  stroke: #fff;
+}

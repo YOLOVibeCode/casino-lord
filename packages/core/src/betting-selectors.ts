@@ -17,16 +17,31 @@ export function getClosedRound(state: PlatformState): BettingRound | null {
   return closed[closed.length - 1] ?? null;
 }
 
+type RoundEvent =
+  { type: "BETS_OPENED"; roundId: string } | { type: "BETS_CLOSED"; roundId: string; by: "auto" };
+
 /**
- * What closes the betting as the app starts to deal, spin or roll (SPEC.md §9.1). Null when no
- * bets are open, or when the table leaves them open until the dealer closes them.
+ * A round for a result that comes before the next one has opened (SPEC.md §13.1), if there are
+ * bets riding on: a pass line would miss the roll. Empty when there is a round, or no such bet.
  */
-export function betsClosedByDeal(
-  state: PlatformState,
-): { type: "BETS_CLOSED"; roundId: string; by: "auto" } | null {
+export function roundForRidingBets(state: PlatformState, newRoundId: () => string): RoundEvent[] {
+  if (getCurrentRound(state) || !state.bets.some((b) => isBetOnFelt(state, b))) return [];
+  const roundId = newRoundId();
+  return [
+    { type: "BETS_OPENED", roundId },
+    { type: "BETS_CLOSED", roundId, by: "auto" },
+  ];
+}
+
+/**
+ * What happens to the betting as the app starts to deal, spin or roll (SPEC.md §9.1): bets that
+ * are open close, unless the table leaves that to the dealer.
+ */
+export function bettingBeforeDeal(state: PlatformState, newRoundId: () => string): RoundEvent[] {
   const round = getCurrentRound(state);
-  if (round?.status !== "open" || !state.settings.betting.autoCloseOnEntry) return null;
-  return { type: "BETS_CLOSED", roundId: round.id, by: "auto" };
+  if (round?.status !== "open") return roundForRidingBets(state, newRoundId);
+  if (!state.settings.betting.autoCloseOnEntry) return [];
+  return [{ type: "BETS_CLOSED", roundId: round.id, by: "auto" }];
 }
 
 export function getRoundBets(state: PlatformState, roundId: string): PlacedBet[] {

@@ -1,10 +1,14 @@
 # Casino Lord
 
+[![Casino Lord: casino night on your TV. Friends play from their phones. Baccarat, roulette, craps and blackjack. Free, no sign-up, play chips only.](apps/web/public/og-image.png)](https://casinonight.app)
+
 Multi-game electronic casino table system: a dealer phone records (or virtually deals) results, a TV shows the live scoreboard, and — optionally — a room full of people join from their phones to bet with play chips.
 
 Games: Baccarat · Roulette · Craps · Blackjack.
 
 **Play chips only. No real money, ever.**
+
+**[Play now](https://casinonight.app)** · **[How to use it](#how-to-use-it)** · **[Report a problem or suggest an idea](#report-a-problem-or-suggest-an-idea)**
 
 ## How to use it
 
@@ -12,6 +16,7 @@ Open **[casinonight.app](https://casinonight.app)** in a browser. There is nothi
 
 You bring the cards, wheel or dice, and the app keeps score, holds the chips and pays the winners. Or it can [deal for you](#let-the-app-deal).
 
+- [Start in two minutes](#start-in-two-minutes): no cards, dice or wheel needed
 - [Try it alone first](#try-it-alone-first)
 - [Host a game night](#host-a-game-night)
 - [For the dealer](#for-the-dealer): recording results, chips, players, the menu
@@ -20,7 +25,21 @@ You bring the cards, wheel or dice, and the app keeps score, holds the chips and
 - [The TV](#the-tv)
 - [Settings](#settings)
 - [Fix a problem](#fix-a-problem)
+- [Report a problem or suggest an idea](#report-a-problem-or-suggest-an-idea)
 - [Run it on your own computer](#run-it-on-your-own-computer)
+
+### Start in two minutes
+
+For a party with nothing but phones and a TV. The app spins the wheel, rolls the dice or deals the cards.
+
+1. **On your phone,** open [casinonight.app](https://casinonight.app) and tap **Create Table**. Pick a game; roulette is the easiest to start with. Choose **With players** (it starts on **Dealer only**, and then nobody can join) and **Virtual**, then tap **Create**. You get a six-character table code.
+2. **On the TV or a laptop,** open the same site, tap **Join**, type the code, then tap **Continue**, **Staff** and **Join as Display**.
+3. **Everyone else** scans the code on the TV with their phone's camera, and picks a name. Each player starts with 500 chips.
+4. **Back on your phone,** tap **Open Dealer here**, then **OPEN BETS**. When everybody has bet, tap **SPIN**, **DEAL** or **ROLL**. The app calls out **NO MORE BETS**, plays the round and pays the winners. A few seconds later the next round opens by itself.
+
+No TV? Skip step 2. Your guests can type the code on their phones instead.
+
+To play with your own cards, dice or wheel, see [Host a game night](#host-a-game-night).
 
 ### Try it alone first
 
@@ -42,7 +61,7 @@ There are three kinds of screen, and they all follow the same table:
 4. **Let players in.** They scan the code on the TV, or open the site, tap **Join** and type the table code. Each one picks a name and a colour, and starts with 500 chips.
 5. **Play a round.**
    - The dealer taps **OPEN BETS**, and players place their bets.
-   - The dealer taps **CLOSE BETS**, plays the hand, spin or roll, and [records the result](#record-a-result).
+   - The dealer taps **CLOSE BETS**, and the TV and every phone call out **NO MORE BETS**. Then the dealer plays the hand, spin or roll, and [records the result](#record-a-result).
    - The app pays the winners, and the TV and every phone update.
    - Three seconds later the next round of betting opens by itself.
 6. **Finish.** Open **Menu** and choose **End Session**. The TV shows the final leaderboard, and the dealer gets a copy of the night's results.
@@ -146,7 +165,7 @@ Open **Menu**, then **Settings**. These apply to the whole table, except **Devic
 | Bank & Betting | The buy-in, the chip values, the smallest and largest bet, a countdown that closes betting, and how soon the next round opens. |
 | Players | How many can join, whether you approve each one, and what they see of each other's bets and chips. |
 | Virtual | Only when the app deals: how long the dice, wheel and cards take, how long a player has to act, and who shoots next. |
-| Animations | What plays on the board for each kind of result. |
+| Animations | What plays on the board for each kind of result, and when betting opens and closes. |
 | Device | This device only: colours, layout, English or Chinese labels on the board, sounds, and vibration. |
 
 ### Fix a problem
@@ -160,6 +179,17 @@ Open **Menu**, then **Settings**. These apply to the whole table, except **Devic
 | Another phone should deal | Open the dealer link there and tap **Take over**. |
 | "Table not found" | Check the code. A table with nobody connected is deleted after a few hours, so **Export** anything you want to keep. |
 | The dealer lost the connection | Keep recording. The results are saved on the phone and sent when it is back. |
+
+### Report a problem or suggest an idea
+
+This is a young project, and what goes wrong on a real night is the most useful thing you can tell us.
+
+- **On GitHub:** [open an issue](https://github.com/YOLOVibeCode/casino-lord/issues/new/choose) and fill in the short form. You need a free GitHub account.
+- **No GitHub account?** Tap **Send feedback** in the app: in the dealer's **Menu**, in a player's settings (the gear at the top), or at the bottom of the start page.
+
+What helps most: the game, which screen it was (dealer, TV or player), what you tapped, what you expected and what happened instead. A screenshot says a lot.
+
+**Never post the dealer's link or its QR code.** Anyone who has it can run your table.
 
 ### Run it on your own computer
 

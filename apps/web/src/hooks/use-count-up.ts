@@ -10,28 +10,28 @@ function prefersReducedMotion(): boolean {
 export function useCountUp(value: number, durationMs = 400): number {
   const reducedMotion = prefersReducedMotion();
   const [display, setDisplay] = useState(value);
-  const fromRef = useRef(value);
+  /** What is on the screen, which is where the next count starts, also from halfway. */
+  const shownRef = useRef(value);
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const show = (next: number) => {
+      shownRef.current = next;
+      setDisplay(next);
+    };
     if (reducedMotion) {
-      fromRef.current = value;
-      setDisplay(value);
+      show(value);
       return;
     }
 
-    const from = fromRef.current;
+    const from = shownRef.current;
     if (from === value) return;
 
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
-      setDisplay(Math.round(from + (value - from) * t));
-      if (t < 1) {
-        frameRef.current = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = value;
-      }
+      show(Math.round(from + (value - from) * t));
+      if (t < 1) frameRef.current = requestAnimationFrame(tick);
     };
 
     frameRef.current = requestAnimationFrame(tick);
