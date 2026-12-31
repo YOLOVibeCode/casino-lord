@@ -1,0 +1,45 @@
+name: Something went wrong
+description: Bets, chips, a screen that looks off, a phone that couldn't join. Anything.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! A few words are enough. **Please don't post the dealer's link or its QR code:** anyone who has it can run your table.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you tap, what did you expect, and what happened instead? You can drop a screenshot in here.
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options: [Roulette, Craps, Blackjack, Baccarat, Not in a game]
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: On which screen?
+      multiple: true
+      options: [Dealer, TV, Player's phone, Solo, Start page]
+    validations:
+      required: true
+  - type: dropdown
+    id: dealt
+    attributes:
+      label: Who dealt?
+      options: ["Us, with real cards, dice or a wheel", The app (Virtual), Not sure]
+  - type: input
+    id: device
+    attributes:
+      label: Which phone, TV or computer, and which browser?
+      placeholder: iPhone 15 with Safari, Samsung TV browser
+  - type: input
+    id: when
+    attributes:
+      label: When was it, about?
+      placeholder: December 31, 10 pm Central
