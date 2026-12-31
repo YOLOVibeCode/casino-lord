@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   closeBetsIfOpen,
   closeSyncedSession,
+  deleteResult,
   expectDisplaySettlement,
   openBets,
   parseBankroll,
@@ -88,5 +89,53 @@ test("numbers and dozens cost their stake, win or lose", async ({ browser }) => 
   // SPEC-ROULETTE.md §13.1: a number pays 35 to 1, with the stake back.
   await waitForBankroll(ana, 400 + 100 * 36);
   await waitForBankroll(ben, 375 + 5 * 36);
+  await closeSyncedSession(session);
+});
+
+test("a deleted spin gives back its bets and leaves the round in play alone", async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const session = await setupSyncedTable(browser, {
+    game: "roulette",
+    withPlayers: true,
+    houseBank: true,
+    players: [
+      { name: "Ana", color: "#E53935" },
+      { name: "Ben", color: "#FB8C00" },
+    ],
+  });
+  const { dealer, display, players } = session;
+  const [ana, ben] = players;
+  if (!ana || !ben) throw new Error("expected two player pages");
+
+  await openBets(dealer);
+  await ana.getByTestId("chip-denom-100").click();
+  await ana.getByTestId("felt-hit-straight:17").click();
+  await placeFeltBet(ben, "felt-zone-red");
+  await waitForBankroll(ana, 400);
+  await waitForBankroll(ben, 400);
+  await closeBetsIfOpen(dealer);
+  await recordRoulettePocket(dealer, "17");
+  await waitForBankroll(ana, 4000);
+
+  // The next round opens by itself, and Ana has bet on it when the dealer sees the mistake.
+  await expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", {
+    timeout: 15_000,
+  });
+  await ana.getByTestId("felt-hit-straight:17").click();
+  await waitForBankroll(ana, 3900);
+  await deleteResult(dealer, 0);
+
+  await waitForBankroll(ana, 400);
+  await waitForBankroll(ben, 500);
+  await expect(ben.getByTestId("player-toast")).toContainText("100 chips returned");
+  await expect(display.getByTestId("history-toast")).toContainText("2 bets affected");
+
+  await closeBetsIfOpen(dealer);
+  await recordRoulettePocket(dealer, "17");
+  await waitForBankroll(ana, 4000);
+  await waitForBankroll(ben, 500);
+
   await closeSyncedSession(session);
 });

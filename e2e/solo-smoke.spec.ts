@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { dealerPane, displayStatValue, recordBaccaratQuick, startFreshSolo } from "./helpers.js";
+import {
+  dealerPane,
+  displayStatValue,
+  openBets,
+  placeFeltBet,
+  recordBaccaratQuick,
+  startFreshSolo,
+  waitForBankroll,
+} from "./helpers.js";
 
 test.describe("solo smoke", () => {
   test("baccarat records P/B/T and updates board stats", async ({ page }) => {
@@ -47,5 +55,24 @@ test.describe("solo smoke", () => {
 
     expect(await displayStatValue(page, "Rounds this shoe")).toBe("1");
     await expect(page.getByTestId("display-view")).toBeVisible();
+  });
+
+  test("a local player takes a seat at blackjack and bets", async ({ page }) => {
+    await startFreshSolo(page, "blackjack");
+    await page.getByTestId("local-players-toggle").click();
+    const playUrl = await page.getByTestId("solo-play-link").getAttribute("href");
+
+    // Solo's players are other tabs of the same browser.
+    const player = await page.context().newPage();
+    await player.goto(playUrl!);
+    await player.getByTestId("player-name-input").fill("Ana");
+    await player.getByTestId("color-#E53935").click();
+    await player.getByTestId("join-btn").click();
+    await player.getByTestId("seat-pick-3").click();
+    await expect(player.getByTestId("my-seat-panel")).toContainText("SEAT 3");
+
+    await openBets(page);
+    await placeFeltBet(player, "felt-zone-main");
+    await waitForBankroll(player, 400);
   });
 });
