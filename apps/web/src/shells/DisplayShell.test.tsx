@@ -202,6 +202,49 @@ describe("DisplayShell", () => {
     expect(screen.getByTestId("history-toast").textContent).toMatch(/1 bet affected/i);
   });
 
+  it("shows history re-evaluated toast when a result with bets is deleted", () => {
+    const module = asUntypedModule(createStubModule());
+    let n = 0;
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: STUB_RULES,
+      rng: () => 0,
+      now: () => `2026-01-01T00:00:${String(++n).padStart(2, "0")}.000Z`,
+      id: () => `id-${n}`,
+    });
+    store.emit({ type: "PARTICIPATION_CHANGED", participation: houseSettings().participation });
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    store.emit({
+      type: "BET_PLACED",
+      bet: {
+        id: "b1",
+        playerId: "p1",
+        roundId: "r1",
+        type: "high",
+        amount: 100,
+        declared: false,
+        working: false,
+        placedAt: "2026-01-01T00:00:05.000Z",
+        originRoundId: "r1",
+      },
+    });
+    store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" });
+    store.record({ value: 15 }, { quick: false });
+    render(
+      <DisplayShell
+        store={store}
+        module={module}
+        rules={STUB_RULES}
+        deviceSettings={DEFAULT_DEVICE_SETTINGS}
+      />,
+    );
+
+    const { results } = store.getComposed().module as { results: { id: string }[] };
+    act(() => store.deleteResult(results[0]!.id));
+    expect(screen.getByTestId("history-toast").textContent).toMatch(/1 bet affected/i);
+  });
+
   it("activates idle attract after 90s without events and clears on next event", () => {
     vi.useFakeTimers();
     const module = asUntypedModule(createStubModule());
