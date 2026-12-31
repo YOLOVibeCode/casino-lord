@@ -40,10 +40,11 @@ function resultBadges(data: unknown): string[] {
   return badges;
 }
 
-function outcomeLetter(data: unknown): string {
-  if (typeof data !== "object" || data === null) return "?";
+/** Baccarat's P, B or T; the other games have no winner to show. */
+function outcomeLetter(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
   const outcome = (data as Record<string, unknown>).outcome;
-  return typeof outcome === "string" ? outcome : "?";
+  return typeof outcome === "string" ? outcome : null;
 }
 
 export function HistoryDialog({ store, module, rules, onClose, onEdit }: HistoryDialogProps) {
@@ -130,7 +131,8 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
                 )}
                 {items.map((item) => {
                   const letter = outcomeLetter(item.data);
-                  const summary = resultSummary(item.data);
+                  const summary =
+                    resultSummary(item.data) || module.describeResult?.(item.data, rules);
                   const badges = resultBadges(item.data);
                   return (
                     <button
@@ -145,9 +147,11 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
                       onClick={() => setSelected(item)}
                     >
                       <span class="history-dialog__index">{item.index + 1}</span>
-                      <span class={`history-dialog__outcome history-dialog__outcome--${letter}`}>
-                        {letter}
-                      </span>
+                      {letter !== null && (
+                        <span class={`history-dialog__outcome history-dialog__outcome--${letter}`}>
+                          {letter}
+                        </span>
+                      )}
                       <span>{summary}</span>
                       {badges.length > 0 && (
                         <span class="history-dialog__badges">
