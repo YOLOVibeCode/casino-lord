@@ -143,6 +143,11 @@
   height: 100%;
 }
 
+/* What the board lays over itself stays on it, and off the dealer's controls beside it. */
+.solo__display {
+  contain: layout;
+}
+
 .solo__display .display-shell,
 .solo__dealer .dealer-shell {
   height: 100%;

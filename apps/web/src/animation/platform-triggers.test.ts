@@ -23,6 +23,21 @@ describe("derivePlatformAnimations", () => {
     expect(triggers).toEqual([{ eventId: "bets_open", vars: {} }]);
   });
 
+  it("keeps the call short when the deal itself closed the betting", () => {
+    const table = { module: {}, platform: basePlatform };
+    const closed = (by: "dealer" | "timer" | "auto") =>
+      derivePlatformAnimations(table, table, {
+        seq: 1,
+        at: "",
+        type: "BETS_CLOSED",
+        roundId: "r1",
+        by,
+      });
+    expect(closed("dealer")).toEqual([{ eventId: "bets_closed", vars: {} }]);
+    expect(closed("timer")).toEqual([{ eventId: "bets_closed", vars: {} }]);
+    expect(closed("auto")).toEqual([{ eventId: "bets_closed", vars: {}, maxMs: 1500 }]);
+  });
+
   it("emits big_win when settlement profit exceeds threshold", () => {
     const prev = { module: {}, platform: { ...basePlatform, bankrolls: { p1: 400 } } };
     const next = {

@@ -10,12 +10,11 @@ export interface BettingStripProps {
 }
 
 function roundTimerTotalSec(round: BettingRound, betTimerSec: number): number | null {
-  if (round.closesAt && round.openedAt) {
-    const total = (Date.parse(round.closesAt) - Date.parse(round.openedAt)) / 1000;
-    if (total > 0) return total;
-  }
+  // The table's countdown first: a round that was opened again got a new one.
   if (betTimerSec > 0) return betTimerSec;
-  return null;
+  if (!round.closesAt) return null;
+  const total = (Date.parse(round.closesAt) - Date.parse(round.openedAt)) / 1000;
+  return total > 0 ? total : null;
 }
 
 export function BettingStrip({
@@ -43,7 +42,10 @@ export function BettingStrip({
         : 0;
 
   return (
-    <div class="betting-strip" data-testid="betting-strip">
+    <div
+      class={`betting-strip${round?.status === "closed" ? " betting-strip--closed" : ""}`}
+      data-testid="betting-strip"
+    >
       <div class="betting-strip__main">
         <span class="betting-strip__status">{statusLabel}</span>
         {round?.status === "open" && countdownSec !== null && (

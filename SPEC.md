@@ -588,7 +588,7 @@ interface AnimationPreset {
 
 Main event first; layered concurrently at reduced intensity; interruptible; ≤ 4 s per result at defaults; `prefers-reduced-motion` → `flash` intensity 1; sounds gesture-unlocked and off by default; presets in table settings keyed `game.eventId` or `platform.eventId`.
 
-★ Player phones play a reduced version (`flash`/`banner` only, ≤ 1.2 s) of the main event plus their personal win/lose feedback; this is a device setting (`phoneAnimations`, default on).
+★ Player phones play a reduced version (`flash`/`banner`/`callout` only, ≤ 1.2 s) of the main event plus their personal win/lose feedback; this is a device setting (`phoneAnimations`, default on).
 
 ### 16.4 Animation Editor
 
@@ -1007,6 +1007,7 @@ Import reads the header, validates rules, hands the body to `importSeries`, and 
 | `burst` | Radial light burst from `anchor`. | anchor |
 | `sweep` | Coloured light bar sweeps across the board. | — |
 | `banner` | Large text banner with `text` template. | — |
+| `callout` | A casino marquee slams together across the screen with `text` on it, word by word: chasing bulbs, rays and flying chips. Default for `bets_closed` ("NO MORE BETS"); shorter when the deal itself closed the betting. | — |
 | `particles` | Confetti/sparks in event colour (GPU canvas). | anchor |
 | `trail` | Glowing trail follows `path`. | path |
 | `dragon` | Stylised dragon silhouette snakes along `path`. | path |

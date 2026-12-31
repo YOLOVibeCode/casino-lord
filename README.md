@@ -42,7 +42,7 @@ There are three kinds of screen, and they all follow the same table:
 4. **Let players in.** They scan the code on the TV, or open the site, tap **Join** and type the table code. Each one picks a name and a colour, and starts with 500 chips.
 5. **Play a round.**
    - The dealer taps **OPEN BETS**, and players place their bets.
-   - The dealer taps **CLOSE BETS**, plays the hand, spin or roll, and [records the result](#record-a-result).
+   - The dealer taps **CLOSE BETS**, and the TV and every phone call out **NO MORE BETS**. Then the dealer plays the hand, spin or roll, and [records the result](#record-a-result).
    - The app pays the winners, and the TV and every phone update.
    - Three seconds later the next round of betting opens by itself.
 6. **Finish.** Open **Menu** and choose **End Session**. The TV shows the final leaderboard, and the dealer gets a copy of the night's results.
@@ -146,7 +146,7 @@ Open **Menu**, then **Settings**. These apply to the whole table, except **Devic
 | Bank & Betting | The buy-in, the chip values, the smallest and largest bet, a countdown that closes betting, and how soon the next round opens. |
 | Players | How many can join, whether you approve each one, and what they see of each other's bets and chips. |
 | Virtual | Only when the app deals: how long the dice, wheel and cards take, how long a player has to act, and who shoots next. |
-| Animations | What plays on the board for each kind of result. |
+| Animations | What plays on the board for each kind of result, and when betting opens and closes. |
 | Device | This device only: colours, layout, English or Chinese labels on the board, sounds, and vibration. |
 
 ### Fix a problem

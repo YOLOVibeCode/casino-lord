@@ -23,7 +23,15 @@ export const PLATFORM_ANIMATION_EVENTS: AnimationEventDef[] = [
   {
     id: "bets_closed",
     label: "Bets closed",
-    defaultPreset: { ...platformDefault("Bets closed", "flash"), text: "BETS CLOSED" },
+    defaultPreset: {
+      ...platformDefault("Bets closed", "callout"),
+      text: "NO MORE BETS",
+      color: "#e0142b",
+      durationMs: 2600,
+      intensity: 3,
+      sound: "burst",
+      soundVolume: 0.7,
+    },
   },
   {
     id: "big_win",

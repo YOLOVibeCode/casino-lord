@@ -1,4 +1,9 @@
-import type { AnimationEventDef, AnimationPreset, AnimationTrigger } from "@casino-lord/core";
+import type {
+  AnimationEventDef,
+  AnimationPreset,
+  AnimationStyle,
+  AnimationTrigger,
+} from "@casino-lord/core";
 
 export type TimelinePhase = "main" | "layered" | "followup";
 
@@ -27,26 +32,14 @@ export interface BuildTimelineOptions {
 const REDUCED_FLASH_MAX_MS = 600;
 const PHONE_MAX_MS = 1200;
 
-const PHONE_HEAVY_STYLES = new Set([
-  "dragon",
-  "trail",
-  "particles",
-  "burst",
-  "sweep",
-  "shake",
-  "spin",
-  "chips",
+const PHONE_WORD_STYLES: ReadonlySet<AnimationStyle> = new Set<AnimationStyle>([
+  "banner",
+  "callout",
 ]);
 
 export function applyPhoneMainPreset(preset: AnimationPreset): AnimationPreset {
-  const style =
-    preset.style === "banner"
-      ? "banner"
-      : PHONE_HEAVY_STYLES.has(preset.style)
-        ? "flash"
-        : preset.style === "flash"
-          ? "flash"
-          : "flash";
+  // The styles that say something say it on a phone too; every other one becomes a flash.
+  const style = PHONE_WORD_STYLES.has(preset.style) ? preset.style : "flash";
   return {
     ...preset,
     style,
@@ -108,8 +101,10 @@ export function buildAnimationTimeline(
 
   const resolved = triggers
     .map((trigger) => {
-      const preset = opts.resolvePreset(trigger.eventId);
-      if (!preset.enabled) return null;
+      const chosen = opts.resolvePreset(trigger.eventId);
+      if (!chosen.enabled) return null;
+      const durationMs = Math.min(chosen.durationMs, trigger.maxMs ?? Infinity);
+      const preset = { ...chosen, durationMs };
       const def = defMap.get(trigger.eventId);
       return {
         trigger,

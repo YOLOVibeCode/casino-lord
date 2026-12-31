@@ -9,6 +9,7 @@ import {
   buildAnimationTimeline,
   isTimelineInterrupted,
 } from "./scheduler.js";
+import { PLATFORM_ANIMATION_EVENTS } from "./platform-events.js";
 
 const APPENDIX_C: Record<string, AnimationPreset> = Object.fromEntries(
   baccaratAnimationEvents.map((def) => [def.id, def.defaultPreset]),
@@ -218,6 +219,34 @@ describe("buildAnimationTimeline", () => {
     expect(main.phase).toBe("main");
     expect(main.preset.intensity).toBe(1);
     expect(["flash", "banner"]).toContain(main.preset.style);
+  });
+
+  describe("no more bets", () => {
+    const closed = (options: { phoneMode?: boolean; still?: boolean; maxMs?: number }) =>
+      buildAnimationTimeline(
+        [{ eventId: "bets_closed", vars: {}, ...(options.maxMs ? { maxMs: options.maxMs } : {}) }],
+        PLATFORM_ANIMATION_EVENTS,
+        {
+          prefersReducedMotion: options.still ?? false,
+          phoneMode: options.phoneMode ?? false,
+          resolvePreset: (id) => PLATFORM_ANIMATION_EVENTS.find((e) => e.id === id)!.defaultPreset,
+        },
+      )!;
+
+    it("is called out on the board, and on phones within their 1.2 s", () => {
+      const board = closed({});
+      expect(board.segments[0]!.preset).toMatchObject({ style: "callout", text: "NO MORE BETS" });
+      expect(board.totalMs).toBe(2600);
+      expect(board.blockBoardUpdate).toBe(false);
+      const phone = closed({ phoneMode: true });
+      expect(phone.segments[0]!.preset).toMatchObject({ style: "callout", text: "NO MORE BETS" });
+      expect(phone.totalMs).toBe(1200);
+    });
+
+    it("gives way to what comes behind it, and to people who want less motion", () => {
+      expect(closed({ maxMs: 1500 }).totalMs).toBe(1500);
+      expect(closed({ still: true }).segments[0]!.preset.style).toBe("flash");
+    });
   });
 
   it("applyPhoneMainPreset converts dragon to flash", () => {

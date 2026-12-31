@@ -1,6 +1,7 @@
 import type { AnimationStyle } from "@casino-lord/core";
 import { createElement } from "preact";
 import { useEffect, useMemo, useRef } from "preact/hooks";
+import { CalloutSegment } from "./callout-segment.js";
 import { ChipsSegment } from "./chips-segment.js";
 import { useEffectBox } from "./effect-box.js";
 import { runFrames } from "./frames.js";
@@ -202,6 +203,15 @@ function StyleSegment({ segment }: { segment: ActiveSegment }) {
         <div class="animation-layer__banner" {...styleProps}>
           {segment.text ?? ""}
         </div>
+      );
+    case "callout":
+      return (
+        <CalloutSegment
+          text={segment.text ?? ""}
+          color={segment.color}
+          intensity={segment.intensity}
+          durationMs={segment.durationMs}
+        />
       );
     case "particles":
       return (

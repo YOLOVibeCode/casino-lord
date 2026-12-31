@@ -24,6 +24,31 @@
   color: var(--gold-accent, #ffc940);
 }
 
+/* NO MORE BETS stays lit, like a sign over the table, until the result. */
+.betting-strip--closed .betting-strip__status {
+  padding: 0 calc(var(--u) * 1.6);
+  border: calc(var(--u) * 0.3) solid var(--gold-accent, #ffc940);
+  border-radius: 999rem;
+  background: #c00d24;
+  color: #fff;
+  animation: betting-strip-closed 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes betting-strip-closed {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 61, 80, 0);
+  }
+  to {
+    box-shadow: 0 0 calc(var(--u) * 2.4) calc(var(--u) * 0.6) rgba(255, 61, 80, 0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .betting-strip--closed .betting-strip__status {
+    animation: none;
+  }
+}
+
 .betting-strip__bar {
   height: calc(var(--u) * 1);
   width: calc(var(--u) * 24);

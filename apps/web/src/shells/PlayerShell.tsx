@@ -1116,7 +1116,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       const cd = countdownSec !== null ? ` · 0:${String(countdownSec).padStart(2, "0")}` : "";
       return `BETS OPEN${cd}`;
     }
-    if (round?.status === "closed") return "BETS CLOSED";
+    if (round?.status === "closed") return "NO MORE BETS";
     return "No round yet";
   })();
 

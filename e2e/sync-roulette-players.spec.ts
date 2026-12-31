@@ -104,14 +104,20 @@ test("bets count when the dealer closes the betting and opens it again", async (
       { name: "Ben", color: "#FB8C00" },
     ],
   });
-  const { dealer, players } = session;
+  const { dealer, display, players } = session;
   const [ana, ben] = players;
   if (!ana || !ben) throw new Error("expected two player pages");
 
   await openBets(dealer);
   await placeFeltBet(ana, "felt-zone-red");
   await waitForBankroll(ana, 400);
+  // The TV and the phones call it out. On a phone it is gone in about a second.
+  const calledOut = Promise.all(
+    [display, ana, ben].map((screen) => screen.locator('[data-style="callout"]').waitFor()),
+  );
   await closeBetsIfOpen(dealer);
+  await calledOut;
+  await expect(ana.getByTestId("player-status-bar")).toContainText("NO MORE BETS");
 
   // Ben asks for a moment longer.
   await openBets(dealer);
