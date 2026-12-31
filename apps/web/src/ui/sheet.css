@@ -1,7 +1,8 @@
 .ui-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  /* Over the dialogs (100) and what opens inside them (110), which ask it their questions. */
+  z-index: 115;
   background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: flex-end;
