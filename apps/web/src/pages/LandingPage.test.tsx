@@ -30,8 +30,8 @@ vi.mock("../sync/api.js", () => ({
 
 import { createTable, getTableMeta } from "../sync/api.js";
 
-function renderLanding() {
-  window.history.replaceState({}, "", "/");
+function renderLanding(url = "/") {
+  window.history.replaceState({}, "", url);
   return render(
     <LocationProvider>
       <Router>
@@ -65,6 +65,29 @@ describe("LandingPage create sheet", () => {
         }),
       );
     });
+  });
+
+  it("opens the form with what a party needs when the guide sends somebody", async () => {
+    renderLanding("/?party=roulette");
+    await waitFor(() => {
+      expect(screen.getByTestId<HTMLInputElement>("outcome-virtual").disabled).toBe(false);
+    });
+    fireEvent.click(screen.getByText("Create"));
+    await waitFor(() => {
+      expect(createTable).toHaveBeenLastCalledWith(
+        "http://localhost:3000",
+        expect.objectContaining({
+          game: "roulette",
+          participation: { playerMode: "on", bank: "house", outcomeSource: "virtual" },
+        }),
+      );
+    });
+  });
+
+  it.each(["/", "/?party=poker", "/?party="])("opens no form at %s", (url) => {
+    renderLanding(url);
+    expect(screen.queryByTestId("landing-sheet")).toBeNull();
+    expect(screen.getByTestId("landing-guide").getAttribute("href")).toBe("/guide");
   });
 
   it("shows action explainers, how-it-works, and verify link", () => {

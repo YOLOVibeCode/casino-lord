@@ -1,6 +1,7 @@
 import { LocationProvider, Router } from "preact-iso";
 import { DealerPage } from "./pages/DealerPage.js";
 import { DisplayPage } from "./pages/DisplayPage.js";
+import { GuidePage } from "./pages/GuidePage.js";
 import { LandingPage } from "./pages/LandingPage.js";
 import { SoloPage } from "./pages/SoloPage.js";
 import { SoloDisplayPage } from "./pages/SoloDisplayPage.js";
@@ -23,6 +24,7 @@ export function App() {
           <LocationProvider>
             <Router>
               <LandingPage path="/" />
+              <GuidePage path="/guide" />
               <SoloPage path="/solo/:game" />
               <SoloPlayPage path="/solo/:game/play" />
               <SoloDisplayPage path="/solo/:game/display" />

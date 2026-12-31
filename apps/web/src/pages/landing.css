@@ -11,7 +11,22 @@
 
 .landing__subtitle {
   color: var(--text-muted);
-  margin: 0 0 2rem;
+  margin: 0 0 1rem;
+}
+
+.landing__guide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(3.25rem, 48px);
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.5rem;
+  background: var(--gold-accent);
+  color: #111318;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
 }
 
 .landing__games {

@@ -21,11 +21,21 @@ import { GameArt } from "./GameArt.js";
 
 type SheetMode = "create" | "join" | null;
 
+/**
+ * The guide links here with ?party=<game>: the form opens with what a party needs already chosen.
+ * A new table is for the dealer only otherwise, and then nobody can join.
+ */
+function partyGame(): string | null {
+  const game = new URLSearchParams(window.location.search).get("party");
+  return game !== null && getGame(game)?.enabled ? game : null;
+}
+
 export function LandingPage(_props: { path?: string }) {
   const { route } = useLocation();
   const syncConfigured = isSyncConfigured();
-  const [sheet, setSheet] = useState<SheetMode>(null);
-  const [selectedGame, setSelectedGame] = useState("baccarat");
+  const [party] = useState(partyGame);
+  const [sheet, setSheet] = useState<SheetMode>(party !== null && syncConfigured ? "create" : null);
+  const [selectedGame, setSelectedGame] = useState(party ?? "baccarat");
   const [joinCode, setJoinCode] = useState("");
   const [joinError, setJoinError] = useState("");
   const [dealerTokenInput, setDealerTokenInput] = useState("");
@@ -35,10 +45,10 @@ export function LandingPage(_props: { path?: string }) {
     game: string;
     participation: Participation;
   } | null>(null);
-  const [withPlayers, setWithPlayers] = useState(false);
+  const [withPlayers, setWithPlayers] = useState(party !== null);
   const [houseBank, setHouseBank] = useState(true);
   const [defaultBuyIn, setDefaultBuyIn] = useState(DEFAULT_TABLE_SETTINGS.bank.defaultBuyIn);
-  const [outcomeVirtual, setOutcomeVirtual] = useState(false);
+  const [outcomeVirtual, setOutcomeVirtual] = useState(party !== null);
   const [enableVirtual, setEnableVirtual] = useState(false);
   const [recentTables, setRecentTables] = useState<DealerTokenRecord[]>([]);
 
@@ -157,6 +167,9 @@ export function LandingPage(_props: { path?: string }) {
     <main class="landing">
       <h1 class="landing__title">Casino Lord</h1>
       <p class="landing__subtitle">Play chips only — no real money, ever.</p>
+      <a class="landing__guide" href="/guide" data-testid="landing-guide">
+        New here? Casino night in two minutes
+      </a>
 
       <div class="landing__games">
         {GAMES.map((game) => (
