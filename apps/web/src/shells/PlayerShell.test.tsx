@@ -194,6 +194,18 @@ describe("PlayerShell", () => {
     });
   });
 
+  it("leaves the player's chips on the felt when the betting closes", async () => {
+    const { store } = setupStore();
+    renderPlayerShell({ store, playerName: "Ana" });
+    const stake = { type: "banker", amount: 25, declared: false, working: false, placedAt: "" };
+    const bet = { id: "b1", playerId: "p1", roundId: "r1", originRoundId: "r1", ...stake };
+    act(() => store.emit({ type: "BET_PLACED", bet }));
+    act(() => store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" }));
+    expect(screen.getByTestId("felt-zone-stake-banker").textContent).toContain("25");
+    expect(screen.getByTestId("felt-zone-table-banker").textContent).toContain("25");
+    expect(screen.getByTestId("bet-slip").textContent).toContain("Stake 25");
+  });
+
   describe("when somebody else's tap gets in first", () => {
     /** Puts an event in the log before the player's last one, as the server can. */
     function getInFirst(store: SyncStore, event: Record<string, unknown>): void {

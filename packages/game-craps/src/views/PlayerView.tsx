@@ -350,7 +350,8 @@ export function PlayerView({
     : me.openBets.some((b) => b.type === "dont_come")
       ? "dont_come"
       : null;
-  const selectedBet = selectedBetId
+  const canWork = selectedBetId !== null && round.status === "open";
+  const selectedBet = canWork
     ? (me.openBets.find((b) => b.id === selectedBetId) as PlacedBet<CrapsBetTarget> | undefined)
     : undefined;
 

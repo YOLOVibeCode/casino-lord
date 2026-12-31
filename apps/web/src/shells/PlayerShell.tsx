@@ -430,12 +430,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const virtualTable = composed.platform.participation.outcomeSource === "virtual";
   const seriesCommit = virtualTable ? currentSeriesCommit(store.events) : null;
 
+  /** The player's bets on the round in play. They stay on the felt until its result. */
   const placedBets =
-    playerId && openRound
-      ? getRoundBets(composed.platform, openRound.id).filter((b) => b.playerId === playerId)
-      : [];
-
-  const displayPlacedBets =
     playerId && stakeRound
       ? getRoundBets(composed.platform, stakeRound.id).filter((b) => b.playerId === playerId)
       : [];
@@ -802,12 +798,12 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         return;
       }
       const placed = placedBets.filter((b) => b.type === betType);
-      if (placed.length > 0) {
+      if (placed.length > 0 && openRound) {
         const last = placed[placed.length - 1]!;
         void store.emit({ type: "BET_REMOVED", betId: last.id });
       }
     },
-    [pendingBets, placedBets, store, hapticTap],
+    [pendingBets, placedBets, store, hapticTap, openRound],
   );
 
   const handlePlace = useCallback(() => {
@@ -879,11 +875,11 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         setPendingBets((prev) => prev.filter((b) => b.clientId !== id));
         showToast("Bet removed", "success");
       } else {
-        if (!ensureOnlineForBet()) return;
+        if (!openRound || !ensureOnlineForBet()) return;
         void store.emit({ type: "BET_REMOVED", betId: id });
       }
     },
-    [store, showToast, ensureOnlineForBet],
+    [store, showToast, ensureOnlineForBet, openRound],
   );
 
   const handlePlaceBet = useCallback(
@@ -957,9 +953,9 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         setPendingBets((prev) => prev.filter((b) => b.clientId !== betId));
         return;
       }
-      void store.emit({ type: "BET_REMOVED", betId });
+      if (openRound) void store.emit({ type: "BET_REMOVED", betId });
     },
-    [pendingBets, store, hapticTap],
+    [pendingBets, store, hapticTap, openRound],
   );
 
   const handleAct = useCallback(
@@ -1007,22 +1003,20 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       const pending = openRound
         ? pendingBets.filter((b) => b.type === zoneId).reduce((s, b) => s + b.amount, 0)
         : 0;
-      const placed = displayPlacedBets
-        .filter((b) => b.type === zoneId)
-        .reduce((s, b) => s + b.amount, 0);
+      const placed = placedBets.filter((b) => b.type === zoneId).reduce((s, b) => s + b.amount, 0);
       return pending + placed;
     },
-    [pendingBets, displayPlacedBets, openRound],
+    [pendingBets, placedBets, openRound],
   );
 
   const getTableStake = useCallback(
     (zoneId: string) => {
-      if (!openRound) return 0;
-      return getRoundBets(composed.platform, openRound.id)
+      if (!stakeRound) return 0;
+      return getRoundBets(composed.platform, stakeRound.id)
         .filter((b) => b.type === zoneId)
         .reduce((s, b) => s + b.amount, 0);
     },
-    [composed.platform, openRound],
+    [composed.platform, stakeRound],
   );
 
   const bettingContext: PlayerBettingContextValue | null =
@@ -1056,7 +1050,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
         ...(detail !== undefined ? { detail } : {}),
       };
     }),
-    ...displayPlacedBets.map((b) => {
+    ...placedBets.map((b) => {
       const label = betLabel(catalogue, b.type);
       const betDef = findBetDef(catalogue, b.type);
       const detail = slipEntryDetail(betDef, b.amount, rules, roundingMode);
