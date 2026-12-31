@@ -70,9 +70,9 @@ On a keyboard: **Enter** confirms, **Z** undoes and **N** starts a new shoe, ses
 
 #### Fix a mistake
 
-- **The last result:** tap **Undo last** twice, then record the right one. The app takes back what it paid and pays again. If somebody has already bet on the next round, void those bets first: **Menu**, then **Void open bets**.
-- **An older result:** open **Menu**, then **History**. Tap the result, then **Edit**, and record the right one. Every balance is put right.
-- **A result that never happened:** tap **Delete** in the same place. Use it only when nobody had bet on that result, because it doesn't give the bets back.
+- **The last result:** tap **Undo last** twice, then record the right one. The app takes back what it paid and pays again. Once somebody has bet on the next round, use **Edit** instead, as below.
+- **An older result:** open **Menu**, then **History**. Tap the result, then **Edit**, and record the right one. The app pays that round again, and every round after it, so all the balances come out right.
+- **A result that never happened:** tap **Delete** in the same place, then hold **Hold to delete**. Everyone gets back what they bet on it. In craps, bets that stay up from roll to roll, such as **PASS LINE**, stay on the table.
 
 #### Look after the chips
 
@@ -112,7 +112,7 @@ Tap **Players**. You can rename or remove someone, or tap **Reissue link** to mo
 | --- | --- |
 | Baccarat | **PLAYER**, **BANKER** or **TIE**, or a pair with **P PAIR** and **B PAIR**. Then **PLACE**. |
 | Roulette | Tap a number, or the line between numbers for a split, street or corner. Those, the dozens and the columns are placed at once. **RED**, **BLACK**, **EVEN**, **ODD**, **1–18** and **19–36** wait for **PLACE**. **Repeat last** places your last round's bets again. |
-| Craps | Every tap on the table is a bet: there is no **PLACE**. Start with **PASS LINE** or **DON'T PASS**. Once there is a point, **ODDS** appears next to your bet, and you can tap a number to place it. Hold a number for **Buy**, **Lay** and **Hard**. More bets are under **Props** and **Side**. |
+| Craps | Every tap on the table is a bet: there is no **PLACE**. Start with **PASS LINE** or **DON'T PASS**. Once there is a point, **ODDS** appears next to your bet, and you can tap a number to place it. Hold a number for **Buy**, **Lay** and **Hard**. When a number you placed is rolled, you are paid and the bet stays up until a seven. Tap its chip to **Press** it (add what it won) or **Take down**. More bets are under **Props** and **Side**. |
 | Blackjack | Pick a seat first. Then tap **BET** and **PLACE**. With a real dealer, say your moves at the table. |
 
 In roulette, **Racetrack** opens the bets by section of the wheel. Your chip goes on *each* part of the bet, so a 5 chip on a number and its neighbours costs 25, and on **Voisins** it costs 45.
