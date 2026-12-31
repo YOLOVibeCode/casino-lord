@@ -149,6 +149,43 @@ function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
   return { ...next, rounds };
 }
 
+/**
+ * Ends the round of a deleted result as if its hand had never been dealt: the bets made for
+ * that hand go back to the players, and bets that ride from hand to hand stay on the table.
+ */
+export function returnRoundBets<Rules, Result, LiveInput, State, BetTarget, Action>(
+  state: PlatformState,
+  roundId: string,
+  module: GameModule<Rules, Result, LiveInput, State, BetTarget, Action>,
+): PlatformState {
+  const round = state.rounds.find((r) => r.id === roundId);
+  if (!round || round.status === "settled") return state;
+
+  const workingTypes = new Set(
+    module.bets.groups.flatMap((g) =>
+      g.bets.filter((b) => b.lifecycle === "working").map((b) => b.id),
+    ),
+  );
+  const returned = state.bets.filter(
+    (b) => b.roundId === roundId && b.originRoundId === roundId && !workingTypes.has(b.type),
+  );
+
+  const bankrolls = { ...state.bankrolls };
+  if (state.participation.bank === "house") {
+    for (const bet of returned) {
+      if (bet.declared) continue;
+      bankrolls[bet.playerId] = (bankrolls[bet.playerId] ?? 0) + bet.amount;
+    }
+  }
+
+  return {
+    ...state,
+    bankrolls,
+    bets: state.bets.filter((b) => !returned.includes(b)),
+    rounds: state.rounds.map((r) => (r.id === roundId ? { ...r, status: "settled" as const } : r)),
+  };
+}
+
 export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Action>(
   state: PlatformState,
   event: TableEvent,
@@ -310,24 +347,12 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
       return settleRound(next, roundId, event.result as ResultEnvelope<Result>, ctx);
     }
 
+    // `replay` has already put these right where the result was recorded, with the bets on it.
     case "RESULT_EDITED":
-    case "RESULT_DELETED": {
-      const resultId = event.type === "RESULT_EDITED" ? event.result.id : event.resultId;
-      const affectedRound = state.rounds.find((r) => r.resultId === resultId);
-      const withList =
-        event.type === "RESULT_EDITED"
-          ? replaceSeriesResult(state, event.result as ResultEnvelope<Result>)
-          : removeSeriesResult(state, resultId);
-      if (!affectedRound) return withList;
+      return replaceSeriesResult(state, event.result as ResultEnvelope<Result>);
 
-      let next = reverseSettlementForRound(withList, affectedRound.id);
-
-      // The round this result settled is known here, whether or not the edit names it.
-      if (event.type === "RESULT_EDITED") {
-        return settleRound(next, affectedRound.id, event.result as ResultEnvelope<Result>, ctx);
-      }
-      return next;
-    }
+    case "RESULT_DELETED":
+      return removeSeriesResult(state, event.resultId);
 
     case "RESULT_UNDONE": {
       const affectedRound = state.rounds.find((r) => r.resultId === event.resultId);

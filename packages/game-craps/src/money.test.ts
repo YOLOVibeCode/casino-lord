@@ -104,6 +104,10 @@ class Table {
     return id;
   }
 
+  edit(id: string, a: number, b: number): void {
+    this.add({ type: "RESULT_EDITED", result: this.result(id, a, b) });
+  }
+
   platform(): PlatformState {
     return replay(this.events, crapsModule, DEFAULT_CRAPS_RULES).platform;
   }
@@ -166,7 +170,7 @@ describe("bets that are decided leave the table", () => {
     expect(table.money()).toEqual({ balance: 1000 + 116, onTable: 0 });
   });
 
-  it("pays out exactly what the rolls say, whatever is bet", () => {
+  it("pays out exactly what the rolls say, whatever is bet and corrected", () => {
     const LINE_BETS = ["pass", "dont_pass", "come", "dont_come", "field", "ats_small"];
     for (let game = 0; game < 150; game++) {
       const rng = createSeededRng(new Uint8Array(32).fill(game));
@@ -174,6 +178,7 @@ describe("bets that are decided leave the table", () => {
       const die = () => 1 + rng.next(6);
 
       const table = new Table();
+      const rolls: string[] = [];
       for (let i = 0; i < 12; i++) {
         table.bet(pick(LINE_BETS));
         if (rng.next(2) === 0) {
@@ -182,7 +187,10 @@ describe("bets that are decided leave the table", () => {
         if (rng.next(3) === 0) {
           table.bet("hard", { kind: "point", value: pick([4, 6, 8, 10] as const) });
         }
-        table.play(die(), die());
+        rolls.push(table.play(die(), die()));
+        const correction = rng.next(6);
+        if (correction === 0) table.edit(pick(rolls), die(), die());
+        if (correction === 1) table.add({ type: "RESULT_DELETED", resultId: pick(rolls) });
       }
 
       const platform = table.platform();
@@ -216,5 +224,62 @@ describe("a corrected roll", () => {
     table.play(4, 4);
     const bet = table.platform().bets.find((b) => b.id === come);
     expect(bet?.target).toEqual({ kind: "point", value: 8 });
+  });
+
+  it("pays the pass line when a seven is edited to the point", () => {
+    const table = new Table();
+    table.bet("pass");
+    table.play(3, 3);
+    const wrong = table.play(3, 4);
+    expect(table.money().balance).toBe(900);
+    table.edit(wrong, 2, 4);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+  });
+
+  it("collects the pass line when the point is edited to a seven", () => {
+    const table = new Table();
+    table.bet("pass");
+    table.play(3, 3);
+    const wrong = table.play(2, 4);
+    expect(table.money().balance).toBe(1100);
+    table.edit(wrong, 3, 4);
+    expect(table.money()).toEqual({ balance: 900, onTable: 0 });
+  });
+
+  it("settles the rolls after an edited one again", () => {
+    const table = new Table();
+    table.bet("pass");
+    const comeOut = table.play(3, 3);
+    table.play(4, 4);
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+    // The point was 8 all along, so the second roll made it.
+    table.edit(comeOut, 5, 3);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+  });
+
+  it("keeps what was added to a place bet when a later roll is deleted", () => {
+    const table = new Table();
+    table.play(4, 4);
+    const place = table.bet("place", { kind: "point", value: 6 });
+    table.play(3, 3);
+    // Press: the 116 won goes on the bet.
+    table.add({ type: "BET_UPDATED", betId: place, patch: { amount: STAKE + 116 } });
+    const never = table.play(2, 3);
+    table.add({ type: "RESULT_DELETED", resultId: never });
+    expect(table.money()).toEqual({ balance: 900, onTable: 216 });
+  });
+
+  it("gives back the one-roll bets of a deleted roll and leaves the pass line up", () => {
+    const table = new Table();
+    table.bet("pass");
+    table.play(3, 3);
+    table.bet("field");
+    const never = table.play(3, 4);
+    expect(table.money()).toEqual({ balance: 800, onTable: 0 });
+
+    table.add({ type: "RESULT_DELETED", resultId: never });
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+    table.play(2, 4);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
   });
 });

@@ -7,6 +7,7 @@ import {
   resultEnvelope,
   STUB_RULES,
 } from "./testing/stub-module.js";
+import { getClosedRound, getCurrentRound } from "./betting-selectors.js";
 import { DEFAULT_TABLE_SETTINGS } from "./settings.js";
 
 describe("replay determinism", () => {
@@ -162,7 +163,7 @@ describe("RESULT_EDITED recompute", () => {
 });
 
 describe("RESULT_DELETED recompute", () => {
-  it("recomputes module series and removes settlement when a result is deleted", () => {
+  it("recomputes module series, removes the settlement and returns the bets", () => {
     const module = createStubModule();
     const settings = {
       ...DEFAULT_TABLE_SETTINGS,
@@ -228,7 +229,148 @@ describe("RESULT_DELETED recompute", () => {
     expect(state.module.sum).toBe(20);
     expect(state.module.appliedThreshold).toBe(10);
     expect(state.platform.settlements.r1).toBeUndefined();
-    expect(state.platform.bankrolls.p1).toBe(400);
+    expect(state.platform.bankrolls.p1).toBe(500);
+    expect(state.platform.bets).toHaveLength(0);
+  });
+});
+
+describe("a corrected result", () => {
+  const module = createStubModule();
+  const at = (n: number) => `2026-01-01T00:00:${String(n).padStart(2, "0")}.000Z`;
+
+  /** Numbers a log. Ana has 500 chips; `stake` puts 100 of them on a zone. */
+  function log(
+    bodies: (Parameters<typeof ev>[2] | [type: string, roundId: string])[],
+    settings = houseSettings(),
+  ) {
+    const joined = { id: "p1", name: "Ana", color: "#f00", status: "active", joinedAt: at(0) };
+    const start: Parameters<typeof ev>[2][] = [
+      {
+        type: "TABLE_CREATED",
+        game: "baccarat",
+        participation: settings.participation,
+        settings,
+      },
+      { type: "SERIES_STARTED", seriesId: "s1" },
+      { type: "PLAYER_JOINED", player: joined },
+      { type: "BANK_ISSUED", playerId: "p1", amount: 500, reason: "buyin" },
+    ];
+    const declared = settings.participation.bank !== "house";
+    return [...start, ...bodies].map((body, i) => {
+      if (!Array.isArray(body)) return ev(i + 1, at(i + 1), body);
+      const [type, roundId] = body;
+      return ev(i + 1, at(i + 1), {
+        type: "BET_PLACED",
+        bet: {
+          id: `${type}-${roundId}`,
+          playerId: "p1",
+          roundId,
+          type,
+          amount: 100,
+          declared,
+          working: false,
+          placedAt: at(i + 1),
+          originRoundId: roundId,
+        },
+      });
+    });
+  }
+  const open = (roundId: string) => ({ type: "BETS_OPENED" as const, roundId });
+  const close = (roundId: string) => ({ type: "BETS_CLOSED" as const, roundId, by: "dealer" });
+  const result = (id: string, value: number, roundId: string) => ({
+    type: "RESULT_RECORDED" as const,
+    result: resultEnvelope(id, 0, value, roundId),
+  });
+  const remove = (resultId: string) => ({ type: "RESULT_DELETED" as const, resultId });
+  const edit = (id: string, value: number) => ({
+    type: "RESULT_EDITED" as const,
+    result: resultEnvelope(id, 0, value),
+  });
+  const platform = (events: ReturnType<typeof log>) => replay(events, module, STUB_RULES).platform;
+
+  it.each([
+    ["won", 15],
+    ["lost", 5],
+  ])("returns a bet that %s when its result is deleted", (_, value) => {
+    const table = platform(
+      log([open("r1"), ["high", "r1"], close("r1"), result("x1", value, "r1"), remove("x1")]),
+    );
+    expect(table.bankrolls.p1).toBe(500);
+    expect(table.bets).toHaveLength(0);
+    // The round is over, so the next result can't settle it.
+    expect(getCurrentRound(table)).toBeNull();
+    expect(getClosedRound(table)).toBeNull();
+  });
+
+  it("leaves the round in play alone when an older result is deleted", () => {
+    const table = platform(
+      log([
+        open("r1"),
+        ["high", "r1"],
+        close("r1"),
+        result("x1", 5, "r1"),
+        open("r2"),
+        ["high", "r2"],
+        remove("x1"),
+      ]),
+    );
+    expect(table.bankrolls.p1).toBe(400);
+    expect(table.bets.map((b) => b.id)).toEqual(["high-r2"]);
+    expect(getCurrentRound(table)).toMatchObject({ id: "r2", status: "open" });
+  });
+
+  it("takes the bets off a table without a house bank, where no chips changed hands", () => {
+    const settings = houseSettings();
+    settings.participation = { ...settings.participation, bank: "none" };
+    const table = platform(
+      log(
+        [open("r1"), ["high", "r1"], close("r1"), result("x1", 15, "r1"), remove("x1")],
+        settings,
+      ),
+    );
+    expect(table.bets).toHaveLength(0);
+    expect(table.settlements).toEqual({});
+    expect(table.bankrolls.p1).toBe(500);
+  });
+
+  it("keeps a bet that rides from hand to hand when the hand is deleted", () => {
+    const deleted = [
+      open("r1"),
+      ["working", "r1"] as [string, string],
+      close("r1"),
+      result("x1", 5, "r1"),
+      open("r2"),
+      close("r2"),
+      remove("x1"),
+    ];
+    expect(platform(log(deleted))).toMatchObject({
+      bankrolls: { p1: 400 },
+      bets: [{ id: "working-r1", roundId: "r2", originRoundId: "r1" }],
+    });
+  });
+
+  it("an edit reads the same as having recorded the right result", () => {
+    const night = (first: number, corrections: Parameters<typeof log>[0]) =>
+      platform(
+        log([
+          open("r1"),
+          ["high", "r1"],
+          ["working", "r1"],
+          close("r1"),
+          result("x1", first, "r1"),
+          open("r2"),
+          ["low", "r2"],
+          close("r2"),
+          result("x2", 10, "r2"),
+          ...corrections,
+        ]),
+      );
+    const right = night(10, []);
+    const edited = night(5, [edit("x1", 20), edit("x1", 10)]);
+    expect(edited.bankrolls).toEqual(right.bankrolls);
+    expect(edited.settlements).toEqual(right.settlements);
+    expect(edited.bets).toEqual(right.bets);
+    expect(right.bankrolls.p1).toBe(500 - 300 + 200);
   });
 });
 

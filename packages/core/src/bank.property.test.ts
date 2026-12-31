@@ -87,10 +87,10 @@ function initTable(sim: SimState): SimState {
   return next;
 }
 
-type Command = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+type Command = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** Commands in about the mix of a night's play, so that most sequences settle bets. */
-const NIGHT = fc.constantFrom(0, 0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6);
+const NIGHT = fc.constantFrom(0, 0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5, 5, 6, 7, 8);
 
 function applyCommand(sim: SimState, cmd: Command): SimState {
   if (sim.playerIds.length === 0) return sim;
@@ -183,6 +183,21 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
       sim.roundId = sim.roundOfResult[undoId]!;
       sim.roundStatus = "closed";
       return pushEvent(sim, { type: "RESULT_UNDONE", resultId: undoId });
+    }
+    case 7:
+    case 8: {
+      const resultId = sim.resultIds[sim.seq % Math.max(1, sim.resultIds.length)];
+      if (resultId === undefined) return sim;
+      if (cmd === 8) {
+        const value = 5 + ((sim.seq * 7) % 15);
+        return pushEvent(sim, {
+          type: "RESULT_EDITED",
+          result: resultEnvelope(resultId, 0, value),
+        });
+      }
+      sim.resultIds = sim.resultIds.filter((id) => id !== resultId);
+      sim.lastResultId = sim.resultIds.at(-1) ?? null;
+      return pushEvent(sim, { type: "RESULT_DELETED", resultId });
     }
     default:
       return sim;
