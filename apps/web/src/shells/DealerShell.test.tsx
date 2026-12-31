@@ -310,6 +310,46 @@ describe("DealerShell", () => {
     expect(statuses()).toEqual(["settled", "settled", "open"]);
   });
 
+  it("goes on opening rounds after one was undone with the next already open", () => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const record = (outcome: "P" | "B") => {
+      const chip = screen.getByTestId(`outcome-chip-${outcome}`);
+      fireEvent.pointerDown(chip, { pointerId: 1 });
+      fireEvent.pointerUp(chip, { pointerId: 1 });
+    };
+    const statuses = () => store.getComposed().platform.rounds.map((r) => r.status);
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    record("P");
+    wait(3_500);
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    fireEvent.click(screen.getByTestId("undo-btn"));
+    record("B");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "open"]);
+    record("P");
+    wait(3_500);
+    expect(statuses()).toEqual(["settled", "settled", "open"]);
+  });
+
   describe("putting a craps result right", () => {
     function setupCraps() {
       let n = 0;

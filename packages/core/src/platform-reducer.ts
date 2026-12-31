@@ -65,15 +65,24 @@ function carryBets(state: PlatformState, newRoundId: string): PlacedBet[] {
 }
 
 /**
- * After an undo the next round can be open before this one is settled (SPEC.md §13.1). The bets
- * that ride on join it now, or they would miss its result.
+ * After an undo, rounds that opened later can be waiting for this one to be settled (SPEC.md
+ * §13.1). It goes back before them, and the bets that ride on join the one that is next: they
+ * would miss its result otherwise.
  */
-function carryIntoOpenedRound(state: PlatformState, settledRoundId: string): PlatformState {
-  const settled = state.rounds.find((r) => r.id === settledRoundId);
-  const next = state.rounds.find(
-    (r) => r.status !== "settled" && settled !== undefined && r.openedAt > settled.openedAt,
-  );
-  return next ? { ...state, bets: carryBets(state, next.id) } : state;
+function makeWayForLaterRounds(state: PlatformState, settledId: string): PlatformState {
+  const settled = state.rounds.find((r) => r.id === settledId);
+  if (!settled) return state;
+  const isWaiting = (r: PlatformState["rounds"][number]) =>
+    r.status !== "settled" && r.openedAt > settled.openedAt;
+  const waiting = state.rounds.filter(isWaiting);
+  const next = waiting.at(-1);
+  if (!next) return state;
+  const others = state.rounds.filter((r) => r !== settled && !isWaiting(r));
+  return {
+    ...state,
+    rounds: [...others, settled, ...waiting],
+    bets: carryBets(state, next.id),
+  };
 }
 
 function appendSeriesResult(state: PlatformState, result: ResultEnvelope<unknown>): PlatformState {
@@ -169,7 +178,7 @@ function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
     r.id === roundId ? { ...r, status: "settled" as const, resultId: result.id } : r,
   );
 
-  return carryIntoOpenedRound({ ...next, rounds }, roundId);
+  return makeWayForLaterRounds({ ...next, rounds }, roundId);
 }
 
 /**
@@ -207,7 +216,7 @@ export function returnRoundBets<Rules, Result, LiveInput, State, BetTarget, Acti
     bets: state.bets.filter((b) => !returned.includes(b)),
     rounds: state.rounds.map((r) => (r.id === roundId ? { ...r, status: "settled" as const } : r)),
   };
-  return carryIntoOpenedRound(over, roundId);
+  return makeWayForLaterRounds(over, roundId);
 }
 
 export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Action>(

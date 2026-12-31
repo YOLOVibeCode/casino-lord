@@ -393,6 +393,37 @@ describe("a corrected result", () => {
     expect(getCurrentRound(table)).toMatchObject({ id: "r2", status: "open" });
     expect(table.bankrolls.p1).toBe(400);
   });
+
+  it("keeps the rounds in order, however many were undone", () => {
+    const undo = (resultId: string) => ({ type: "RESULT_UNDONE" as const, resultId });
+    const undone = log([
+      open("r1"),
+      close("r1"),
+      result("a", 5, "r1"),
+      open("r2"),
+      close("r2"),
+      result("b", 5, "r2"),
+      open("r3"),
+      undo("b"),
+      undo("a"),
+    ]);
+    const next = (events: ReturnType<typeof log>, id: string) => {
+      const round = getCurrentRound(platform(events))!;
+      return [...events, ev(events.length + 1, at(events.length + 1), result(id, 5, round.id))];
+    };
+    const order = (events: ReturnType<typeof log>) => {
+      const { rounds } = platform(events);
+      return {
+        settled: rounds.filter((r) => r.resultId).map((r) => r.id),
+        last: rounds.at(-1)?.id,
+      };
+    };
+    const one = next(undone, "a2");
+    expect(order(one)).toEqual({ settled: ["r1"], last: "r2" });
+    const two = next(one, "b2");
+    expect(order(two)).toEqual({ settled: ["r1", "r2"], last: "r3" });
+    expect(order(next(two, "c"))).toEqual({ settled: ["r1", "r2", "r3"], last: "r3" });
+  });
 });
 
 // SPEC.md §8.6: a result can start the next series. The two are one action (SPEC-CRAPS §5.3).
