@@ -87,11 +87,22 @@ function openSide() {
 
 function longPressPlaceBox(point: number) {
   const box = screen.getByTestId(`place-box-${point}`);
-  fireEvent.mouseDown(box);
+  fireEvent.pointerDown(box);
   act(() => {
     vi.advanceTimersByTime(LONG_PRESS_MS);
   });
-  fireEvent.mouseUp(box);
+  fireEvent.pointerUp(box);
+}
+
+/** Every event a phone sends for one tap: the touch, then the mouse events that stand in for it. */
+function tapOnPhone(el: HTMLElement) {
+  fireEvent.pointerDown(el);
+  fireEvent.touchStart(el);
+  fireEvent.pointerUp(el);
+  fireEvent.touchEnd(el);
+  fireEvent.mouseDown(el);
+  fireEvent.mouseUp(el);
+  fireEvent.click(el);
 }
 
 class MockDeviceMotionEvent extends Event {
@@ -161,8 +172,8 @@ describe("PlayerView", () => {
   it("places place bet via tap on place box", () => {
     const { place } = renderPlayerView();
     const box = screen.getByTestId("place-box-6");
-    fireEvent.mouseDown(box);
-    fireEvent.mouseUp(box);
+    fireEvent.pointerDown(box);
+    fireEvent.pointerUp(box);
     expect(place).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "place",
@@ -258,6 +269,50 @@ describe("PlayerView", () => {
     placedAt: "2026-01-01T00:00:00.000Z",
     originRoundId: "r1",
   };
+
+  const placeBetFixture: PlacedBet<CrapsBetTarget> = {
+    ...comeBetFixture,
+    id: "place-6",
+    type: "place",
+    target: { kind: "point", value: 6 },
+  };
+
+  it("one tap on a number on a phone places one bet", () => {
+    const { place } = renderPlayerView();
+    tapOnPhone(screen.getByTestId("place-box-6"));
+    expect(place).toHaveBeenCalledTimes(1);
+  });
+
+  it("lifting the finger that opened the menu neither closes it nor chooses a bet", () => {
+    const { place } = renderPlayerView();
+    longPressPlaceBox(6);
+    fireEvent.click(screen.getByTestId("bet-menu-sheet"), { detail: 1 });
+    fireEvent.click(screen.getByTestId("bet-menu-hard"), { detail: 1 });
+    expect(place).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(screen.getByTestId("bet-menu-sheet"));
+    fireEvent.click(screen.getByTestId("bet-menu-sheet"), { detail: 1 });
+    expect(screen.queryByTestId("bet-menu-sheet")).toBeNull();
+  });
+
+  it("a finger that slides off the number to scroll places nothing", () => {
+    const { place } = renderPlayerView();
+    const box = screen.getByTestId("place-box-6");
+    fireEvent.pointerDown(box);
+    fireEvent.pointerCancel(box);
+    fireEvent.pointerUp(box);
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["place-chip-6", placeBetFixture],
+    ["come-chip-8", comeBetFixture],
+  ])("a tap on your own %s selects the bet and adds nothing to it", (chip, bet) => {
+    const { place } = renderPlayerView({ me: makeMe({ openBets: [bet] }) });
+    tapOnPhone(screen.getByTestId(chip));
+    expect(place).not.toHaveBeenCalled();
+    expect(screen.getByTestId("working-controls")).toBeTruthy();
+  });
 
   function selectComeBet(): void {
     fireEvent.click(screen.getByTestId("come-chip-8"));
@@ -395,8 +450,8 @@ describe("PlayerView", () => {
 
       if (betId === "place") {
         const box = screen.getByTestId("place-box-6");
-        fireEvent.mouseDown(box);
-        fireEvent.mouseUp(box);
+        fireEvent.pointerDown(box);
+        fireEvent.pointerUp(box);
       } else if (betId === "buy" || betId === "lay" || betId === "hard") {
         longPressPlaceBox(6);
         fireEvent.click(screen.getByTestId(`bet-menu-${betId}`));
