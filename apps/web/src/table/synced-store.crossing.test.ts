@@ -135,6 +135,53 @@ describe("events that cross on the way", () => {
   });
 });
 
+describe("what the dealer is entering", () => {
+  const pick = (pending: number) => ({
+    type: "LIVE_INPUT" as const,
+    payload: { pending },
+    source: "dealer",
+  });
+  const shown = (store: SyncStore) =>
+    (store.getComposed().module as { livePending: number | null }).livePending;
+
+  it("doesn't go back to an earlier tap when the server repeats it", async () => {
+    const { dealerToken, screen, agree } = await openTable();
+    const dealer = await screen("dealer", dealerToken);
+    const tv = await screen("display");
+    const seen: Array<number | null> = [];
+    for (const pocket of [4, 17, 32]) dealer.emit(pick(pocket));
+    dealer.subscribe(() => seen.push(shown(dealer)));
+    await agree(dealer, tv);
+    expect(shown(tv)).toBe(32);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set([32]));
+  });
+
+  it("survives a result that is still on its way, and offline taps are not sent later", async () => {
+    const { dealerToken, screen, table, agree } = await openTable();
+    const dealer = await screen("dealer", dealerToken);
+    dealer.emit(pick(17));
+    dealer.record({ pocket: 17 }, { quick: false });
+    expect(shown(dealer)).toBeNull();
+    dealer.emit(pick(5));
+    const seen = new Set([shown(dealer)]);
+    dealer.subscribe(() => seen.add(shown(dealer)));
+    await agree(dealer);
+    expect(seen).toEqual(new Set([5]));
+
+    disconnectSyncStoreForTest(dealer);
+    await vi.waitFor(() => expect(dealer.getConnectionState()).not.toBe("connected"));
+    for (const pocket of [8, 9]) dealer.emit(pick(pocket));
+    dealer.record({ pocket: 9 }, { quick: false });
+    expect(shown(dealer)).toBeNull();
+    const before = table().allEvents.length;
+    reconnectSyncStoreForTest(dealer);
+    await agree(dealer);
+    await vi.waitFor(() => expect(table().allEvents.length).toBe(before + 1));
+    expect(table().allEvents.at(-1)?.type).toBe("RESULT_RECORDED");
+  });
+});
+
 describe("a connection that comes and goes", () => {
   it("sends again what was on its way, once", async () => {
     const { dealerToken, screen, player, table, agree } = await openTable();

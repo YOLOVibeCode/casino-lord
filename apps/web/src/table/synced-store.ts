@@ -159,7 +159,8 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   let pendingPlayers: PendingPlayerEntry[] = [];
   let offlineTimer: ReturnType<typeof setTimeout> | null = null;
   let sending = false;
-  let liveInput: TableEvent | null = null;
+  /** What the dealer was entering when we joined, if the log we have doesn't say. */
+  let liveOnJoin: TableEvent | null = null;
   let virtualStatus: VirtualStatus | null = null;
   let virtualPending: VirtualPendingState | null = null;
   let lastResultAtMs = 0;
@@ -233,6 +234,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   const confirm = (event: TableEvent): void => {
     confirmed.push(event);
     confirmedSeq = event.seq;
+    if (event.type === "LIVE_INPUT" || endsLiveInput(event)) liveOnJoin = null;
     for (const [clientId, own] of pending) {
       const isOwn =
         own.seq !== undefined
@@ -291,9 +293,15 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     sending = true;
     try {
       while (isOnline() && !readOnly) {
-        const next = [...pending].find(([, own]) => !own.sent);
+        const [next, ...later] = [...pending].filter(([, own]) => !own.sent);
         if (!next) break;
         const [clientId, own] = next;
+        // What the dealer was entering offline is of no use once there is more.
+        if (own.body.type === "LIVE_INPUT" && later.length > 0) {
+          forgetPending(clientId);
+          refreshEvents();
+          continue;
+        }
         own.sent = true;
         socket.emit("message", { op: "event", clientId, event: own.body });
         if (own.saved) await new Promise((resolve) => setTimeout(resolve, OFFLINE_SEND_GAP_MS));
@@ -303,14 +311,15 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     }
   };
 
-  const sendPersistedEvent = (body: TableEventInput): void => {
+  /** Shows an event at once, and sends it as soon as there is a connection. */
+  const emit = (body: TableEventInput): void => {
     if (role === "display" || readOnly) return;
     rejectReason = null;
-    const saved = !isOnline();
-    if (saved && role === "player") {
+    if (!isOnline() && role === "player") {
       setReject("OFFLINE");
       return;
     }
+    const saved = !isOnline() && body.type !== "LIVE_INPUT";
     const clientId = newClientId();
     const after = confirmedSeq;
     pending.set(clientId, { body, at: now(), after, sent: false, saved });
@@ -368,16 +377,16 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     }
 
     if (msg.live && typeof msg.live === "object") {
-      invalidateComposedCache();
       // The server sends the last live input's payload, not the event: wrap it, or the
       // replay reads it as an unknown event and the whole table state is lost.
-      liveInput = {
+      liveOnJoin = {
         type: "LIVE_INPUT",
         payload: msg.live,
         source: "dealer",
-        seq: latestSeq() + 1,
+        seq: confirmedSeq,
         at: now(),
       };
+      invalidateComposedCache();
     }
 
     if (msg.virtual && typeof msg.virtual === "object") {
@@ -458,10 +467,6 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
         virtualPending = { kind: event.kind, untilAt: event.untilAt };
         notify();
         return;
-      }
-      if (event.type === "LIVE_INPUT") {
-        invalidateComposedCache();
-        liveInput = event;
       }
       if (event.type === "RESULT_RECORDED") {
         virtualPending = null;
@@ -572,21 +577,11 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   if (role === "dealer" && token) saveDealerToken(code, token);
   if (role === "player" && token) savePlayerToken(code, token);
 
-  const getEventsForReplay = (): TableEvent[] => {
-    const list = [...events];
-    // The latest live input goes last (the dealer's own may not be in the log yet), unless
-    // the log has moved past it: a result recorded at or after it closed its round, and
-    // replaying it again would bring back the dice or cards that round already used.
-    const live = liveInput;
-    if (live && !events.some((e) => e.seq >= live.seq && endsLiveInput(e))) list.push(live);
-    return list;
-  };
-
   const getComposed = (): ComposedState<unknown> => {
-    cachedComposed ??= replay(getEventsForReplay(), module, rules, {
-      code,
-      includeEphemeral: true,
-    });
+    if (cachedComposed) return cachedComposed;
+    const log = [...events];
+    if (liveOnJoin) log.splice(confirmed.length, 0, liveOnJoin);
+    cachedComposed = replay(log, module, rules, { code, includeEphemeral: true });
     return cachedComposed;
   };
 
@@ -597,24 +592,6 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
   const getTableMeta = () => buildTableMeta(getComposed());
 
-  const emitLive = (body: TableEventInput): void => {
-    if (role === "display" || readOnly) return;
-    if (body.type === "LIVE_INPUT") {
-      invalidateComposedCache();
-      liveInput = { seq: latestSeq() + 1, at: now(), ...body } as TableEvent;
-      notify();
-      if (joined && connectionState === "connected") {
-        socket.emit("message", {
-          op: "event",
-          clientId: newClientId(),
-          event: body,
-        });
-      }
-      return;
-    }
-    sendPersistedEvent(body);
-  };
-
   const canUndoLastResult = (): { ok: boolean; reason?: string } => {
     const { platform } = getComposed();
     const last = getLastResult(platform);
@@ -623,13 +600,13 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   };
 
   const record = (result: unknown, opts: { quick: boolean }): void => {
-    for (const event of roundForRidingBets(getComposed().platform, id)) sendPersistedEvent(event);
+    for (const event of roundForRidingBets(getComposed().platform, id)) emit(event);
     const envelope = buildResultEnvelope(getComposed(), result, {
       id: id(),
       now: now(),
       quick: opts.quick,
     });
-    sendPersistedEvent({ type: "RESULT_RECORDED", result: envelope });
+    emit({ type: "RESULT_RECORDED", result: envelope });
   };
 
   const store: SyncStore = {
@@ -646,22 +623,22 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     getRules,
     getTableMeta,
     getModule: () => module,
-    emit: emitLive,
+    emit,
     record,
     canUndoLastResult,
     undoLastResult: () => {
       const last = getLastResult(getComposed().platform);
       if (!last || !canUndoLastResult().ok) return;
-      sendPersistedEvent({ type: "RESULT_UNDONE", resultId: last.id });
+      emit({ type: "RESULT_UNDONE", resultId: last.id });
     },
     editResult: (result) => {
-      sendPersistedEvent({ type: "RESULT_EDITED", result });
+      emit({ type: "RESULT_EDITED", result });
     },
     deleteResult: (resultId) => {
-      sendPersistedEvent({ type: "RESULT_DELETED", resultId });
+      emit({ type: "RESULT_DELETED", resultId });
     },
     startNewSeries: (label, opts) => {
-      sendPersistedEvent({
+      emit({
         type: "SERIES_STARTED",
         seriesId: id(),
         ...(label !== undefined ? { label } : {}),
@@ -669,7 +646,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
       });
     },
     endSession: () => {
-      sendPersistedEvent({ type: "SESSION_ENDED" });
+      emit({ type: "SESSION_ENDED" });
     },
     importResults: async (results) => {
       if (role !== "dealer" || !token) throw new Error("not authorized");
