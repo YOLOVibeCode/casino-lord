@@ -213,7 +213,11 @@ export function DisplayShell({
 
   useEffect(() => {
     const last = store.events.at(-1);
-    if (last?.type === "RESULT_EDITED" || last?.type === "RESULT_UNDONE") {
+    if (
+      last?.type === "RESULT_EDITED" ||
+      last?.type === "RESULT_DELETED" ||
+      last?.type === "RESULT_UNDONE"
+    ) {
       const affected = countAffectedSettlements(
         prevSettlementsRef.current,
         composed.platform.settlements,

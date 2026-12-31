@@ -93,12 +93,6 @@ export function isPersistedEvent(event: TableEvent): boolean {
   return !EPHEMERAL.has(event.type);
 }
 
-export function isResultMutationEvent(
-  event: TableEvent,
-): event is Extract<TableEvent, { type: "RESULT_EDITED" | "RESULT_DELETED" }> {
-  return event.type === "RESULT_EDITED" || event.type === "RESULT_DELETED";
-}
-
 /**
  * Events after which an earlier live input no longer applies: a recorded result ends the
  * round (every game clears its live input then), and a series boundary resets the table.

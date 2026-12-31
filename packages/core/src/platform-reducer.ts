@@ -2,6 +2,7 @@ import type { GameModule } from "./game-module.js";
 import type { Settlement } from "./betting.js";
 import type { PlacedBet, ResultEnvelope } from "./data-model.js";
 import type { TableEvent } from "./events.js";
+import { isBetOnFelt, ridesOn } from "./betting-selectors.js";
 import type { PlatformState } from "./platform-state.js";
 import { initialPlatformState } from "./platform-state.js";
 import { mergeTableSettings } from "./merge-settings.js";
@@ -37,29 +38,28 @@ function applySettlementBankrolls(
   return { ...state, bankrolls };
 }
 
-function applyCarryBets(bets: PlacedBet[], settlements: Settlement[]): PlacedBet[] {
-  const carryByBetId = new Map<string, PlacedBet>();
-  for (const s of settlements) {
-    if (s.outcome === "stay" && s.carry) {
-      carryByBetId.set(s.betId, { ...s.carry, working: true });
-    }
+/**
+ * Moves the bets that ride on into the round that opens, as the last result left them (a Come
+ * bet on its number). Until then a bet keeps the form it was settled in, so an undone result
+ * finds it as it was.
+ */
+function carryBets(state: PlatformState, newRoundId: string): PlacedBet[] {
+  const settled = new Map<string, Map<string, Settlement>>();
+  for (const round of state.rounds) {
+    if (round.status !== "settled") continue;
+    const byBet = new Map((state.settlements[round.id] ?? []).map((s) => [s.betId, s]));
+    settled.set(round.id, byBet);
   }
-  if (carryByBetId.size === 0) return bets;
-  return bets.map((b) => carryByBetId.get(b.id) ?? b);
-}
-
-function reassignCarriedBets(
-  bets: PlacedBet[],
-  rounds: PlatformState["rounds"],
-  newRoundId: string,
-): PlacedBet[] {
-  return bets.map((b) => {
-    if (!b.working) return b;
-    const round = rounds.find((r) => r.id === b.roundId);
-    if (round?.status === "settled") {
-      return { ...b, roundId: newRoundId, originRoundId: b.originRoundId || b.roundId };
-    }
-    return b;
+  return state.bets.map((b) => {
+    const round = settled.get(b.roundId);
+    if (!round) return b;
+    const settlement = round.get(b.id);
+    if (!ridesOn(settlement)) return b;
+    return {
+      ...(settlement?.carry ?? b),
+      roundId: newRoundId,
+      originRoundId: b.originRoundId || b.roundId,
+    };
   });
 }
 
@@ -142,13 +142,48 @@ function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
     next = applySettlementBankrolls(next, rounded, roundBets, false);
   }
 
-  const bets = applyCarryBets(next.bets, rounded);
-
   const rounds = state.rounds.map((r) =>
     r.id === roundId ? { ...r, status: "settled" as const, resultId: result.id } : r,
   );
 
-  return { ...next, bets, rounds };
+  return { ...next, rounds };
+}
+
+/**
+ * Ends the round of a deleted result as if its hand had never been dealt: the bets made for
+ * that hand go back to the players, and bets that ride from hand to hand stay on the table.
+ */
+export function returnRoundBets<Rules, Result, LiveInput, State, BetTarget, Action>(
+  state: PlatformState,
+  roundId: string,
+  module: GameModule<Rules, Result, LiveInput, State, BetTarget, Action>,
+): PlatformState {
+  const round = state.rounds.find((r) => r.id === roundId);
+  if (!round || round.status === "settled") return state;
+
+  const workingTypes = new Set(
+    module.bets.groups.flatMap((g) =>
+      g.bets.filter((b) => b.lifecycle === "working").map((b) => b.id),
+    ),
+  );
+  const returned = state.bets.filter(
+    (b) => b.roundId === roundId && b.originRoundId === roundId && !workingTypes.has(b.type),
+  );
+
+  const bankrolls = { ...state.bankrolls };
+  if (state.participation.bank === "house") {
+    for (const bet of returned) {
+      if (bet.declared) continue;
+      bankrolls[bet.playerId] = (bankrolls[bet.playerId] ?? 0) + bet.amount;
+    }
+  }
+
+  return {
+    ...state,
+    bankrolls,
+    bets: state.bets.filter((b) => !returned.includes(b)),
+    rounds: state.rounds.map((r) => (r.id === roundId ? { ...r, status: "settled" as const } : r)),
+  };
 }
 
 export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Action>(
@@ -230,8 +265,11 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
         openedAt: event.at,
         ...(event.closesAt !== undefined ? { closesAt: event.closesAt } : {}),
       };
-      const bets = reassignCarriedBets(state.bets, state.rounds, event.roundId);
-      return { ...state, bets, rounds: [...state.rounds, round] };
+      return {
+        ...state,
+        bets: carryBets(state, event.roundId),
+        rounds: [...state.rounds, round],
+      };
     }
 
     case "BET_PLACED": {
@@ -271,7 +309,8 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
 
     case "BET_REMOVED": {
       const bet = state.bets.find((b) => b.id === event.betId);
-      if (!bet) return state;
+      // A bet that has been paid or collected can't be taken back as well.
+      if (!bet || !isBetOnFelt(state, bet)) return state;
       let bankrolls = state.bankrolls;
       if (state.participation.bank === "house" && !bet.declared) {
         bankrolls = { ...state.bankrolls };
@@ -308,24 +347,12 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
       return settleRound(next, roundId, event.result as ResultEnvelope<Result>, ctx);
     }
 
+    // `replay` has already put these right where the result was recorded, with the bets on it.
     case "RESULT_EDITED":
-    case "RESULT_DELETED": {
-      const resultId = event.type === "RESULT_EDITED" ? event.result.id : event.resultId;
-      const affectedRound = state.rounds.find((r) => r.resultId === resultId);
-      const withList =
-        event.type === "RESULT_EDITED"
-          ? replaceSeriesResult(state, event.result as ResultEnvelope<Result>)
-          : removeSeriesResult(state, resultId);
-      if (!affectedRound) return withList;
+      return replaceSeriesResult(state, event.result as ResultEnvelope<Result>);
 
-      let next = reverseSettlementForRound(withList, affectedRound.id);
-
-      // The round this result settled is known here, whether or not the edit names it.
-      if (event.type === "RESULT_EDITED") {
-        return settleRound(next, affectedRound.id, event.result as ResultEnvelope<Result>, ctx);
-      }
-      return next;
-    }
+    case "RESULT_DELETED":
+      return removeSeriesResult(state, event.resultId);
 
     case "RESULT_UNDONE": {
       const affectedRound = state.rounds.find((r) => r.resultId === event.resultId);

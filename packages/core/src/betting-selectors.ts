@@ -1,3 +1,4 @@
+import type { Settlement } from "./betting.js";
 import type { BettingRound, PlacedBet, Player } from "./data-model.js";
 import type { GameModule } from "./game-module.js";
 import type { BetsView } from "./platform-types.js";
@@ -24,11 +25,23 @@ export function getRoundSettlements(state: PlatformState, roundId: string) {
   return state.settlements[roundId] ?? [];
 }
 
-function isBetOnFelt(state: PlatformState, bet: PlacedBet): boolean {
+/**
+ * Whether a bet plays on after its round, given what the round's result did to it: left it
+ * undecided, paid it with the stake still up, or nothing at all because the result was deleted.
+ * Any other bet has been paid or collected and is off the table (SPEC.md §13.1).
+ */
+export function ridesOn(settlement: Settlement | undefined): boolean {
+  return (
+    settlement === undefined || settlement.outcome === "stay" || settlement.carry !== undefined
+  );
+}
+
+/** Whether a bet's chips are on the table: waiting for a result, or riding on after one. */
+export function isBetOnFelt(state: PlatformState, bet: PlacedBet): boolean {
   const round = state.rounds.find((r) => r.id === bet.roundId);
   if (!round) return false;
-  if (round.status === "open" || round.status === "closed") return true;
-  return bet.working && round.status === "settled";
+  if (round.status !== "settled") return true;
+  return ridesOn(state.settlements[round.id]?.find((s) => s.betId === bet.id));
 }
 
 export function getChipsOnFelt(state: PlatformState): number {

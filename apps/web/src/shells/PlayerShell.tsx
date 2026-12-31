@@ -529,6 +529,19 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
             showToast("Bet removed", "success");
           }
         }
+      } else if (event.type === "RESULT_DELETED") {
+        const recorded = events.find(
+          (e) => e.type === "RESULT_RECORDED" && e.result.id === event.resultId,
+        );
+        const roundId = recorded?.type === "RESULT_RECORDED" ? recorded.result.roundId : undefined;
+        const left = new Set(composed.platform.bets.map((b) => b.id));
+        const stake = [...betsSnapshotRef.current.values()]
+          .filter((b) => b.playerId === playerId && b.roundId === roundId && !left.has(b.id))
+          .reduce((sum, b) => sum + b.amount, 0);
+        if (stake > 0) {
+          const suffix = houseBank ? `${stake} chips returned` : "it no longer counts";
+          showToast(`The dealer deleted a result you bet on — ${suffix}`, "success");
+        }
       }
     }
 
@@ -1073,7 +1086,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
 
   const statusLine = ((): string => {
     if (settlementSummary) return settlementSummary;
-    if (isMyTurn && turnInfo) return turnInfo.prompt;
+    // At a physical table the turn is played with real dice or cards (SPEC.md §11.1).
+    if (virtualTable && isMyTurn && turnInfo) return turnInfo.prompt;
     if (openRound) {
       const cd = countdownSec !== null ? ` · 0:${String(countdownSec).padStart(2, "0")}` : "";
       return `BETS OPEN${cd}`;
@@ -1337,6 +1351,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
                 place: handlePlaceBet,
                 remove: handleRemoveBet,
                 act: handleAct,
+                virtual: virtualTable,
                 shakeThreshold,
                 selectSeat: handleSelectSeat,
                 seatAssign: module.seats?.assign,

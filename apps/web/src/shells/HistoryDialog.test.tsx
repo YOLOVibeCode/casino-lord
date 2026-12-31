@@ -57,6 +57,39 @@ describe("HistoryDialog", () => {
     expect(getCurrentSeriesResults(store.getComposed().platform)).toHaveLength(1);
   });
 
+  it("says what deleting does to the bets when people are playing", () => {
+    let n = 0;
+    const store = createTableStore({
+      game: "baccarat",
+      module: baccarat,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => `2026-01-01T00:00:0${++n}.000Z`,
+      id: () => `id-${n}`,
+    });
+    store.emit({
+      type: "PARTICIPATION_CHANGED",
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    store.record({ cards: null, playerTotal: 8, bankerTotal: 9, outcome: "B" }, { quick: true });
+    render(
+      <UiProviders>
+        <HistoryDialog
+          store={store}
+          module={baccarat}
+          rules={DEFAULT_BACCARAT_RULES}
+          onClose={() => {}}
+          onEdit={() => {}}
+        />
+      </UiProviders>,
+    );
+    fireEvent.click(screen.getByTestId("history-row-0"));
+    fireEvent.click(screen.getByTestId("history-delete-btn"));
+    expect(screen.getByTestId("confirm-sheet").textContent).toContain(
+      "Bets made on it go back to the players",
+    );
+  });
+
   it("lists both roulette spins in history", () => {
     let n = 0;
     const store = createTableStore({

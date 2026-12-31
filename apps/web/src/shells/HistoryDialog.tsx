@@ -49,6 +49,7 @@ function outcomeLetter(data: unknown): string {
 export function HistoryDialog({ store, module, rules, onClose, onEdit }: HistoryDialogProps) {
   const { confirm } = useConfirm();
   const composed = store.getComposed();
+  const playersOn = composed.platform.participation.playerMode === "on";
   const seriesResults = getCurrentSeriesResults(composed.platform);
   const items = useMemo(
     () =>
@@ -67,7 +68,9 @@ export function HistoryDialog({ store, module, rules, onClose, onEdit }: History
     void (async () => {
       const ok = await confirm({
         title: `Delete hand ${selected.index + 1}?`,
-        body: "This removes the result and re-derives later settlements.",
+        body: playersOn
+          ? "This removes the result. Bets made on it go back to the players, and later results are paid again to match."
+          : "This removes the result from the board.",
         destructive: true,
         confirmLabel: "Hold to delete",
       });

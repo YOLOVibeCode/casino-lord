@@ -16,6 +16,18 @@ function win(betId: string, stake: number, profit: number): Settlement<CrapsBetT
   return { betId, outcome: "win", returned: stake + profit, profit };
 }
 
+/**
+ * Place, Buy and Hard Way bets stay up after a win: the winnings are paid and the stake plays on
+ * until a seven or until the player takes it down (SPEC-CRAPS §13.1, Press and Take down).
+ */
+function winAndStayUp(
+  bet: PlacedBet<CrapsBetTarget>,
+  profit: number,
+  paid = profit,
+): Settlement<CrapsBetTarget> {
+  return { betId: bet.id, outcome: "win", returned: paid, profit, carry: bet };
+}
+
 function lose(betId: string, stake: number): Settlement<CrapsBetTarget> {
   return { betId, outcome: "lose", returned: 0, profit: -stake };
 }
@@ -232,10 +244,10 @@ function settlePlaceLike(
     } else {
       profit = Math.floor((bet.amount * trueOddsNumerator(point)) / trueOddsDenominator(point));
       if (!rules.buyVigOnWin) {
-        return win(bet.id, bet.amount - buyVig(bet.amount, rules), profit);
+        return winAndStayUp(bet, profit, profit - buyVig(bet.amount, rules));
       }
     }
-    return win(bet.id, bet.amount, profit);
+    return winAndStayUp(bet, profit);
   }
   return stay(bet);
 }
@@ -257,7 +269,7 @@ function settleHard(
   if (total === 7) return lose(bet.id, bet.amount);
   if (total === point && hard === true) {
     const mult = point === 4 || point === 10 ? 7 : 9;
-    return win(bet.id, bet.amount, bet.amount * mult);
+    return winAndStayUp(bet, bet.amount * mult);
   }
   if (total === point && hard === false) return lose(bet.id, bet.amount);
   return stay(bet);

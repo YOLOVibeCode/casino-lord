@@ -6,7 +6,12 @@ import { baccaratModule } from "@casino-lord/game-baccarat";
 import { DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { blackjackModule } from "@casino-lord/game-blackjack";
 import { crapsModule } from "@casino-lord/game-craps";
-import { getRoundSettlements, type PlacedBet } from "@casino-lord/core";
+import {
+  getBankroll,
+  getCurrentSeriesResults,
+  getRoundSettlements,
+  type PlacedBet,
+} from "@casino-lord/core";
 import { DEFAULT_ROULETTE_RULES, rouletteModule } from "@casino-lord/game-roulette";
 import type { CrapsBetTarget } from "@casino-lord/game-craps";
 import { houseSettings } from "@casino-lord/core/testing";
@@ -215,6 +220,39 @@ describe("PlayerShell", () => {
       expect(toast).toContain("The dealer voided your bet");
       expect(toast).toContain("25 chips returned");
     });
+  });
+
+  it("tells a player that a result they bet on was deleted, and returns the bet", async () => {
+    const { store } = setupStore();
+    renderPlayerShell({ store, playerName: "Ana" });
+    act(() => {
+      store.emit({
+        type: "BET_PLACED",
+        bet: {
+          id: "b1",
+          playerId: "p1",
+          roundId: "r1",
+          type: "banker",
+          amount: 25,
+          declared: false,
+          working: false,
+          placedAt: "2026-01-01T00:00:02.000Z",
+          originRoundId: "r1",
+        },
+      });
+      store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" });
+      store.record({ cards: null, outcome: "P" }, { quick: true });
+    });
+    expect(getBankroll(store.getComposed().platform, "p1")).toBe(475);
+
+    const { id } = getCurrentSeriesResults(store.getComposed().platform)[0]!;
+    act(() => store.deleteResult(id));
+    await vi.waitFor(() => {
+      expect(screen.getByTestId("player-toast").textContent).toContain(
+        "The dealer deleted a result you bet on — 25 chips returned",
+      );
+    });
+    expect(getBankroll(store.getComposed().platform, "p1")).toBe(500);
   });
 
   it("shows dealer void toast without chips on no bank", async () => {
@@ -755,6 +793,11 @@ describe("PlayerShell", () => {
       enabled: true,
     });
     const { store } = setupStore();
+    // The status bar becomes the prompt at a virtual table (SPEC.md §11.1).
+    store.emit({
+      type: "PARTICIPATION_CHANGED",
+      participation: { ...houseSettings().participation, outcomeSource: "virtual" },
+    });
     const emitSpy = vi.spyOn(store, "emit");
     renderPlayerShell({ store, playerName: "Ana" });
     expect(screen.getByTestId("player-status-bar").textContent).toContain("Your move");
@@ -996,6 +1039,14 @@ describe("PlayerShell", () => {
     expect(emitSpy).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "PLAYER_ACTION", action: { kind: "roll" } }),
     );
+  });
+
+  it("craps with real dice shows the betting status and no ROLL button to the shooter", () => {
+    const { store } = setupGameStore("craps");
+    renderPlayerShell({ store, playerName: "Ana" });
+    expect(screen.getByTestId("shooter-prompt").textContent).toContain("YOU HAVE THE DICE");
+    expect(screen.queryByTestId("shooter-roll")).toBeNull();
+    expect(screen.getByTestId("player-status-bar").textContent).toContain("BETS OPEN");
   });
 
   it("physical blackjack hit emits PLAYER_ACTION with intent", () => {

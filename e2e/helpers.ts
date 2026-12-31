@@ -298,6 +298,19 @@ export async function recordRoulettePocket(dealer: Page, pocket: string): Promis
   await confirm.click();
 }
 
+/** Deletes a result from the dealer's History; `index` counts from the first result, 0. */
+export async function deleteResult(dealer: Page, index: number): Promise<void> {
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-history").click();
+  await dealer.getByTestId(`history-row-${index}`).click();
+  await dealer.getByTestId("history-delete-btn").click();
+  const confirm = dealer.getByTestId("confirm-sheet-confirm");
+  await confirm.hover();
+  await dealer.mouse.down();
+  await dealer.getByTestId("confirm-sheet").waitFor({ state: "hidden" });
+  await dealer.mouse.up();
+}
+
 export async function recordCrapsTotal(dealer: Page, total: number): Promise<void> {
   if (
     !(await dealer

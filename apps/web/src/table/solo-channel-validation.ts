@@ -25,6 +25,11 @@ export interface ValidationError {
   ownershipViolation?: boolean;
 }
 
+/** Whether a player may take this seat themselves, as the sync server decides it. */
+function isOwnSeat(seat: unknown, module: GameModule<unknown, unknown, unknown, unknown>): boolean {
+  return module.seats?.assign === "player" && Number.isInteger(seat) && Number(seat) > 0;
+}
+
 export function validateSoloPlayerEvent(
   raw: Record<string, unknown> & { type: string },
   module: GameModule<unknown, unknown, unknown, unknown>,
@@ -47,9 +52,10 @@ export function validateSoloPlayerEvent(
       return { ok: false, reason: "cannot update another player", ownershipViolation: true };
     }
     const patch = (raw as { patch?: Record<string, unknown> }).patch ?? {};
-    const allowed = new Set(["name", "color"]);
-    for (const key of Object.keys(patch)) {
-      if (!allowed.has(key)) {
+    for (const [key, value] of Object.entries(patch)) {
+      const allowed =
+        key === "name" || key === "color" || (key === "seat" && isOwnSeat(value, module));
+      if (!allowed) {
         return { ok: false, reason: `player cannot patch ${key}`, ownershipViolation: true };
       }
     }

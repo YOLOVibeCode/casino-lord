@@ -4,6 +4,7 @@
 import "fake-indexeddb/auto";
 import { baccaratModule } from "@casino-lord/game-baccarat";
 import { DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
+import { blackjackModule } from "@casino-lord/game-blackjack";
 import { PLAYER_COLORS } from "@casino-lord/core";
 import { houseSettings } from "@casino-lord/core/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ import {
   joinSoloPlayer,
   waitForSoloSnapshot,
 } from "./solo-channel.js";
+import { validateSoloPlayerEvent } from "./solo-channel-validation.js";
 import { createTableStore, reopenTableStore } from "./store.js";
 
 const baccarat = asUntypedModule(baccaratModule);
@@ -204,6 +206,55 @@ describe("solo broadcast channel", () => {
 
     player.destroy();
     bridge.detach();
+  });
+
+  it("lets a local player take a seat at blackjack, and only a seat", async () => {
+    let n = 0;
+    const module = asUntypedModule(blackjackModule);
+    const dealer = createTableStore({
+      game: "blackjack",
+      module,
+      rules: blackjackModule.defaultRules,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${n}`,
+    });
+    enableLocalPlayers(dealer);
+    const bridge = attachSoloBroadcastChannel(dealer, { module });
+    const join = await joinSoloPlayer({ code: dealer.code, name: "Ana", color: PLAYER_COLORS[0]! });
+    if (!join.ok) throw new Error("could not join");
+    const player = createSoloPlayerStore({
+      code: dealer.code,
+      game: "blackjack",
+      module,
+      rules: blackjackModule.defaultRules,
+      playerId: join.playerId,
+      playerToken: join.playerToken,
+    });
+    await waitForSoloSnapshot(player);
+    const sit = async (patch: Record<string, unknown>) => {
+      player.emit({ type: "PLAYER_UPDATED", playerId: join.playerId, patch });
+      await flushChannels();
+      await flushChannels();
+      return dealer.getComposed().platform.players[0]!;
+    };
+
+    expect((await sit({ seat: 3 })).seat).toBe(3);
+    expect(player.getComposed().platform.players[0]!.seat).toBe(3);
+    expect((await sit({ seat: 0 })).seat).toBe(3);
+    expect((await sit({ seat: "5" })).seat).toBe(3);
+    expect((await sit({ seat: 5, status: "removed" })).seat).toBe(3);
+
+    player.destroy();
+    bridge.detach();
+  });
+
+  it("gives out no seats in a game without them", () => {
+    const seat = { type: "PLAYER_UPDATED", playerId: "p1", patch: { seat: 3 } };
+    expect(validateSoloPlayerEvent(seat, baccarat, "p1")).toMatchObject({ ok: false });
+    expect(validateSoloPlayerEvent(seat, asUntypedModule(blackjackModule), "p1")).toMatchObject({
+      ok: true,
+    });
   });
 
   it("drops ownership violations without logging them on the dealer", () => {

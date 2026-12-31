@@ -1,6 +1,6 @@
 import type { BettingRound, PlacedBet, PlayerState } from "@casino-lord/core";
 import { ChipStack, PlayerBettingContext } from "@casino-lord/ui";
-import { useCallback, useContext, useState } from "preact/hooks";
+import { useCallback, useContext, useRef, useState } from "preact/hooks";
 import type { CrapsAction } from "../actions.js";
 import { crapsPlayerActions } from "../actions.js";
 import type { CrapsBetId } from "../bet-target.js";
@@ -36,6 +36,8 @@ export interface PlayerViewProps {
   place: (bet: Omit<PlacedBet<CrapsBetTarget>, "id" | "placedAt">) => void;
   remove: (betId: string) => void;
   act: (action: CrapsAction) => void;
+  /** The app rolls the dice. With real dice the phone has no roll control (SPEC-CRAPS §13.3). */
+  virtual?: boolean;
   shakeThreshold?: number;
 }
 
@@ -46,6 +48,11 @@ function useStake(defaultAmount = 25): number {
 
 function fireRoll(act: (action: CrapsAction) => void): void {
   act({ kind: "roll" });
+}
+
+/** A tap on a chip picks up that bet: the number under it must not take it as a new one. */
+function stopPress(e: Event): void {
+  e.stopPropagation();
 }
 
 function BetMenuSheet({
@@ -63,8 +70,23 @@ function BetMenuSheet({
     { id: "hard", label: `Hard ${point}` },
   ];
 
+  // The menu opens under a finger that is still down. Lifting it can send a click here, which
+  // must neither close the menu nor choose from it: that takes a press of its own.
+  const pressed = useRef(false);
+
   return (
-    <div class="craps-player-sheet__backdrop" data-testid="bet-menu-sheet" onClick={onClose}>
+    <div
+      class="craps-player-sheet__backdrop"
+      data-testid="bet-menu-sheet"
+      onPointerDownCapture={() => {
+        pressed.current = true;
+      }}
+      onClickCapture={(e) => {
+        const fromKeyboard = e.detail === 0;
+        if (!pressed.current && !fromKeyboard) e.stopPropagation();
+      }}
+      onClick={onClose}
+    >
       <div
         class="craps-player-sheet__sheet"
         onClick={(e) => e.stopPropagation()}
@@ -153,12 +175,10 @@ function PlaceBox({
         data-testid={`place-box-${point}`}
         aria-disabled={disabled}
         aria-label={`Place ${point}${reason ? `, ${reason}` : ""}`}
-        onMouseDown={press.startPress}
-        onMouseUp={press.endPress}
-        onMouseLeave={press.cancelPress}
-        onTouchStart={press.startPress}
-        onTouchEnd={press.endPress}
-        onTouchCancel={press.cancelPress}
+        onPointerDown={press.startPress}
+        onPointerUp={press.endPress}
+        onPointerLeave={press.cancelPress}
+        onPointerCancel={press.cancelPress}
         onKeyDown={(e) => press.handleKeyDown(e as unknown as KeyboardEvent)}
       >
         <span class="craps-player-view__place-num">{point}</span>
@@ -174,6 +194,7 @@ function PlaceBox({
           <span
             class="craps-player-view__come-chip"
             data-testid={`come-chip-${point}`}
+            onPointerDown={stopPress}
             onClick={(e) => {
               e.stopPropagation();
               onSelectBet(comeBet.id);
@@ -186,6 +207,8 @@ function PlaceBox({
         {placeStake > 0 && !comeBet && (
           <span
             class="craps-player-view__place-chip"
+            data-testid={`place-chip-${point}`}
+            onPointerDown={stopPress}
             onClick={(e) => {
               e.stopPropagation();
               const bet = me.openBets.find(
@@ -307,6 +330,7 @@ export function PlayerView({
   place,
   remove,
   act,
+  virtual = false,
   shakeThreshold,
 }: PlayerViewProps) {
   const state = normalizeViewState(rawState, rules);
@@ -332,7 +356,7 @@ export function PlayerView({
 
   const handleRoll = useCallback(() => fireRoll(act), [act]);
 
-  useShakeToRoll(handleRoll, shooter, shakeThreshold);
+  useShakeToRoll(handleRoll, shooter && virtual, shakeThreshold);
 
   const handleRollClick = useCallback(async () => {
     await requestMotionPermission();
@@ -340,6 +364,28 @@ export function PlayerView({
   }, [handleRoll]);
 
   const actionLabels = Object.fromEntries(crapsPlayerActions.map((a) => [a.id, a.label]));
+
+  const shooterControls = shooter && (
+    <div class="craps-player-view__shooter" data-testid="shooter-controls">
+      {virtual && (
+        <button
+          type="button"
+          class="craps-player-view__roll-btn"
+          data-testid="shooter-roll"
+          onClick={handleRollClick}
+        >
+          ROLL
+        </button>
+      )}
+      <button
+        type="button"
+        data-testid="shooter-pass-dice"
+        onClick={() => act({ kind: "pass_dice" })}
+      >
+        {actionLabels.pass_dice}
+      </button>
+    </div>
+  );
 
   return (
     <div class="craps-player-view" data-testid="craps-player-view">
@@ -534,52 +580,38 @@ export function PlayerView({
         </div>
       </details>
 
-      {selectedBet && (
-        <div class="craps-player-view__working" data-testid="working-controls">
-          <button
-            type="button"
-            data-testid="working-toggle"
-            onClick={() => act({ kind: "toggle_working", betId: selectedBet.id })}
-          >
-            {actionLabels.toggle_working}
-          </button>
-          <button
-            type="button"
-            data-testid="working-press"
-            onClick={() => act({ kind: "press", betId: selectedBet.id })}
-          >
-            {actionLabels.press}
-          </button>
-          <button
-            type="button"
-            data-testid="working-take-down"
-            disabled={!canTakeDown(selectedBet, state)}
-            onClick={() => act({ kind: "take_down", betId: selectedBet.id })}
-          >
-            {actionLabels.take_down}
-          </button>
+      {(selectedBet || (shooter && virtual)) && (
+        <div class="craps-player-view__controls">
+          {selectedBet && (
+            <div class="craps-player-view__working" data-testid="working-controls">
+              <button
+                type="button"
+                data-testid="working-toggle"
+                onClick={() => act({ kind: "toggle_working", betId: selectedBet.id })}
+              >
+                {actionLabels.toggle_working}
+              </button>
+              <button
+                type="button"
+                data-testid="working-press"
+                onClick={() => act({ kind: "press", betId: selectedBet.id })}
+              >
+                {actionLabels.press}
+              </button>
+              <button
+                type="button"
+                data-testid="working-take-down"
+                disabled={!canTakeDown(selectedBet, state)}
+                onClick={() => act({ kind: "take_down", betId: selectedBet.id })}
+              >
+                {actionLabels.take_down}
+              </button>
+            </div>
+          )}
+          {virtual && shooterControls}
         </div>
       )}
-
-      {shooter && (
-        <div class="craps-player-view__shooter" data-testid="shooter-controls">
-          <button
-            type="button"
-            class="craps-player-view__roll-btn"
-            data-testid="shooter-roll"
-            onClick={handleRollClick}
-          >
-            ROLL
-          </button>
-          <button
-            type="button"
-            data-testid="shooter-pass-dice"
-            onClick={() => act({ kind: "pass_dice" })}
-          >
-            {actionLabels.pass_dice}
-          </button>
-        </div>
-      )}
+      {!virtual && shooterControls}
 
       <HistoryStrip rolls={state.shooter.rolls} />
       {state.lastRoll && (
