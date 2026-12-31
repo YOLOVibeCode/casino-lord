@@ -134,7 +134,7 @@ test("bets count when the dealer closes the betting and opens it again", async (
 });
 
 // The bet and the dealer's tap cross on the way, and neither has heard of the other yet.
-test("a bet that lands as the dealer closes the betting is on every screen", async ({
+test("bets that land as the dealer closes the betting are the same on every screen", async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -162,8 +162,12 @@ test("a bet that lands as the dealer closes the betting is on every screen", asy
       [testId, ms] as const,
     );
 
+  const bankroll = async (page: Page) =>
+    parseBankroll(await page.getByTestId("player-bankroll").getAttribute("aria-label"));
+
   await openBets(dealer);
-  for (let round = 1; round <= 3; round++) {
+  let paid = 0;
+  for (let round = 1; round <= 4; round++) {
     for (const player of [ana, ben]) {
       await expect(player.getByTestId("player-status-bar")).toContainText("BETS OPEN");
       await player.getByTestId("felt-zone-red").click();
@@ -173,14 +177,21 @@ test("a bet that lands as the dealer closes the betting is on every screen", asy
       tap(ben, "bet-slip-place", 10),
       tap(dealer, "betting-toggle-btn", 25 * round),
     ]);
-    await expect(dealer.getByTestId("betting-bar")).toContainText("RED 10 chips · 2 bets");
-    await expect(display.getByTestId("betting-strip")).toContainText("RED 10 (2)");
+    // The TV only listens, so it shows what the server took: a bet can still be too late.
+    const strip = display.getByTestId("betting-strip");
+    await expect(strip).toContainText("NO MORE BETS");
+    const [, red] = /RED (\d+) /.exec((await strip.textContent()) ?? "") ?? [];
+    await expect(dealer.getByTestId("betting-bar")).toContainText(`RED ${red} chips`);
     for (const player of [ana, ben]) {
-      await expect(player.getByTestId("felt-zone-red")).toContainText("Table: 10");
+      const zone = player.getByTestId("felt-zone-red");
+      if (red === "0") await expect(zone).not.toContainText("Table:");
+      else await expect(zone).toContainText(`Table: ${red}`);
     }
     await recordRoulettePocket(dealer, "32");
-    await waitForBankroll(ana, 500 + 5 * round);
-    await waitForBankroll(ben, 500 + 5 * round);
+    paid += Number(red);
+    await expect
+      .poll(async () => (await bankroll(ana)) + (await bankroll(ben)), { timeout: 10_000 })
+      .toBe(1000 + paid);
     await waitForNextBets(ana);
   }
 
