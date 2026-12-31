@@ -146,6 +146,78 @@ test("editing a roll pays the pass line as the right roll would have", async ({ 
   await closeSyncedSession(session);
 });
 
+// SPEC-CRAPS §5.3: a seven-out and the new shooter it starts are one action.
+test("a seven-out recorded by mistake is taken back with the shooter it started", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const session = await setupSyncedTable(browser, {
+    game: "craps",
+    withPlayers: true,
+    houseBank: true,
+    players: [
+      { name: "Ana", color: "#E53935" },
+      { name: "Ben", color: "#FB8C00" },
+    ],
+  });
+  const { dealer, display, players } = session;
+  const [ana, ben] = players;
+  if (!ana || !ben) throw new Error("expected two player pages");
+  const betsOpen = () =>
+    expect(ana.getByTestId("player-status-bar")).toContainText("BETS OPEN", { timeout: 15_000 });
+  const shooter = async (number: number, name: string, puck: string) => {
+    await expect(dealer.getByTestId("dealer-shell").locator("header").first()).toContainText(
+      `Shooter ${number}`,
+    );
+    await expect(dealer.getByTestId("dealer-shooter-name")).toContainText(name);
+    await expect(dealer.getByTestId("dealer-puck")).toContainText(puck);
+    await expect(display.getByTestId("display-shell")).toContainText(`Shooter ${number}`);
+  };
+
+  await openBets(dealer);
+  await ana.getByTestId("chip-denom-100").click();
+  await ana.getByTestId("bet-zone-pass").click();
+  await waitForBankroll(ana, 400);
+  await recordCrapsTotal(dealer, 8);
+  await betsOpen();
+  await dealer.getByTestId("seven-out-chip").click();
+  await shooter(2, "Ben", "OFF");
+  await betsOpen();
+
+  // Nobody has bet since, so Undo takes it back. It was a 5: the pass line is still up.
+  await dealer.getByTestId("undo-btn").click();
+  await dealer.getByTestId("undo-btn").click();
+  await shooter(1, "Ana", "8");
+  await recordCrapsTotal(dealer, 5);
+  await betsOpen();
+  await waitForBankroll(ana, 400);
+
+  // Again, and this time Ben has bet on the next round: Undo says to use History.
+  await dealer.getByTestId("seven-out-chip").click();
+  await shooter(2, "Ben", "OFF");
+  await betsOpen();
+  await ben.getByTestId("chip-denom-100").click();
+  await ben.getByTestId("bet-zone-field").click();
+  await waitForBankroll(ben, 400);
+  // Marked unavailable, which Playwright waits out; a tap still gets the reason.
+  await dealer.getByTestId("undo-btn").click({ force: true });
+  await expect(dealer.getByTestId("dealer-toast").last()).toContainText("in History");
+  await dealer.getByTestId("menu-btn").click();
+  await dealer.getByTestId("menu-history").click();
+  await expect(dealer.getByTestId("history-series-1")).toHaveText("Shooter 1");
+  await dealer.getByTestId("history-row-1-2").click();
+  await dealer.getByTestId("history-edit-btn").click();
+  // It was the 8, which pays the pass line. Ben's bet is still on the table.
+  await recordCrapsTotal(dealer, 8);
+  await shooter(1, "Ana", "OFF");
+  await waitForBankroll(ana, 600);
+  await waitForBankroll(ben, 400);
+  await recordCrapsTotal(dealer, 9);
+  await waitForBankroll(ben, 600);
+
+  await closeSyncedSession(session);
+});
+
 // A phone sends touch events and then mouse events for the same tap; a desktop browser doesn't.
 test("on a phone, one tap on a number is one bet, and a tap on the chip picks it up", async ({
   browser,
