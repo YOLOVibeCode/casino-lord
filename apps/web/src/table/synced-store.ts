@@ -4,6 +4,7 @@ import {
   getLastResult,
   replay,
   resolveEffectiveRules,
+  roundForRidingBets,
   stableStringify,
   type ComposedState,
   type GameId,
@@ -622,8 +623,8 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   };
 
   const record = (result: unknown, opts: { quick: boolean }): void => {
-    const composed = getComposed();
-    const envelope = buildResultEnvelope(composed, result, {
+    for (const event of roundForRidingBets(getComposed().platform, id)) sendPersistedEvent(event);
+    const envelope = buildResultEnvelope(getComposed(), result, {
       id: id(),
       now: now(),
       quick: opts.quick,

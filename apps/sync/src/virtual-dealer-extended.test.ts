@@ -243,6 +243,52 @@ describe("virtual dealer extended", () => {
     table.dealer.close();
   });
 
+  // SPEC.md §13.1: the next round opens a few seconds after a result. A shooter can be quicker.
+  it("a roll before the next round has opened still decides the bets that ride on", async () => {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url, {
+      game: "craps",
+      participation: { playerMode: "on", bank: "house", outcomeSource: "virtual" },
+      settings: { virtual: { diceTumbleMs: 10, revealDelayMs: 10 } },
+    });
+    const ana = await joinPlayerViaRest(server.url, code, {
+      name: "Ana",
+      color: PLAYER_COLORS[0]!,
+    });
+    const open = async (join: Record<string, unknown>) => {
+      const socket = connectClient(server.url);
+      await new Promise<void>((resolve) => socket.on("connect", () => resolve()));
+      socket.emit("message", { op: "join", code, ...join });
+      await waitForMessage(socket, (m) => m.op === "joined");
+      let sent = 0;
+      const send = (message: Record<string, unknown>) => {
+        const clientId = `${join.role as string}-${++sent}`;
+        socket.emit("message", { ...message, clientId });
+        return waitForMessage(socket, (m) => m.op === "ack" && m.clientId === clientId);
+      };
+      return { socket, send };
+    };
+    const dealer = await open({ role: "dealer", token: dealerToken });
+    const shooter = await open({ role: "player", token: ana.playerToken });
+    await dealer.send({ op: "event", event: { type: "BETS_OPENED", roundId: "r1" } });
+    // A fire bet rides on until the shooter sevens out, which the first roll can't do.
+    const stake = { amount: 25, declared: false, working: true, placedAt: "2026-01-01T00:00:00Z" };
+    const round = { roundId: "r1", originRoundId: "r1" };
+    const bet = { id: "b1", playerId: ana.playerId, type: "fire", ...round, ...stake };
+    await shooter.send({ op: "event", event: { type: "BET_PLACED", bet } });
+    await shooter.send({ op: "virtual", kind: "trigger" });
+    await shooter.send({ op: "virtual", kind: "trigger" });
+
+    const { rounds, settlements } = server.registry.get(code)!.getComposed().platform;
+    expect(rounds).toMatchObject([
+      { id: "r1", status: "settled" },
+      { id: expect.any(String), status: "settled" },
+    ]);
+    expect(settlements[rounds[1]!.id]).toMatchObject([{ betId: "b1" }]);
+    dealer.socket.close();
+    shooter.socket.close();
+  });
+
   it("leaves the betting open at a table where the dealer closes it", async () => {
     const table = await rouletteTable({
       virtual: { wheelSpinMs: 10, revealDelayMs: 10 },

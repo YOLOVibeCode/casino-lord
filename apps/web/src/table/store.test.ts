@@ -3,10 +3,49 @@ import { describe, expect, it } from "vitest";
 import { baccaratModule } from "@casino-lord/game-baccarat";
 import { DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import type { BaccaratState } from "@casino-lord/game-baccarat";
+import { crapsModule, DEFAULT_CRAPS_RULES } from "@casino-lord/game-craps";
 import { asUntypedModule } from "./module-types.js";
 import { composedStateFingerprint, createTableStore, reopenTableStore } from "./store.js";
 
 const baccarat = asUntypedModule(baccaratModule);
+
+describe("a result before the next round has opened", () => {
+  // SPEC.md §13.1: the next round opens a few seconds after a result. The dice can be quicker.
+  it("still decides the bets that ride on", () => {
+    let n = 0;
+    const store = createTableStore({
+      game: "craps",
+      module: asUntypedModule(crapsModule),
+      rules: DEFAULT_CRAPS_RULES,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+    });
+    const roll = (total: number) =>
+      store.record({ a: null, b: null, total, hard: null }, { quick: true });
+    const platform = () => store.getComposed().platform;
+    const player = { id: "p1", name: "Ana", color: "#f00", status: "active", joinedAt: "" };
+    store.emit({ type: "PLAYER_JOINED", player });
+    store.emit({ type: "BANK_ISSUED", playerId: "p1", amount: 500, reason: "buyin" });
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    const stake = { playerId: "p1", amount: 100, declared: false, working: true, placedAt: "" };
+    const bet = { id: "b1", type: "pass", roundId: "r1", originRoundId: "r1", ...stake };
+    store.emit({ type: "BET_PLACED", bet });
+    store.emit({ type: "BETS_CLOSED", roundId: "r1", by: "dealer" });
+
+    roll(6);
+    roll(5);
+    expect(platform().bankrolls.p1).toBe(400);
+    roll(6);
+    expect(platform().bankrolls.p1).toBe(600);
+    expect(platform().rounds.map((r) => r.status)).toEqual(["settled", "settled", "settled"]);
+
+    // Nothing rides on now, so a roll is only a roll.
+    roll(8);
+    expect(platform().rounds).toHaveLength(3);
+    expect(platform().bankrolls.p1).toBe(600);
+  });
+});
 
 describe("table store", () => {
   it("creates table with TABLE_CREATED and SERIES_STARTED", () => {

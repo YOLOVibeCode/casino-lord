@@ -4,6 +4,7 @@ import {
   getLastResult,
   replay,
   resolveEffectiveRules,
+  roundForRidingBets,
   stableStringify,
   tableCodeFrom,
   type ComposedState,
@@ -194,8 +195,8 @@ function buildStore(internals: StoreInternals): TableStore {
     if (isVirtual()) {
       return;
     }
-    const composed = getComposed();
-    const envelope = buildResultEnvelope(composed, result, {
+    for (const event of roundForRidingBets(getComposed().platform, id)) append(event);
+    const envelope = buildResultEnvelope(getComposed(), result, {
       id: id(),
       now: now(),
       quick: opts.quick,
