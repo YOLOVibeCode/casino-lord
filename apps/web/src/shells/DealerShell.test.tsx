@@ -8,6 +8,7 @@ import { LocationProvider } from "preact-iso";
 import { DEFAULT_TABLE_SETTINGS, type TableEvent } from "@casino-lord/core";
 import { createStubModule, STUB_RULES } from "@casino-lord/core/testing";
 import { crapsModule, DEFAULT_CRAPS_RULES } from "@casino-lord/game-craps";
+import { DEFAULT_ROULETTE_RULES, rouletteModule } from "@casino-lord/game-roulette";
 import { baccaratModule, DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { asUntypedModule } from "../table/module-types.js";
 import { DEFAULT_DEVICE_SETTINGS } from "../settings/device-settings.js";
@@ -341,6 +342,47 @@ describe("DealerShell", () => {
     fireEvent.pointerDown(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
     fireEvent.pointerUp(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
     expect(rounds()).toEqual([[id, "settled"]]);
+  });
+
+  // SPEC.md §13.1: the next round opens after the result, by itself or by the dealer.
+  it("opens no betting while the app plays a hand", async () => {
+    const module = asUntypedModule(rouletteModule);
+    const store = createTableStore({
+      game: "roulette",
+      module,
+      rules: DEFAULT_ROULETTE_RULES,
+      rng: () => 0,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "virtual" },
+    });
+    const virtual = { ...store.getComposed().platform.settings.virtual, wheelSpinMs: 5_000 };
+    store.emit({ type: "SETTINGS_CHANGED", patch: { virtual } });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_ROULETTE_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const statuses = () => store.getComposed().platform.rounds.map((r) => r.status);
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    fireEvent.click(screen.getByTestId("deal-btn"));
+    await wait(1_000);
+    expect(statuses()).toEqual(["closed"]);
+    fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    expect(statuses()).toEqual(["closed"]);
+    expect(screen.getByTestId("dealer-toast").textContent).toContain("after this spin");
+    await wait(5_000);
+    expect(statuses()).toEqual(["settled"]);
+
+    // The dealer spins again before the next round has opened by itself: it waits for that spin.
+    fireEvent.click(screen.getByTestId("deal-btn"));
+    await wait(4_500);
+    expect(statuses()).toEqual(["settled"]);
+    await wait(4_500);
+    expect(store.events.filter((e) => e.type === "RESULT_RECORDED")).toHaveLength(2);
+    expect(statuses()).toEqual(["settled", "open"]);
   });
 
   it("goes on opening rounds after one was undone with the next already open", () => {

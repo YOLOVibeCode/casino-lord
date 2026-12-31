@@ -182,6 +182,11 @@ function buildStore(internals: StoreInternals): TableStore {
     if (isVirtual() && isMixedSeriesEvent(body)) {
       return;
     }
+    // Nobody bets on a hand that is being played: betting opens after its result (SPEC.md §13.1).
+    const handInPlay = virtualDealer?.dealing || virtualDealer?.awaiting === "action";
+    if (body.type === "BETS_OPENED" && isVirtual() && handInPlay) {
+      return;
+    }
     append(body);
   };
 

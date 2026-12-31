@@ -1,4 +1,4 @@
-import { normalizeTableCode, type TableEvent } from "@casino-lord/core";
+import { getCurrentRound, normalizeTableCode, type TableEvent } from "@casino-lord/core";
 import type { Server, Socket } from "socket.io";
 import type { Config } from "../config.js";
 import { getModule } from "../modules.js";
@@ -448,6 +448,22 @@ export function attachWebSocket(io: Server, options: WsHandlerOptions): void {
           return;
         }
 
+        // Nobody bets on a hand that is being played: betting opens after its result
+        // (SPEC.md §13.1).
+        const hand = registry.getVirtualDealer(st.code);
+        if (
+          st.role === "dealer" &&
+          eventType === "BETS_OPENED" &&
+          (hand?.dealing || hand?.awaiting === "action")
+        ) {
+          socket.emit("message", {
+            op: "reject",
+            clientId: parsed.data.clientId,
+            reason: "DEALING",
+          });
+          return;
+        }
+
         if (st.role === "dealer" && eventType === "SERIES_STARTED") {
           if ("commit" in rawEvent && rawEvent.commit !== undefined) {
             socket.emit("message", {
@@ -613,6 +629,10 @@ export function attachWebSocket(io: Server, options: WsHandlerOptions): void {
           return;
         }
         if (liveTable.settings.virtual.autoTrigger !== true) {
+          return;
+        }
+        // The dealer has opened the betting again; closing it starts the wait anew.
+        if (getCurrentRound(liveTable.getComposed().platform)?.status === "open") {
           return;
         }
         const request = resolveVirtualRequest("trigger", liveModule, undefined, undefined);

@@ -360,6 +360,8 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     joined = true;
     readOnly = false;
     rejectReason = null;
+    // A deal that was under way when the connection was lost may never have finished.
+    virtualPending = null;
     clearOfflineTimer();
     setConnectionState("connected");
 

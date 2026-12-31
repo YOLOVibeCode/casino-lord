@@ -124,7 +124,7 @@ If your phone sleeps or you close the page, open the same link again in the same
 
 ### Let the app deal
 
-No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. In craps the shooter rolls from their own phone, by tapping **ROLL** or shaking it. In blackjack each player plays their own hand with **Hit**, **Stand**, **Double**, **Split** and **Surrender**.
+No cards or dice? Choose **Virtual** under Outcome when you create the table. The dealer then has one button: **DEAL**, **SPIN** or **ROLL**. It closes the betting too, and the next round opens after the result. In craps the shooter rolls from their own phone, by tapping **ROLL** or shaking it. In blackjack each player plays their own hand with **Hit**, **Stand**, **Double**, **Split** and **Surrender**.
 
 Every virtual shoe or session can be checked afterwards on the [Verify page](https://casinonight.app/verify): the app locks in its random numbers before the first bet, and shows them when the shoe or session ends.
 

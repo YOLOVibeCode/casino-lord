@@ -194,6 +194,82 @@ describe("virtual dealer extended", () => {
     otherClient.close();
   });
 
+  /** A virtual roulette table with a dealer connected, and the messages it takes to play. */
+  async function rouletteTable(settings: Record<string, unknown>) {
+    const server = await boot();
+    const { code, dealerToken } = await createTableViaRest(server.url, {
+      game: "roulette",
+      participation: { playerMode: "on", bank: "house", outcomeSource: "virtual" },
+      settings,
+    });
+    const dealer = connectClient(server.url);
+    await new Promise<void>((resolve) => dealer.on("connect", () => resolve()));
+    dealer.emit("message", { op: "join", code, role: "dealer", token: dealerToken });
+    await waitForMessage(dealer, (m) => m.op === "joined");
+    let sent = 0;
+    const send = (message: Record<string, unknown>) => {
+      const clientId = `m${++sent}`;
+      dealer.emit("message", { ...message, clientId });
+      return waitForMessage(
+        dealer,
+        (m) => (m.op === "ack" || m.op === "reject") && m.clientId === clientId,
+      );
+    };
+    return {
+      dealer,
+      open: (roundId: string) => send({ op: "event", event: { type: "BETS_OPENED", roundId } }),
+      close: (roundId: string) =>
+        send({ op: "event", event: { type: "BETS_CLOSED", roundId, by: "dealer" } }),
+      spin: () => send({ op: "virtual", kind: "trigger" }),
+      rounds: () => server.registry.get(code)!.getComposed().platform.rounds,
+      results: () =>
+        server.registry.get(code)!.allEvents.filter((e) => e.type === "RESULT_RECORDED"),
+    };
+  }
+
+  // SPEC.md §9.1: betting closes when the dealer requests a virtual deal or roll.
+  it("a spin closes the betting, and it can't open again until the result", async () => {
+    const table = await rouletteTable({ virtual: { wheelSpinMs: 150, revealDelayMs: 10 } });
+    await table.open("r1");
+    const spin = table.spin();
+    const during = await table.open("r1");
+    expect(during).toMatchObject({ op: "reject", reason: "DEALING" });
+    expect(table.rounds()).toMatchObject([{ id: "r1", status: "closed" }]);
+
+    await spin;
+    expect(table.results()).toMatchObject([{ result: { roundId: "r1" } }]);
+    expect(table.rounds()).toMatchObject([{ id: "r1", status: "settled" }]);
+    expect(await table.open("r2")).toMatchObject({ op: "ack" });
+    table.dealer.close();
+  });
+
+  it("leaves the betting open at a table where the dealer closes it", async () => {
+    const table = await rouletteTable({
+      virtual: { wheelSpinMs: 10, revealDelayMs: 10 },
+      betting: { autoOpenDelayMs: 0, betTimerSec: 0, autoCloseOnEntry: false },
+    });
+    await table.open("r1");
+    await table.spin();
+    expect(table.rounds()).toMatchObject([{ id: "r1", status: "open" }]);
+    table.dealer.close();
+  });
+
+  it("doesn't spin by itself when the dealer has opened the betting again", async () => {
+    const table = await rouletteTable({
+      virtual: { autoTrigger: true, wheelSpinMs: 10, revealDelayMs: 10 },
+      betting: { autoOpenDelayMs: 80, betTimerSec: 0, autoCloseOnEntry: true },
+    });
+    await table.open("r1");
+    await table.close("r1");
+    await table.open("r1");
+    await new Promise((r) => setTimeout(r, 200));
+    expect(table.results()).toHaveLength(0);
+    await table.close("r1");
+    await new Promise((r) => setTimeout(r, 200));
+    expect(table.results()).toMatchObject([{ result: { roundId: "r1" } }]);
+    table.dealer.close();
+  });
+
   it("autoTrigger fires on BETS_CLOSED for virtual tables only", async () => {
     const server = await boot();
     const { code, dealerToken } = await createTableViaRest(server.url, {

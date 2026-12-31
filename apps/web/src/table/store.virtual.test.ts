@@ -73,6 +73,27 @@ describe("virtual solo table store", () => {
     expect(store.getVirtualStatus?.()?.awaiting).toBeDefined();
   });
 
+  // SPEC.md §9.1: betting closes when the dealer requests a virtual deal.
+  it("a deal closes the betting, and it can't open again until the hand is over", async () => {
+    const participation = { ...virtualParticipation, playerMode: "on", bank: "house" } as const;
+    const store = createTableStore({ ...virtualStoreOptions, participation });
+    const rounds = () => store.getComposed().platform.rounds;
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    store.sendVirtual("trigger");
+    expect(rounds()).toMatchObject([{ id: "r1", status: "closed" }]);
+    store.emit({ type: "BETS_OPENED", roundId: "r1" });
+    expect(rounds()).toMatchObject([{ id: "r1", status: "closed" }]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const result = store.events.find((e) => e.type === "RESULT_RECORDED");
+    expect(rounds()).toMatchObject([{ id: "r1", status: "settled" }]);
+    expect(result).toMatchObject({ result: { roundId: "r1" } });
+
+    store.emit({ type: "BETS_OPENED", roundId: "r2" });
+    expect(rounds().at(-1)).toMatchObject({ id: "r2", status: "open" });
+  });
+
   it("physical table rejects sendVirtual and record stays physical", async () => {
     let n = 0;
     const store = createTableStore({

@@ -671,7 +671,11 @@ export function DealerShell({
           countdownSec={betting.countdownSec}
           onToggle={() => {
             if (betting.round?.status === "open") betting.closeBets();
-            else betting.openBets();
+            else if (betting.handInPlay()) {
+              toast.info(`Betting opens after this ${module.resultLabel.toLowerCase()}.`, {
+                testId: "dealer-toast",
+              });
+            } else betting.openBets();
           }}
         />
       )}

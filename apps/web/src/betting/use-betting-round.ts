@@ -58,6 +58,14 @@ export function useBettingRound({
     countdownInterval.current = null;
   }, [clock]);
 
+  /** The app is dealing, or waits for a player to act: betting opens when the hand is over. */
+  const handInPlay = useCallback(
+    () =>
+      (store.getVirtualPending?.() ?? null) !== null ||
+      store.getVirtualStatus?.()?.awaiting === "action",
+    [store],
+  );
+
   const openBets = useCallback(() => {
     const current = getCurrentRound(store.getComposed().platform);
     if (current?.status === "open") return;
@@ -99,13 +107,25 @@ export function useBettingRound({
 
     if (bettingSettings.autoOpenDelayMs <= 0) return;
     if (autoOpenTimer.current) clock.clearTimeout(autoOpenTimer.current);
-    autoOpenTimer.current = clock.setTimeout(() => {
+    const openNext = (): void => {
       // An undone result leaves its round waiting for the right one: betting opens after that.
       const last = store.getComposed().platform.rounds.at(-1);
       if (last && last.status !== "settled") return;
+      if (handInPlay()) {
+        autoOpenTimer.current = clock.setTimeout(openNext, bettingSettings.autoOpenDelayMs);
+        return;
+      }
       openBets();
-    }, bettingSettings.autoOpenDelayMs);
-  }, [bettingSettings.autoOpenDelayMs, clock, composed.platform.rounds, openBets, store]);
+    };
+    autoOpenTimer.current = clock.setTimeout(openNext, bettingSettings.autoOpenDelayMs);
+  }, [
+    bettingSettings.autoOpenDelayMs,
+    clock,
+    composed.platform.rounds,
+    handInPlay,
+    openBets,
+    store,
+  ]);
 
   useEffect(() => {
     if (!round || round.status !== "open" || !round.closesAt) return;
@@ -138,6 +158,7 @@ export function useBettingRound({
   return {
     round,
     closedRound,
+    handInPlay,
     openBets,
     closeBets: () => closeBets("dealer"),
     onDealerEntry,
