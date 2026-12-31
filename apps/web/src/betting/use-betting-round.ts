@@ -59,8 +59,10 @@ export function useBettingRound({
   }, [clock]);
 
   const openBets = useCallback(() => {
-    if (round?.status === "open") return;
-    const roundId = newRoundId();
+    const current = getCurrentRound(store.getComposed().platform);
+    if (current?.status === "open") return;
+    // Opened again before the result, it is still the same round, with the bets made so far.
+    const roundId = current?.id ?? newRoundId();
     const betTimerSec = bettingSettings.betTimerSec;
     const closesAt =
       betTimerSec > 0 ? new Date(clock.nowMs() + betTimerSec * 1000).toISOString() : undefined;
@@ -69,7 +71,7 @@ export function useBettingRound({
       roundId,
       ...(closesAt !== undefined ? { closesAt } : {}),
     });
-  }, [bettingSettings.betTimerSec, clock, newRoundId, round?.status, store]);
+  }, [bettingSettings.betTimerSec, clock, newRoundId, store]);
 
   const closeBets = useCallback(
     (by: "dealer" | "timer" | "auto") => {

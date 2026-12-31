@@ -310,6 +310,39 @@ describe("DealerShell", () => {
     expect(statuses()).toEqual(["settled", "settled", "open"]);
   });
 
+  it("keeps the bets that are up when the dealer opens the betting again", () => {
+    let n = 0;
+    const module = asUntypedModule(baccaratModule);
+    const store = createTableStore({
+      game: "baccarat",
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      rng: () => 0,
+      now: () => new Date(Date.UTC(2026, 0, 1, 0, 0, ++n)).toISOString(),
+      id: () => `id-${++n}`,
+      participation: { playerMode: "on", bank: "house", outcomeSource: "physical" },
+    });
+    renderDealerShell({
+      store,
+      module,
+      rules: DEFAULT_BACCARAT_RULES,
+      deviceSettings: DEFAULT_DEVICE_SETTINGS,
+      onDeviceSettingsChange: () => {},
+    });
+    const toggle = () => fireEvent.click(screen.getByTestId("betting-toggle-btn"));
+    const rounds = () => store.getComposed().platform.rounds.map((r) => [r.id, r.status]);
+
+    toggle();
+    const [[id]] = rounds() as [[string, string]];
+    toggle();
+    expect(rounds()).toEqual([[id, "closed"]]);
+    toggle();
+    expect(rounds()).toEqual([[id, "open"]]);
+    fireEvent.pointerDown(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
+    fireEvent.pointerUp(screen.getByTestId("outcome-chip-P"), { pointerId: 1 });
+    expect(rounds()).toEqual([[id, "settled"]]);
+  });
+
   it("goes on opening rounds after one was undone with the next already open", () => {
     let n = 0;
     const module = asUntypedModule(baccaratModule);

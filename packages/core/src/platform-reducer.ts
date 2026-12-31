@@ -294,16 +294,19 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
     }
 
     case "BETS_OPENED": {
+      // Opened again before its result, a round goes on, with the bets made so far.
+      const closed = state.rounds.find((r) => r.id === event.roundId);
+      if (closed && closed.status !== "closed") return state;
       const round = {
         id: event.roundId,
         status: "open" as const,
-        openedAt: event.at,
+        openedAt: closed?.openedAt ?? event.at,
         ...(event.closesAt !== undefined ? { closesAt: event.closesAt } : {}),
       };
       return {
         ...state,
         bets: carryBets(state, event.roundId),
-        rounds: [...state.rounds, round],
+        rounds: [...state.rounds.filter((r) => r !== closed), round],
       };
     }
 

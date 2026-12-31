@@ -123,6 +123,11 @@ function applyCommand(sim: SimState, cmd: Command): SimState {
       });
     }
     case 2: {
+      if (sim.roundStatus === "closed" && sim.roundId) {
+        // Opened again before its result: the same round.
+        sim.roundStatus = "open";
+        return pushEvent(sim, { type: "BETS_OPENED", roundId: sim.roundId });
+      }
       if (sim.roundStatus !== "none" && sim.roundStatus !== "settled") return sim;
       const roundId = `r${sim.seq}`;
       sim.roundId = roundId;

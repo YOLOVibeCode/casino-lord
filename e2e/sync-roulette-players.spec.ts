@@ -92,6 +92,40 @@ test("numbers and dozens cost their stake, win or lose", async ({ browser }) => 
   await closeSyncedSession(session);
 });
 
+test("bets count when the dealer closes the betting and opens it again", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const session = await setupSyncedTable(browser, {
+    game: "roulette",
+    withPlayers: true,
+    houseBank: true,
+    players: [
+      { name: "Ana", color: "#E53935" },
+      { name: "Ben", color: "#FB8C00" },
+    ],
+  });
+  const { dealer, players } = session;
+  const [ana, ben] = players;
+  if (!ana || !ben) throw new Error("expected two player pages");
+
+  await openBets(dealer);
+  await placeFeltBet(ana, "felt-zone-red");
+  await waitForBankroll(ana, 400);
+  await closeBetsIfOpen(dealer);
+
+  // Ben asks for a moment longer.
+  await openBets(dealer);
+  await placeFeltBet(ben, "felt-zone-red");
+  await waitForBankroll(ben, 400);
+  await expect(dealer.getByTestId("betting-bar")).toContainText("2 bets");
+  await closeBetsIfOpen(dealer);
+
+  await recordRoulettePocket(dealer, "32");
+  await waitForBankroll(ana, 600);
+  await waitForBankroll(ben, 600);
+
+  await closeSyncedSession(session);
+});
+
 test("a deleted spin gives back its bets and leaves the round in play alone", async ({
   browser,
 }) => {

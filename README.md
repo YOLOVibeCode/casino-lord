@@ -62,7 +62,7 @@ There are three kinds of screen, and they all follow the same table:
 | Craps | The two dice, then **CONFIRM**. **Total mode** records a total with one tap, and **Seven Out** records a seven. After a seven-out the app starts the next shooter. |
 | Blackjack | A seat, then how it did: **WIN**, **LOSE**, **PUSH**, **BJ** (blackjack), **BUST** or **SURR** (surrender). Do that for every seat with a bet, enter the dealer's cards, then **CONFIRM**. |
 
-If betting is still open when you enter a result, the app closes it first.
+If betting is still open when you enter a result, the app closes it first. Closed it too soon? Tap **OPEN BETS** again before you enter the result. The bets already made stay on the table.
 
 In blackjack, the dealer's total alone (17 to 21, **BJ** or **BUST**) is enough when nobody is betting. Once players have bets, the app asks how each of their seats did, so it knows who to pay.
 
