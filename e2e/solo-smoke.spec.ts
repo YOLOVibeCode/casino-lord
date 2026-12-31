@@ -64,6 +64,8 @@ test.describe("solo smoke", () => {
     await startFreshSolo(page, "roulette");
     await page.getByTestId("local-players-toggle").click();
     await openBets(page);
+    const strip = page.getByTestId("betting-strip");
+    const whileOpen = (await strip.boundingBox())!.height;
     await page.getByTestId("betting-toggle-btn").click();
     const callout = page.locator('[data-style="callout"]');
     await expect(callout).toBeVisible();
@@ -74,7 +76,9 @@ test.describe("solo smoke", () => {
     expect(Math.round(effect!.x)).toBe(Math.round(board!.x));
     expect(Math.round(effect!.width)).toBe(Math.round(board!.width));
     await expect(callout).toHaveCount(0, { timeout: 5_000 });
-    await expect(page.getByTestId("betting-strip")).toContainText("NO MORE BETS");
+    // The sign lights up in its place: a higher strip would make the board jump.
+    await expect(strip).toContainText("NO MORE BETS");
+    expect((await strip.boundingBox())!.height).toBe(whileOpen);
   });
 
   test("a local player takes a seat at blackjack and bets", async ({ page }) => {
