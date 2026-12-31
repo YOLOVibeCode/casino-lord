@@ -20,6 +20,11 @@ export interface StoredTable {
   game: GameId;
   events: TableEvent[];
   updatedAt: string;
+  /**
+   * For an online table: these are the server's events and no others, so its log can be taken up
+   * from the last one. Logs saved before this was written could have lost some.
+   */
+  fromServer?: boolean;
 }
 
 export function openDb(): Promise<IDBDatabase> {
@@ -86,6 +91,7 @@ export async function saveTableEvents(
   code: string,
   game: GameId,
   events: TableEvent[],
+  { fromServer = false } = {},
 ): Promise<void> {
   const persisted = events.filter(isPersistedEvent);
   const record: StoredTable = {
@@ -93,6 +99,7 @@ export async function saveTableEvents(
     game,
     events: persisted,
     updatedAt: new Date().toISOString(),
+    ...(fromServer ? { fromServer } : {}),
   };
   const db = await openDb();
   return new Promise((resolve, reject) => {

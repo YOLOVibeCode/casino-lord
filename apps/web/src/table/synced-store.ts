@@ -4,6 +4,7 @@ import {
   getLastResult,
   replay,
   resolveEffectiveRules,
+  stableStringify,
   type ComposedState,
   type GameId,
   type ResultEnvelope,
@@ -20,7 +21,7 @@ import { SYNC_JOIN_TIMEOUT } from "../sync/error-copy.js";
 import { getGame } from "./games.js";
 import { buildTableMeta } from "./meta.js";
 import type { UntypedGameModule } from "./module-types.js";
-import { enqueueOfflineEvent, peekOfflineQueue, shiftOfflineQueue } from "./offline-queue.js";
+import { enqueueOfflineEvent, peekOfflineQueue, removeOfflineEvent } from "./offline-queue.js";
 import { loadTable, saveTableEvents } from "./persistence.js";
 import type {
   ConnectionState,
@@ -42,9 +43,22 @@ type TableEventInput = { type: TableEventType } & Record<string, unknown>;
  */
 const OFFLINE_SEND_GAP_MS = 100;
 
-interface PendingEmit {
-  clientId: string;
-  eventIndex: number;
+/** An event of ours that isn't in the server's log yet, as far as we know. */
+interface PendingEvent {
+  body: TableEventInput;
+  at: string;
+  /** The last event of the server's when we made this one: in its log, this comes after it. */
+  after: number;
+  /** Given to this connection. A new connection gets it again; the server takes it once. */
+  sent: boolean;
+  /** Also kept on this device, because it was made offline. */
+  saved: boolean;
+  /** Its number in the server's log, once acknowledged. The event itself is right behind. */
+  seq?: number;
+}
+
+function isSameEvent(event: TableEvent, body: TableEventInput): boolean {
+  return stableStringify({ ...event, seq: undefined, at: undefined }) === stableStringify(body);
 }
 
 export interface CreateSyncedStoreOptions {
@@ -77,24 +91,6 @@ function defaultNow(): string {
 
 function defaultId(): string {
   return randomId();
-}
-
-function waitUntil(fn: () => boolean, timeoutMs: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const start = Date.now();
-    const tick = (): void => {
-      if (fn()) {
-        resolve();
-        return;
-      }
-      if (Date.now() - start >= timeoutMs) {
-        reject(new Error("timeout"));
-        return;
-      }
-      setTimeout(tick, 20);
-    };
-    tick();
-  });
 }
 
 const testSockets = new WeakMap<SyncStore, Socket>();
@@ -143,8 +139,16 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   let rules: unknown = rulesExplicit ? options.rules : module.defaultRules;
 
   const listeners = new Set<Listener>();
+  /**
+   * The server's log, which alone decides what happened and in which order. Taps cross on the
+   * way: while ours is travelling, somebody else's can take the number we would have given it.
+   */
+  const confirmed: TableEvent[] = [];
+  let confirmedSeq = 0;
+  /** Ours that aren't in it yet, by client id, in the order we made them. */
+  const pending = new Map<string, PendingEvent>();
+  /** What the screens show: the server's log, and ours after it until they are in it. */
   const events: TableEvent[] = [];
-  let latestSeq = 0;
   let joined = false;
   let readOnly = false;
   let rejectReason: string | null = null;
@@ -152,20 +156,17 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   let presence: SyncPresence = { dealers: 0, displays: 0, players: [] };
   let playerId: string | null = options.playerId ?? null;
   let pendingPlayers: PendingPlayerEntry[] = [];
-  const pending = new Map<string, PendingEmit>();
   let offlineTimer: ReturnType<typeof setTimeout> | null = null;
-  let flushing = false;
+  let sending = false;
   let liveInput: TableEvent | null = null;
   let virtualStatus: VirtualStatus | null = null;
   let virtualPending: VirtualPendingState | null = null;
   let lastResultAtMs = 0;
 
   let cachedComposed: ComposedState<unknown> | null = null;
-  let composedCacheKey = "";
 
   const invalidateComposedCache = (): void => {
     cachedComposed = null;
-    composedCacheKey = "";
   };
 
   const applyModuleForGame = (next: GameId): void => {
@@ -205,145 +206,122 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   };
 
   const persist = (): void => {
-    void saveTableEvents(code, game, events);
+    void saveTableEvents(code, game, confirmed, { fromServer: true });
   };
 
-  const recomputeLatestSeq = (): void => {
-    latestSeq = events.reduce((max, e) => Math.max(max, e.seq), 0);
-  };
+  const latestSeq = (): number => confirmedSeq + pending.size;
 
-  const applyServerEvents = (incoming: TableEvent[], replace = false): void => {
+  /** Puts the two parts together again after either has changed. */
+  const refreshEvents = (): void => {
     invalidateComposedCache();
-    if (replace) {
-      events.length = 0;
-      latestSeq = 0;
+    events.length = 0;
+    for (const event of confirmed) events.push(event);
+    let seq = confirmedSeq;
+    for (const own of pending.values()) {
+      seq += 1;
+      events.push({ seq, at: own.at, ...own.body } as TableEvent);
     }
-    for (const event of incoming) {
-      if (event.seq <= latestSeq) continue;
-      if (event.seq !== latestSeq + 1) {
-        socket.emit("message", { op: "resync", sinceSeq: latestSeq });
+  };
+
+  const forgetPending = (clientId: string): void => {
+    if (pending.get(clientId)?.saved) void removeOfflineEvent(code, clientId);
+    pending.delete(clientId);
+  };
+
+  /** Takes an event into the log. If it is one of ours, it is no longer pending. */
+  const confirm = (event: TableEvent): void => {
+    confirmed.push(event);
+    confirmedSeq = event.seq;
+    for (const [clientId, own] of pending) {
+      const isOwn =
+        own.seq !== undefined
+          ? own.seq === event.seq
+          : event.seq > own.after && isSameEvent(event, own.body);
+      if (isOwn) {
+        forgetPending(clientId);
         return;
       }
-      events.push(event);
-      latestSeq = event.seq;
     }
-    persist();
-    notify();
+  };
+
+  /**
+   * Takes in the server's reply to a join. Its numbers can have gaps, where it had live input
+   * that it doesn't keep; nothing is missing.
+   */
+  const applyServerLog = (incoming: TableEvent[], seq: number, replace: boolean): void => {
+    if (replace) {
+      confirmed.length = 0;
+      confirmedSeq = 0;
+    }
+    for (const event of incoming) {
+      if (event.seq > confirmedSeq) confirm(event);
+    }
+    confirmedSeq = Math.max(confirmedSeq, seq);
   };
 
   const applyIncomingEvent = (event: TableEvent): void => {
-    if (event.seq <= latestSeq) return;
-    if (event.seq !== latestSeq + 1) {
-      socket.emit("message", { op: "resync", sinceSeq: latestSeq });
+    if (event.seq <= confirmedSeq) return;
+    if (event.seq !== confirmedSeq + 1) {
+      socket.emit("message", { op: "resync", sinceSeq: confirmedSeq });
       return;
     }
-    invalidateComposedCache();
-    events.push(event);
-    latestSeq = event.seq;
+    confirm(event);
+    refreshEvents();
     persist();
     notify();
   };
 
-  const rollbackPending = (clientId: string): void => {
-    invalidateComposedCache();
-    const p = pending.get(clientId);
-    if (!p) return;
-    events.splice(p.eventIndex, 1);
-    pending.delete(clientId);
-    for (const [cid, info] of pending) {
-      if (info.eventIndex > p.eventIndex) {
-        pending.set(cid, { ...info, eventIndex: info.eventIndex - 1 });
-      }
-    }
-    recomputeLatestSeq();
+  const handleAck = (clientId: string, seq: number): void => {
+    const own = pending.get(clientId);
+    if (!own) return;
+    own.seq = seq;
+    // Usually the event comes next. The server can also have had it already.
+    if (seq > confirmedSeq) return;
+    forgetPending(clientId);
+    refreshEvents();
     notify();
   };
 
-  const applyOptimistic = (body: TableEventInput, clientId: string): void => {
-    invalidateComposedCache();
-    const event = { seq: latestSeq + 1, at: now(), ...body } as TableEvent;
-    events.push(event);
-    latestSeq = event.seq;
-    pending.set(clientId, { clientId, eventIndex: events.length - 1 });
-    notify();
-  };
+  const isOnline = (): boolean => joined && connectionState === "connected";
 
-  const confirmPending = (clientId: string, seq: number): void => {
-    invalidateComposedCache();
-    const p = pending.get(clientId);
-    if (!p) return;
-    const event = events[p.eventIndex];
-    if (event) {
-      (event as { seq: number }).seq = seq;
-      latestSeq = Math.max(latestSeq, seq);
-    }
-    pending.delete(clientId);
-    persist();
-    notify();
-  };
-
-  const isOnline = (): boolean => joined && connectionState === "connected" && !flushing;
-
-  const sendPersistedEvent = async (body: TableEventInput): Promise<void> => {
-    if (role === "display" || readOnly) return;
-    if (role === "dealer" && readOnly) return;
-
-    rejectReason = null;
-    const clientId = newClientId();
-    applyOptimistic(body, clientId);
-
-    if (!isOnline()) {
-      if (role === "player") {
-        rollbackPending(clientId);
-        setReject("OFFLINE");
-        return;
-      }
-      await enqueueOfflineEvent(code, { clientId, event: body });
-      persist();
-      return;
-    }
-
-    socket.emit("message", { op: "event", clientId, event: body });
-  };
-
-  const flushOfflineQueue = async (): Promise<void> => {
-    if (role !== "dealer" || readOnly || flushing || !joined) return;
-    flushing = true;
+  /** Sends what waits, in order; what was made offline at a pace the server accepts. */
+  const sendPending = async (): Promise<void> => {
+    if (sending) return;
+    sending = true;
     try {
-      let item = (await peekOfflineQueue(code))[0];
-      while (item && joined && connectionState === "connected") {
-        if (!pending.has(item.clientId)) {
-          await shiftOfflineQueue(code);
-          item = (await peekOfflineQueue(code))[0];
-          continue;
-        }
-
-        socket.emit("message", {
-          op: "event",
-          clientId: item.clientId,
-          event: item.event,
-        });
-
-        try {
-          await waitUntil(() => !pending.has(item!.clientId), 5000);
-        } catch {
-          break;
-        }
-
-        if (pending.has(item.clientId)) break;
-
-        await shiftOfflineQueue(code);
-        item = (await peekOfflineQueue(code))[0];
-        if (item) await new Promise((resolve) => setTimeout(resolve, OFFLINE_SEND_GAP_MS));
+      while (isOnline() && !readOnly) {
+        const next = [...pending].find(([, own]) => !own.sent);
+        if (!next) break;
+        const [clientId, own] = next;
+        own.sent = true;
+        socket.emit("message", { op: "event", clientId, event: own.body });
+        if (own.saved) await new Promise((resolve) => setTimeout(resolve, OFFLINE_SEND_GAP_MS));
       }
     } finally {
-      flushing = false;
+      sending = false;
     }
+  };
+
+  const sendPersistedEvent = (body: TableEventInput): void => {
+    if (role === "display" || readOnly) return;
+    rejectReason = null;
+    const saved = !isOnline();
+    if (saved && role === "player") {
+      setReject("OFFLINE");
+      return;
+    }
+    const clientId = newClientId();
+    const after = confirmedSeq;
+    pending.set(clientId, { body, at: now(), after, sent: false, saved });
+    refreshEvents();
+    notify();
+    if (saved) void enqueueOfflineEvent(code, { clientId, event: body, after });
+    void sendPending();
   };
 
   const sendJoin = (takeoverJoin = false): void => {
     joined = false;
-    const sinceSeq = events.reduce((max, e) => Math.max(max, e.seq), 0);
+    const sinceSeq = confirmedSeq;
     const payload: Record<string, unknown> = {
       op: "join",
       code,
@@ -369,13 +347,10 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
       applyModuleForGame(msg.game as GameId);
     }
 
-    if (Array.isArray(msg.snapshot)) {
-      applyServerEvents(msg.snapshot as TableEvent[], true);
-    } else if (Array.isArray(msg.events)) {
-      applyServerEvents(msg.events as TableEvent[]);
-    }
-
-    if (typeof msg.seq === "number") latestSeq = Math.max(latestSeq, msg.seq);
+    const whole = Array.isArray(msg.snapshot);
+    const incoming = (whole ? msg.snapshot : msg.events) as TableEvent[] | undefined;
+    applyServerLog(incoming ?? [], typeof msg.seq === "number" ? msg.seq : 0, whole);
+    refreshEvents();
 
     if (typeof msg.playerId === "string") {
       playerId = msg.playerId;
@@ -399,7 +374,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
         type: "LIVE_INPUT",
         payload: msg.live,
         source: "dealer",
-        seq: latestSeq + 1,
+        seq: latestSeq() + 1,
         at: now(),
       };
     }
@@ -415,8 +390,8 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
 
     persist();
     notify();
-    trace("socket-joined", `playerId=${playerId ?? ""} seq=${latestSeq}`);
-    void flushOfflineQueue();
+    trace("socket-joined", `playerId=${playerId ?? ""} seq=${confirmedSeq}`);
+    void sendPending();
   };
 
   // Connect only after the local log has loaded so the first join carries the
@@ -444,6 +419,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   socket.on("disconnect", (reason) => {
     trace("socket-disconnect", String(reason));
     joined = false;
+    for (const own of pending.values()) own.sent = false;
     setConnectionState("reconnecting");
     scheduleOffline();
   });
@@ -510,13 +486,14 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     }
 
     if (msg.op === "ack" && typeof msg.clientId === "string") {
-      confirmPending(msg.clientId, msg.seq as number);
+      handleAck(msg.clientId, msg.seq as number);
       return;
     }
 
     if (msg.op === "reject") {
       if (typeof msg.clientId === "string") {
-        rollbackPending(msg.clientId);
+        forgetPending(msg.clientId);
+        refreshEvents();
       }
       setReject(String(msg.reason ?? "rejected"));
       return;
@@ -560,13 +537,27 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
   socket.on("message", onSocketMessage);
 
   let destroyed = false;
-  void loadTable(code)
-    .then((stored) => {
-      if (stored && stored.events.length > 0 && events.length === 0) {
-        invalidateComposedCache();
-        events.push(...stored.events);
+  void Promise.all([loadTable(code), role === "dealer" ? peekOfflineQueue(code) : []])
+    .then(([stored, queued]) => {
+      if (stored?.fromServer && stored.events.length > 0 && confirmed.length === 0) {
         applyModuleForGame(stored.game);
-        recomputeLatestSeq();
+        applyServerLog(stored.events, 0, true);
+      }
+      // Recorded offline before the page was loaded again, so before anything made since.
+      const since = [...pending];
+      pending.clear();
+      for (const { clientId, event: body, enqueuedAt: at, after = 0 } of queued) {
+        pending.set(clientId, {
+          body: body as TableEventInput,
+          at,
+          after,
+          sent: false,
+          saved: true,
+        });
+      }
+      for (const [clientId, own] of since) pending.set(clientId, own);
+      if (latestSeq() > 0) {
+        refreshEvents();
         notify();
       }
     })
@@ -590,16 +581,11 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     return list;
   };
 
-  const composedCacheKeyFor = (): string =>
-    `${game}:${events.length}:${latestSeq}:${liveInput?.seq ?? 0}`;
-
   const getComposed = (): ComposedState<unknown> => {
-    const key = composedCacheKeyFor();
-    if (cachedComposed && composedCacheKey === key) {
-      return cachedComposed;
-    }
-    cachedComposed = replay(getEventsForReplay(), module, rules, { code, includeEphemeral: true });
-    composedCacheKey = key;
+    cachedComposed ??= replay(getEventsForReplay(), module, rules, {
+      code,
+      includeEphemeral: true,
+    });
     return cachedComposed;
   };
 
@@ -614,7 +600,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     if (role === "display" || readOnly) return;
     if (body.type === "LIVE_INPUT") {
       invalidateComposedCache();
-      liveInput = { seq: latestSeq + 1, at: now(), ...body } as TableEvent;
+      liveInput = { seq: latestSeq() + 1, at: now(), ...body } as TableEvent;
       notify();
       if (joined && connectionState === "connected") {
         socket.emit("message", {
@@ -625,7 +611,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
       }
       return;
     }
-    void sendPersistedEvent(body);
+    sendPersistedEvent(body);
   };
 
   const canUndoLastResult = (): { ok: boolean; reason?: string } => {
@@ -642,7 +628,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
       now: now(),
       quick: opts.quick,
     });
-    void sendPersistedEvent({ type: "RESULT_RECORDED", result: envelope });
+    sendPersistedEvent({ type: "RESULT_RECORDED", result: envelope });
   };
 
   const store: SyncStore = {
@@ -665,16 +651,16 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
     undoLastResult: () => {
       const last = getLastResult(getComposed().platform);
       if (!last || !canUndoLastResult().ok) return;
-      void sendPersistedEvent({ type: "RESULT_UNDONE", resultId: last.id });
+      sendPersistedEvent({ type: "RESULT_UNDONE", resultId: last.id });
     },
     editResult: (result) => {
-      void sendPersistedEvent({ type: "RESULT_EDITED", result });
+      sendPersistedEvent({ type: "RESULT_EDITED", result });
     },
     deleteResult: (resultId) => {
-      void sendPersistedEvent({ type: "RESULT_DELETED", resultId });
+      sendPersistedEvent({ type: "RESULT_DELETED", resultId });
     },
     startNewSeries: (label, opts) => {
-      void sendPersistedEvent({
+      sendPersistedEvent({
         type: "SERIES_STARTED",
         seriesId: id(),
         ...(label !== undefined ? { label } : {}),
@@ -682,7 +668,7 @@ export function createSyncedTableStore(options: CreateSyncedStoreOptions): SyncS
       });
     },
     endSession: () => {
-      void sendPersistedEvent({ type: "SESSION_ENDED" });
+      sendPersistedEvent({ type: "SESSION_ENDED" });
     },
     importResults: async (results) => {
       if (role !== "dealer" || !token) throw new Error("not authorized");

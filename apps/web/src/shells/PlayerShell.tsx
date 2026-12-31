@@ -49,6 +49,34 @@ import "./player-settings-sheet.css";
 import { useBottomInset } from "../ui/bottom-inset.js";
 import { randomId } from "../random-id.js";
 
+/**
+ * Whether a bet reached the table after the betting had closed (SPEC.md §13.1). The player's own
+ * phone shows it at once, and finds out when the server's log comes back.
+ */
+function isLateBet(events: readonly TableEvent[], bet: PlacedBet): boolean {
+  let open = false;
+  for (const event of events) {
+    if (event.type === "BETS_OPENED" && event.roundId === bet.roundId) open = true;
+    else if (event.type === "BETS_CLOSED" && event.roundId === bet.roundId) open = false;
+    else if (event.type === "BET_PLACED" && event.bet.id === bet.id) return !open;
+  }
+  return false;
+}
+
+/** Names an event that the player may hear about; null for the others. */
+function newsKey(event: TableEvent): string | null {
+  switch (event.type) {
+    case "BET_PLACED":
+      return `placed ${event.bet.id}`;
+    case "BET_REMOVED":
+      return `removed ${event.betId}`;
+    case "RESULT_DELETED":
+      return `deleted ${event.resultId}`;
+    default:
+      return null;
+  }
+}
+
 export interface PlayerShellProps {
   store: TableStore;
   playerName: string;
@@ -362,7 +390,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
   const lastSettledRoundRef = useRef<string | null>(null);
   const lastToastedRejectRef = useRef<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastEventIndexRef = useRef<number | null>(null);
+  /** What the player has been told about, or had happened before they came; null until then. */
+  const newsSeenRef = useRef<Set<string> | null>(null);
   const betsSnapshotRef = useRef<Map<string, PlacedBet>>(new Map());
   const settlementTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -502,20 +531,22 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
     if (!playerId || !module) return;
 
     const events = store.events;
-    if (lastEventIndexRef.current === null) {
-      lastEventIndexRef.current = events.length;
-      betsSnapshotRef.current = new Map(composed.platform.bets.map((b) => [b.id, b]));
-      return;
+    const onTable = new Map(composed.platform.bets.map((b) => [b.id, b]));
+    for (const bet of betsSnapshotRef.current.values()) {
+      if (bet.playerId === playerId && !onTable.has(bet.id) && isLateBet(events, bet)) {
+        showToast("Too late — betting had closed. That bet doesn't count.");
+      }
     }
 
-    const start = lastEventIndexRef.current;
-    if (start >= events.length) {
-      betsSnapshotRef.current = new Map(composed.platform.bets.map((b) => [b.id, b]));
-      return;
-    }
-
-    for (let i = start; i < events.length; i++) {
-      const event = events[i]!;
+    const seen = newsSeenRef.current;
+    newsSeenRef.current ??= new Set();
+    for (const event of events) {
+      // By what it is about, not its place in the list: our own bet moves down when somebody
+      // else's event gets in before it.
+      const news = newsKey(event);
+      if (news === null || newsSeenRef.current.has(news)) continue;
+      newsSeenRef.current.add(news);
+      if (seen === null) continue;
       if (event.type === "BET_PLACED" && event.bet.playerId === playerId) {
         const label = betLabel(module.bets, event.bet.type);
         showToast(`Bet placed — ${event.bet.amount} on ${label}`, "success");
@@ -545,8 +576,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
       }
     }
 
-    lastEventIndexRef.current = events.length;
-    betsSnapshotRef.current = new Map(composed.platform.bets.map((b) => [b.id, b]));
+    betsSnapshotRef.current = onTable;
   }, [
     store.events.length,
     playerId,

@@ -6,6 +6,8 @@ export interface QueuedEvent {
   clientId: string;
   event: Record<string, unknown> & { type: string };
   enqueuedAt: string;
+  /** The last event of the server's that we had: this one can only be in its log after it. */
+  after?: number;
 }
 
 interface QueueRecord {
@@ -15,7 +17,7 @@ interface QueueRecord {
 
 export async function enqueueOfflineEvent(
   code: string,
-  item: { clientId: string; event: Record<string, unknown> & { type: string } },
+  item: Omit<QueuedEvent, "enqueuedAt">,
 ): Promise<void> {
   const queued = { ...item, enqueuedAt: new Date().toISOString() };
   await updateQueue(code, (items) => [...items, queued]);
@@ -30,9 +32,8 @@ export async function peekOfflineQueue(code: string): Promise<QueuedEvent[]> {
   });
 }
 
-export async function shiftOfflineQueue(code: string): Promise<QueuedEvent | null> {
-  const before = await updateQueue(code, (items) => items.slice(1));
-  return before[0] ?? null;
+export async function removeOfflineEvent(code: string, clientId: string): Promise<void> {
+  await updateQueue(code, (items) => items.filter((item) => item.clientId !== clientId));
 }
 
 export async function clearOfflineQueue(code: string): Promise<void> {
@@ -40,24 +41,23 @@ export async function clearOfflineQueue(code: string): Promise<void> {
 }
 
 /**
- * Changes a table's queue and returns it as it was. Reading and writing share one transaction:
- * with two, events saved at the same moment would overwrite each other.
+ * Changes a table's queue. Reading and writing share one transaction: with two, events saved at
+ * the same moment would overwrite each other.
  */
 async function updateQueue(
   code: string,
   change: (items: QueuedEvent[]) => QueuedEvent[],
-): Promise<QueuedEvent[]> {
+): Promise<void> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(OFFLINE_STORE, "readwrite");
     const store = tx.objectStore(OFFLINE_STORE);
     const req = store.get(code);
-    let before: QueuedEvent[] = [];
     req.onsuccess = () => {
-      before = (req.result as QueueRecord | undefined)?.items ?? [];
-      store.put({ code, items: change(before) } satisfies QueueRecord);
+      const items = (req.result as QueueRecord | undefined)?.items ?? [];
+      store.put({ code, items: change(items) } satisfies QueueRecord);
     };
-    tx.oncomplete = () => resolve(before);
+    tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error);
   });
