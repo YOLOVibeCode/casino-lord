@@ -264,7 +264,9 @@ export function DealerShell({
 
   const handleUndo = useCallback(() => {
     if (editingEnvelope) return;
-    const count = getCurrentSeriesResults(composed.platform).length;
+    const { currentSeriesResults, endedSeries } = composed.platform;
+    // The last result may have ended its series, and be the last of the one before this.
+    const count = currentSeriesResults.length || (endedSeries.at(-1)?.results.length ?? 0);
     if (count === 0) return;
 
     const check = store.canUndoLastResult();

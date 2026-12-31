@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import type { TableEvent } from "@casino-lord/core";
+import { replay, type TableEvent } from "@casino-lord/core";
 import { baccaratModule, DEFAULT_BACCARAT_RULES } from "@casino-lord/game-baccarat";
 import { buildTableMeta, currentSeriesCommit } from "./meta.js";
 import { asUntypedModule } from "./module-types.js";
@@ -41,10 +41,8 @@ describe("buildTableMeta", () => {
       rng: () => 0,
       id: () => `id-${++n}`,
     });
-    const seriesNumber = (events: TableEvent[]): number => {
-      const composed = store.getComposed();
-      return buildTableMeta(composed, events, module, composed.module).seriesNumber;
-    };
+    const seriesNumber = (events: TableEvent[]): number =>
+      buildTableMeta(replay(events, module, DEFAULT_BACCARAT_RULES)).seriesNumber;
     // The log an older server saved for the same table: only the first SERIES_STARTED is missing.
     const synced = (): TableEvent[] => store.events.filter((_, i) => i !== 1);
 

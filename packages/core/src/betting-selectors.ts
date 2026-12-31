@@ -122,7 +122,8 @@ export function canUndoResult(
   if (hasLaterBets) {
     return {
       ok: false,
-      reason: "Undo blocked: bets exist for the next round. Void those bets first.",
+      reason:
+        "Undo blocked: there are bets on the next round. Edit the result in History instead, or void those bets first.",
     };
   }
   return { ok: true };

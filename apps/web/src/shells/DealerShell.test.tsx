@@ -370,6 +370,55 @@ describe("DealerShell", () => {
       expect(shooters()).toHaveLength(2);
       expect(shooters().at(-1)).toMatchObject({ auto: true });
     });
+
+    // SPEC-CRAPS §5.3: undoing a seven-out also takes back the shooter it started.
+    it("a seven-out can be undone, and the shooter it started goes with it", () => {
+      const { tap, totals } = setupCraps();
+      const header = () => screen.getByTestId("dealer-shell").querySelector("header")!.textContent;
+      const undo = screen.getByTestId<HTMLButtonElement>("undo-btn");
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t4");
+      tap("outcome-chip-t7");
+      expect(header()).toContain("Shooter 2");
+      expect(totals()).toEqual([]);
+
+      expect(undo.disabled).toBe(false);
+      fireEvent.click(undo);
+      expect(undo.textContent).toBe("Tap again to undo Roll 2");
+      fireEvent.click(undo);
+      expect(header()).toContain("Shooter 1");
+      expect(totals()).toEqual([4]);
+      expect(screen.getByTestId("dealer-puck").textContent).toContain("4");
+    });
+
+    it("a seven-out can be edited after the next shooter has rolled", () => {
+      const { tap, totals } = setupCraps();
+      fireEvent.click(screen.getByTestId("total-mode-toggle"));
+      tap("outcome-chip-t4");
+      tap("outcome-chip-t7");
+      tap("outcome-chip-t11");
+      expect(totals()).toEqual([11]);
+
+      openDealerMenu();
+      fireEvent.click(screen.getByTestId("menu-history"));
+      expect(screen.getByTestId("history-series-1").textContent).toBe("Shooter 1");
+      fireEvent.click(screen.getByTestId("history-row-1-1"));
+      fireEvent.click(screen.getByTestId("history-edit-btn"));
+      expect(screen.getByTestId("edit-banner").textContent).toContain("Editing Roll 2");
+      tap("outcome-chip-t8");
+      expect(totals()).toEqual([4, 8, 11]);
+
+      // One shooter's rolls again, numbered in order.
+      openDealerMenu();
+      fireEvent.click(screen.getByTestId("menu-history"));
+      expect(screen.queryByTestId("history-series-1")).toBeNull();
+      const rows = [...screen.getByTestId("history-list").querySelectorAll("button")];
+      expect(rows.map((row) => row.dataset.testid)).toEqual([
+        "history-row-2",
+        "history-row-1",
+        "history-row-0",
+      ]);
+    });
   });
 
   it("says why when an import fails", async () => {

@@ -3,6 +3,7 @@ import type { Settlement } from "./betting.js";
 import type { PlacedBet, ResultEnvelope } from "./data-model.js";
 import type { TableEvent } from "./events.js";
 import { isBetOnFelt, ridesOn } from "./betting-selectors.js";
+import { isAutomaticStart } from "./events.js";
 import type { PlatformState } from "./platform-state.js";
 import { initialPlatformState } from "./platform-state.js";
 import { mergeTableSettings } from "./merge-settings.js";
@@ -63,11 +64,33 @@ function carryBets(state: PlatformState, newRoundId: string): PlacedBet[] {
   });
 }
 
+/**
+ * After an undo the next round can be open before this one is settled (SPEC.md §13.1). The bets
+ * that ride on join it now, or they would miss its result.
+ */
+function carryIntoOpenedRound(state: PlatformState, settledRoundId: string): PlatformState {
+  const settled = state.rounds.find((r) => r.id === settledRoundId);
+  const next = state.rounds.find(
+    (r) => r.status !== "settled" && settled !== undefined && r.openedAt > settled.openedAt,
+  );
+  return next ? { ...state, bets: carryBets(state, next.id) } : state;
+}
+
 function appendSeriesResult(state: PlatformState, result: ResultEnvelope<unknown>): PlatformState {
   return {
     ...state,
+    seriesNumber: Math.max(1, state.seriesNumber),
     currentSeriesResults: [...state.currentSeriesResults, result],
   };
+}
+
+function endedSeriesAfter(state: PlatformState, event: TableEvent): PlatformState["endedSeries"] {
+  if (!isAutomaticStart(event)) return [];
+  if (state.currentSeriesResults.length === 0) return state.endedSeries;
+  return [
+    ...state.endedSeries,
+    { number: state.seriesNumber, results: state.currentSeriesResults },
+  ];
 }
 
 function removeSeriesResult(state: PlatformState, resultId: string): PlatformState {
@@ -146,7 +169,7 @@ function settleRound<Rules, Result, LiveInput, State, BetTarget, Action>(
     r.id === roundId ? { ...r, status: "settled" as const, resultId: result.id } : r,
   );
 
-  return { ...next, rounds };
+  return carryIntoOpenedRound({ ...next, rounds }, roundId);
 }
 
 /**
@@ -178,12 +201,13 @@ export function returnRoundBets<Rules, Result, LiveInput, State, BetTarget, Acti
     }
   }
 
-  return {
+  const over = {
     ...state,
     bankrolls,
     bets: state.bets.filter((b) => !returned.includes(b)),
     rounds: state.rounds.map((r) => (r.id === roundId ? { ...r, status: "settled" as const } : r)),
   };
+  return carryIntoOpenedRound(over, roundId);
 }
 
 export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Action>(
@@ -217,6 +241,8 @@ export function reducePlatform<Rules, Result, LiveInput, State, BetTarget, Actio
         currentSeriesCommit: event.commit ?? null,
         currentSeriesSeed: null,
         currentSeriesResults: [],
+        seriesNumber: state.seriesNumber + 1,
+        endedSeries: endedSeriesAfter(state, event),
       };
 
     case "PLAYER_JOINED": {

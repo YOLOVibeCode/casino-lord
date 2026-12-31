@@ -1,7 +1,7 @@
 import {
   canUndoResult,
   DEFAULT_TABLE_SETTINGS,
-  getCurrentSeriesResults,
+  getLastResult,
   replay,
   resolveEffectiveRules,
   stableStringify,
@@ -199,22 +199,15 @@ function buildStore(internals: StoreInternals): TableStore {
   };
 
   const canUndoLastResult = (): { ok: boolean; reason?: string } => {
-    const composed = getComposed();
-    const results = getCurrentSeriesResults(composed.platform);
-    if (results.length === 0) {
-      return { ok: false, reason: "No result to undo." };
-    }
-    const last = results[results.length - 1]!;
-    return canUndoResult(composed.platform, last.id);
+    const { platform } = getComposed();
+    const last = getLastResult(platform);
+    if (!last) return { ok: false, reason: "No result to undo." };
+    return canUndoResult(platform, last.id);
   };
 
   const undoLastResult = (): void => {
-    const check = canUndoLastResult();
-    if (!check.ok) return;
-    const composed = getComposed();
-    const results = getCurrentSeriesResults(composed.platform);
-    if (results.length === 0) return;
-    const last = results[results.length - 1]!;
+    const last = getLastResult(getComposed().platform);
+    if (!last || !canUndoLastResult().ok) return;
     append({ type: "RESULT_UNDONE", resultId: last.id });
   };
 
@@ -329,10 +322,7 @@ function buildStore(internals: StoreInternals): TableStore {
     },
     getComposed,
     getRules,
-    getTableMeta: () => {
-      const composed = getComposed();
-      return buildTableMeta(composed, internals.events, module, composed.module);
-    },
+    getTableMeta: () => buildTableMeta(getComposed()),
     emit,
     record,
     canUndoLastResult,

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TABLE_SETTINGS,
+  canUndoResult,
   createSeededRng,
   getBankroll,
   getChipsInPlay,
   getChipsOnFelt,
   getCurrentRound,
+  getLastResult,
   isBetOnFelt,
   replay,
   ridesOn,
@@ -14,19 +16,25 @@ import {
   type TableEventType,
 } from "@casino-lord/core";
 import type { CrapsBetTarget } from "./bet-target.js";
+import { crapsEndsSeries } from "./confirm.js";
+import { normalizeResult } from "./engine.js";
 import { crapsModule } from "./module.js";
 import { DEFAULT_CRAPS_RULES } from "./rules.js";
+import type { Face } from "./types.js";
 
 const BUY_IN = 1000;
 const STAKE = 100;
 
-/** A physical craps table with a house bank and one player, one betting round per roll. */
+/**
+ * A physical craps table with a house bank, one betting round per roll. Ana is the first
+ * shooter; `others` have the dice after her, in order.
+ */
 class Table {
   readonly events: TableEvent[] = [];
   private rounds = 0;
   private bets = 0;
 
-  constructor() {
+  constructor(others: readonly string[] = []) {
     const participation = { playerMode: "on", bank: "house", outcomeSource: "physical" };
     const settings = { ...DEFAULT_TABLE_SETTINGS, participation };
     this.add({ type: "TABLE_CREATED", game: "craps", participation, settings });
@@ -36,6 +44,10 @@ class Table {
       player: { id: "p1", name: "Ana", color: "#f00", status: "active", joinedAt: this.at() },
     });
     this.add({ type: "BANK_ISSUED", playerId: "p1", amount: BUY_IN, reason: "buyin" });
+    for (const name of others) {
+      const player = { id: name, name, color: "#0f0", status: "active", joinedAt: this.at() };
+      this.add({ type: "PLAYER_JOINED", player });
+    }
     this.open();
   }
 
@@ -88,12 +100,21 @@ class Table {
     };
   }
 
-  /** Rolls for the round in play, without opening the next one. Returns the result's id. */
+  /**
+   * Rolls for the round in play, without opening the next one. A seven-out starts the next
+   * shooter, as on the dealer's screen (SPEC-CRAPS §3.2). Returns the result's id.
+   */
   roll(a: number, b: number): string {
     const id = `roll-${this.events.length}`;
-    const roundId = getCurrentRound(this.platform())!.id;
-    this.add({ type: "BETS_CLOSED", roundId, by: "dealer" });
-    this.add({ type: "RESULT_RECORDED", result: { ...this.result(id, a, b), roundId } });
+    const { module, platform } = this.state();
+    const round = getCurrentRound(platform)!;
+    const data = normalizeResult({ a: a as Face, b: b as Face });
+    const sevenOut = crapsEndsSeries(module, data, DEFAULT_CRAPS_RULES);
+    if (round.status === "open") {
+      this.add({ type: "BETS_CLOSED", roundId: round.id, by: "dealer" });
+    }
+    this.add({ type: "RESULT_RECORDED", result: { ...this.result(id, a, b), roundId: round.id } });
+    if (sevenOut) this.add({ type: "SERIES_STARTED", seriesId: `after-${id}`, auto: true });
     return id;
   }
 
@@ -108,8 +129,30 @@ class Table {
     this.add({ type: "RESULT_EDITED", result: this.result(id, a, b) });
   }
 
+  /** Undo last, as the dealer's button does it. */
+  undo(): void {
+    this.add({ type: "RESULT_UNDONE", resultId: getLastResult(this.platform())!.id });
+  }
+
+  state() {
+    return replay(this.events, crapsModule, DEFAULT_CRAPS_RULES);
+  }
+
   platform(): PlatformState {
-    return replay(this.events, crapsModule, DEFAULT_CRAPS_RULES).platform;
+    return this.state().platform;
+  }
+
+  /** Whose dice they are, as the screens show it. */
+  hand() {
+    const { module, platform } = this.state();
+    return {
+      shooter: platform.seriesNumber,
+      name: platform.players.find((p) => p.id === module.currentShooterId)?.name,
+      point: module.point,
+      rolls: module.shooter.rolls.map((r) => r.total),
+      results: platform.currentSeriesResults.length,
+      shooters: module.table.shooters,
+    };
   }
 
   money(): { balance: number; onTable: number } {
@@ -191,6 +234,11 @@ describe("bets that are decided leave the table", () => {
         const correction = rng.next(6);
         if (correction === 0) table.edit(pick(rolls), die(), die());
         if (correction === 1) table.add({ type: "RESULT_DELETED", resultId: pick(rolls) });
+        const last = getLastResult(table.platform());
+        if (correction === 2 && last && canUndoResult(table.platform(), last.id).ok) {
+          table.undo();
+          rolls.splice(rolls.indexOf(last.id), 1, table.roll(die(), die()));
+        }
       }
 
       const platform = table.platform();
@@ -282,4 +330,110 @@ describe("a corrected roll", () => {
     table.play(2, 4);
     expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
   });
+});
+
+// SPEC-CRAPS §5.3 and §12: a seven-out and the new shooter it starts are one action.
+describe("a seven-out recorded by mistake", () => {
+  /** Ana has 100 on the pass line, the point is 8, and the dealer has recorded a 7. */
+  function mistake() {
+    const table = new Table(["Ben"]);
+    table.bet("pass");
+    table.play(4, 4);
+    const wrong = table.roll(3, 4);
+    expect(table.hand()).toMatchObject({ shooter: 2, name: "Ben", point: null, rolls: [] });
+    expect(table.money()).toEqual({ balance: 900, onTable: 0 });
+    return { table, wrong };
+  }
+  const HAND_ON_EIGHT = { shooter: 1, name: "Ana", point: 8, rolls: [8], results: 1, shooters: 1 };
+
+  it("is undone together with the new shooter", () => {
+    const { table } = mistake();
+    table.undo();
+    expect(table.hand()).toEqual(HAND_ON_EIGHT);
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+    table.roll(6, 2);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+    expect(table.hand()).toMatchObject({ shooter: 1, name: "Ana", rolls: [8, 8] });
+  });
+
+  it("is undone after the next round has opened, and the pass line plays that round", () => {
+    const { table } = mistake();
+    table.open();
+    table.undo();
+    expect(table.hand()).toEqual(HAND_ON_EIGHT);
+    // It was a 5: nothing is decided, and the round that is open already is the next one.
+    table.roll(2, 3);
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+    table.roll(6, 2);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+  });
+
+  it("is undone after the rolls that followed it", () => {
+    const { table } = mistake();
+    table.open();
+    table.play(5, 6);
+    table.undo();
+    table.undo();
+    expect(table.hand()).toEqual(HAND_ON_EIGHT);
+  });
+
+  it("is edited, and the rolls after it belong to the same shooter", () => {
+    const { table, wrong } = mistake();
+    table.open();
+    table.play(5, 6);
+    table.edit(wrong, 2, 3);
+    expect(table.hand()).toMatchObject({ shooter: 1, name: "Ana", point: 8, rolls: [8, 5, 11] });
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+    table.play(6, 2);
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+    // Edited back: Ana sevened out after all, and the rolls after it were Ben's.
+    table.edit(wrong, 3, 4);
+    expect(table.hand()).toMatchObject({ shooter: 2, name: "Ben", point: 8, rolls: [11, 8] });
+    expect(table.money()).toEqual({ balance: 900, onTable: 0 });
+  });
+
+  it("is deleted, and the point is still on", () => {
+    const { table, wrong } = mistake();
+    table.open();
+    table.add({ type: "RESULT_DELETED", resultId: wrong });
+    expect(table.hand()).toEqual(HAND_ON_EIGHT);
+    expect(table.money()).toEqual({ balance: 900, onTable: 100 });
+  });
+
+  it("was a natural all along when the roll before it is edited", () => {
+    const table = new Table(["Ben"]);
+    table.bet("pass");
+    const comeOut = table.play(4, 4);
+    table.play(3, 4);
+    // It was 11, not 8: the pass line had won, and the 7 was a new come-out.
+    table.edit(comeOut, 5, 6);
+    expect(table.hand()).toMatchObject({ shooter: 1, name: "Ana", point: null, rolls: [11, 7] });
+    expect(table.money()).toEqual({ balance: 1100, onTable: 0 });
+  });
+
+  it("leaves a seven-out that did happen, and its new shooter, alone", () => {
+    const { table } = mistake();
+    table.open();
+    table.play(3, 3);
+    table.undo();
+    expect(table.hand()).toMatchObject({ shooter: 2, name: "Ben", point: null, rolls: [] });
+  });
+});
+
+it("a roll edited to a seven-out passes the dice", () => {
+  const table = new Table(["Ben"]);
+  table.bet("pass");
+  table.play(4, 4);
+  const wrong = table.play(2, 3);
+  table.play(5, 6);
+  table.edit(wrong, 3, 4);
+  expect(table.hand()).toEqual({
+    shooter: 2,
+    name: "Ben",
+    point: null,
+    rolls: [11],
+    results: 1,
+    shooters: 2,
+  });
+  expect(table.money()).toEqual({ balance: 900, onTable: 0 });
 });

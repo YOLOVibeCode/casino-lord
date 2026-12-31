@@ -20,11 +20,13 @@ export function buildResultList<R>(
     }
   }
 
-  return results.map((entry, arrayIndex) => {
+  // Numbered as they stand: a result's own index is where it was recorded, and a correction
+  // before it can move it, even into another series.
+  return results.map((entry, index) => {
     const envelope = envelopeById.get(entry.id);
     return {
       id: entry.id,
-      index: envelope?.index ?? arrayIndex,
+      index,
       quick: envelope?.quick ?? false,
       recordedAt: envelope?.recordedAt ?? "",
       data: entry.data,
