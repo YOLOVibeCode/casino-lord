@@ -9,6 +9,7 @@ import {
   buyInByPlayerFromEvents,
   getCurrentRound,
   getCurrentSeriesResults,
+  getLastResult,
   getRoundBets,
   type ResultEnvelope,
 } from "@casino-lord/core";
@@ -141,6 +142,7 @@ export function DealerShell({
   );
 
   const settings = composed.platform.settings;
+  const lastResult = getLastResult(composed.platform);
   const undoCheck = store.canUndoLastResult();
   const betting = useBettingRound({
     store,
@@ -981,7 +983,8 @@ export function DealerShell({
                   type="button"
                   class="dealer-shell__btn"
                   onClick={handleUndo}
-                  disabled={!!editingEnvelope || readOnly || !undoCheck.ok}
+                  disabled={!!editingEnvelope || readOnly || !lastResult}
+                  aria-disabled={!undoCheck.ok}
                   data-testid="undo-btn"
                   title={undoCheck.reason}
                 >

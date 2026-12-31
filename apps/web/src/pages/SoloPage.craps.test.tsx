@@ -4,7 +4,7 @@
 import "fake-indexeddb/auto";
 import { cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_TABLE_SETTINGS } from "@casino-lord/core";
+import { initialPlatformState } from "@casino-lord/core";
 import { LocationProvider, Router } from "preact-iso";
 
 vi.mock("../sync/urls.js", () => ({
@@ -17,16 +17,7 @@ vi.mock("../table/solo-table.js", () => ({
     game: "craps",
     events: [],
     getComposed: () => ({
-      platform: {
-        participation: { playerMode: "off", bank: "none", outcomeSource: "physical" },
-        settings: DEFAULT_TABLE_SETTINGS,
-        rounds: [],
-        bets: [],
-        players: [],
-        bankrolls: {},
-        settlements: {},
-        chipsIssuedTotal: 0,
-      },
+      platform: initialPlatformState(),
       module: {
         results: [],
         liveInput: { a: null, b: null },
