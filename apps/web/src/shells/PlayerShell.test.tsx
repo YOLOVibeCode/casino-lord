@@ -755,6 +755,11 @@ describe("PlayerShell", () => {
       enabled: true,
     });
     const { store } = setupStore();
+    // The status bar becomes the prompt at a virtual table (SPEC.md §11.1).
+    store.emit({
+      type: "PARTICIPATION_CHANGED",
+      participation: { ...houseSettings().participation, outcomeSource: "virtual" },
+    });
     const emitSpy = vi.spyOn(store, "emit");
     renderPlayerShell({ store, playerName: "Ana" });
     expect(screen.getByTestId("player-status-bar").textContent).toContain("Your move");
@@ -996,6 +1001,14 @@ describe("PlayerShell", () => {
     expect(emitSpy).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "PLAYER_ACTION", action: { kind: "roll" } }),
     );
+  });
+
+  it("craps with real dice shows the betting status and no ROLL button to the shooter", () => {
+    const { store } = setupGameStore("craps");
+    renderPlayerShell({ store, playerName: "Ana" });
+    expect(screen.getByTestId("shooter-prompt").textContent).toContain("YOU HAVE THE DICE");
+    expect(screen.queryByTestId("shooter-roll")).toBeNull();
+    expect(screen.getByTestId("player-status-bar").textContent).toContain("BETS OPEN");
   });
 
   it("physical blackjack hit emits PLAYER_ACTION with intent", () => {

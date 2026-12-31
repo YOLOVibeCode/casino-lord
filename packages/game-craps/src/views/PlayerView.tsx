@@ -36,6 +36,8 @@ export interface PlayerViewProps {
   place: (bet: Omit<PlacedBet<CrapsBetTarget>, "id" | "placedAt">) => void;
   remove: (betId: string) => void;
   act: (action: CrapsAction) => void;
+  /** The app rolls the dice. With real dice the phone has no roll control (SPEC-CRAPS §13.3). */
+  virtual?: boolean;
   shakeThreshold?: number;
 }
 
@@ -307,6 +309,7 @@ export function PlayerView({
   place,
   remove,
   act,
+  virtual = false,
   shakeThreshold,
 }: PlayerViewProps) {
   const state = normalizeViewState(rawState, rules);
@@ -332,7 +335,7 @@ export function PlayerView({
 
   const handleRoll = useCallback(() => fireRoll(act), [act]);
 
-  useShakeToRoll(handleRoll, shooter, shakeThreshold);
+  useShakeToRoll(handleRoll, shooter && virtual, shakeThreshold);
 
   const handleRollClick = useCallback(async () => {
     await requestMotionPermission();
@@ -563,14 +566,16 @@ export function PlayerView({
 
       {shooter && (
         <div class="craps-player-view__shooter" data-testid="shooter-controls">
-          <button
-            type="button"
-            class="craps-player-view__roll-btn"
-            data-testid="shooter-roll"
-            onClick={handleRollClick}
-          >
-            ROLL
-          </button>
+          {virtual && (
+            <button
+              type="button"
+              class="craps-player-view__roll-btn"
+              data-testid="shooter-roll"
+              onClick={handleRollClick}
+            >
+              ROLL
+            </button>
+          )}
           <button
             type="button"
             data-testid="shooter-pass-dice"

@@ -56,6 +56,7 @@ function renderPlayerView(
     place?: ReturnType<typeof vi.fn>;
     remove?: ReturnType<typeof vi.fn>;
     act?: ReturnType<typeof vi.fn>;
+    virtual?: boolean;
   } = {},
 ) {
   const place = opts.place ?? vi.fn();
@@ -70,6 +71,7 @@ function renderPlayerView(
       place={place}
       remove={remove}
       act={act}
+      {...(opts.virtual !== undefined ? { virtual: opts.virtual } : {})}
     />,
   );
   return { place, remove, act };
@@ -284,9 +286,24 @@ describe("PlayerView", () => {
 
   it("shows shooter controls only for current shooter", () => {
     const state = { ...initialState(), currentShooterId: "p1" };
-    renderPlayerView({ state, me: makeMe() });
+    renderPlayerView({ state, me: makeMe(), virtual: true });
     expect(screen.getByTestId("shooter-controls")).toBeTruthy();
     expect(screen.getByTestId("shooter-roll")).toBeTruthy();
+  });
+
+  // SPEC-CRAPS §13.3: with real dice the phone says who has them, without a roll control.
+  it("has no ROLL button and ignores a shake when the dice are real", () => {
+    const state = { ...initialState(), currentShooterId: "p1" };
+    const { act } = renderPlayerView({ state, me: makeMe() });
+    expect(screen.getByTestId("shooter-prompt").textContent).toContain("YOU HAVE THE DICE");
+    expect(screen.queryByTestId("shooter-roll")).toBeNull();
+    expect(screen.getByTestId("shooter-pass-dice")).toBeTruthy();
+    window.dispatchEvent(
+      new DeviceMotionEvent("devicemotion", {
+        accelerationIncludingGravity: { x: 20, y: 20, z: 20 } as DeviceMotionEventAcceleration,
+      }),
+    );
+    expect(act).not.toHaveBeenCalled();
   });
 
   it("hides shooter controls for non-shooter", () => {
@@ -297,7 +314,7 @@ describe("PlayerView", () => {
 
   it("ROLL button emits roll action", async () => {
     const state = { ...initialState(), currentShooterId: "p1" };
-    const { act: actFn } = renderPlayerView({ state, me: makeMe() });
+    const { act: actFn } = renderPlayerView({ state, me: makeMe(), virtual: true });
     await act(async () => {
       fireEvent.click(screen.getByTestId("shooter-roll"));
     });
@@ -313,7 +330,7 @@ describe("PlayerView", () => {
 
   it("shake above threshold emits roll action", () => {
     const state = { ...initialState(), currentShooterId: "p1" };
-    const { act } = renderPlayerView({ state, me: makeMe() });
+    const { act } = renderPlayerView({ state, me: makeMe(), virtual: true });
     window.dispatchEvent(
       new DeviceMotionEvent("devicemotion", {
         accelerationIncludingGravity: { x: 5, y: 5, z: 5 } as DeviceMotionEventAcceleration,

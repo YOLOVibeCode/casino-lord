@@ -1073,7 +1073,8 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
 
   const statusLine = ((): string => {
     if (settlementSummary) return settlementSummary;
-    if (isMyTurn && turnInfo) return turnInfo.prompt;
+    // At a physical table the turn is played with real dice or cards (SPEC.md §11.1).
+    if (virtualTable && isMyTurn && turnInfo) return turnInfo.prompt;
     if (openRound) {
       const cd = countdownSec !== null ? ` · 0:${String(countdownSec).padStart(2, "0")}` : "";
       return `BETS OPEN${cd}`;
@@ -1337,6 +1338,7 @@ export function PlayerShell({ store, playerName }: PlayerShellProps) {
                 place: handlePlaceBet,
                 remove: handleRemoveBet,
                 act: handleAct,
+                virtual: virtualTable,
                 shakeThreshold,
                 selectSeat: handleSelectSeat,
                 seatAssign: module.seats?.assign,
