@@ -217,6 +217,14 @@ You can set these in front of `pnpm start`:
 | `ENABLED_GAMES` | all four | The games to offer, such as `baccarat,roulette`. |
 | `ENABLE_VIRTUAL` | `true` | `false` turns off dealing by the app. |
 
+## Support the project
+
+Casino Lord is free. If it made your night and you'd like to say thanks, you can [donate through GitHub Sponsors](https://github.com/sponsors/rvegajr). You need a free GitHub account.
+
+A donation is a thank-you, nothing more: it never buys chips, and nothing in the game can be bought or cashed out.
+
+No money to spare? [Telling us what went wrong on your night](#report-a-problem-or-suggest-an-idea) helps just as much.
+
 ## Status
 
 Live: [casinonight.app](https://casinonight.app) (also served at [vegasnight.app](https://vegasnight.app) and [casinolord.app](https://casinolord.app) — same deployment, three domains). Check what's actually running with `GET /healthz` or `GET /version.json` on any of them; both are more current than any date in this file.
