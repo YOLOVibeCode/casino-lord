@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
-import { createTable } from "./helpers.js";
+import { createTable, waitForBankroll } from "./helpers.js";
 
 /**
  * Onboarding: every way a person gets into a table.
@@ -192,6 +192,31 @@ test.describe("onboarding by QR", () => {
 });
 
 test.describe("onboarding without a QR", () => {
+  test("the guide leads to a table that friends can join and the app deals", async ({
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const host = await browser.newPage();
+    await host.goto("/");
+    await host.getByTestId("landing-guide").click();
+    await expect(host).toHaveURL(/\/guide$/);
+    await host.getByTestId("guide-start").click();
+    await host.getByRole("button", { name: "Create", exact: true }).click();
+    await host.getByTestId("table-created-page").waitFor();
+    const code = new URL(host.url()).pathname.split("/").pop()!;
+
+    const guest = await browser.newPage();
+    await guest.goto(`/play/${code}`);
+    await guest.getByTestId("player-name-input").fill("Ana");
+    await guest.getByTestId("join-btn").click();
+    await waitForBankroll(guest, 500);
+
+    await host.getByRole("link", { name: "Open Dealer here" }).click();
+    await expect(host.getByTestId("deal-btn")).toHaveText("SPIN");
+    await host.close();
+    await guest.close();
+  });
+
   test("a guest joins by typing the table code on the landing page", async ({ browser }) => {
     test.setTimeout(90_000);
     const host = await browser.newPage();

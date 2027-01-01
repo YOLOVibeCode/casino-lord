@@ -569,6 +569,18 @@ test("start, create, table-created and join pages fit phones", async ({ browser 
     ).toEqual([]);
   }
 
+  await page.goto("/guide");
+  await page.getByTestId("guide-page").waitFor();
+  for (const size of [...PHONES, TABLET, LAPTOP]) {
+    await resize(page, size);
+    const where = `guide ${size[0]}×${size[1]}`;
+    const p = await probe(page);
+    expectVector(p, where);
+    expectPhoneText(p, where);
+    expect(await blockedControls(page, [".guide__button"], true), `${where}: buttons`).toEqual([]);
+  }
+  await page.goto("/");
+
   for (const size of [PHONES[0], PHONES[2]] as Size[]) {
     await resize(page, size);
     await page.evaluate(() => scrollTo(0, 0));

@@ -8,7 +8,7 @@ Games: Baccarat · Roulette · Craps · Blackjack.
 
 **Play chips only. No real money, ever.**
 
-**[Play now](https://casinonight.app)** · **[How to use it](#how-to-use-it)** · **[Report a problem or suggest an idea](#report-a-problem-or-suggest-an-idea)**
+**[Play now](https://casinonight.app)** · **[The short guide](https://casinonight.app/guide)** · **[How to use it](#how-to-use-it)** · **[Report a problem or suggest an idea](#report-a-problem-or-suggest-an-idea)**
 
 ## How to use it
 
@@ -30,7 +30,7 @@ You bring the cards, wheel or dice, and the app keeps score, holds the chips and
 
 ### Start in two minutes
 
-For a party with nothing but phones and a TV. The app spins the wheel, rolls the dice or deals the cards.
+For a party with nothing but phones and a TV. The app spins the wheel, rolls the dice or deals the cards. Sharing it with friends? Send them [casinonight.app/guide](https://casinonight.app/guide), which says the same with pictures.
 
 1. **On your phone,** open [casinonight.app](https://casinonight.app) and tap **Create Table**. Pick a game; roulette is the easiest to start with. Choose **With players** (it starts on **Dealer only**, and then nobody can join) and **Virtual**, then tap **Create**. You get a six-character table code.
 2. **On the TV or a laptop,** open the same site, tap **Join**, type the code, then tap **Continue**, **Staff** and **Join as Display**.

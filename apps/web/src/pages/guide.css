@@ -1,0 +1,354 @@
+.guide {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem;
+  padding-bottom: max(2.5rem, env(safe-area-inset-bottom, 0px));
+  line-height: 1.5;
+}
+
+.guide b {
+  color: var(--gold-accent);
+}
+
+.guide p {
+  margin: 0 0 0.75rem;
+}
+
+.guide h2 {
+  margin: 0 0 1rem;
+  scroll-margin-top: 1rem;
+  color: var(--gold-accent);
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.125rem);
+  line-height: 1.2;
+}
+
+.guide h3 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.1875rem, 1.1rem + 0.5vw, 1.4375rem);
+  line-height: 1.25;
+}
+
+.guide section {
+  margin-top: clamp(2.5rem, 7vw, 4.5rem);
+}
+
+.guide__home {
+  min-height: var(--tap);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guide__hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+  margin-top: clamp(0.5rem, 4vw, 2.5rem);
+}
+
+.guide__hero h1 {
+  margin: 0 0 1rem;
+  text-wrap: balance;
+  font-size: clamp(2.25rem, 1.4rem + 4.5vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.guide__lead {
+  max-width: 34ch;
+  font-size: clamp(1.1875rem, 1.05rem + 0.8vw, 1.5rem);
+  font-weight: 600;
+}
+
+.guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.guide__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(3.25rem, 48px);
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--gold-accent);
+  border-radius: 999rem;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.guide__button--main {
+  background: var(--gold-accent);
+  color: #111318;
+  font-weight: 800;
+}
+
+.guide__button:focus-visible,
+.guide a:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* On the phone itself there is nothing to scan. */
+.guide__scan {
+  display: none;
+}
+
+@media (min-width: 52rem) {
+  .guide__scan {
+    display: block;
+    flex: none;
+    width: 13rem;
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .guide__scan .qr-code {
+    border-radius: 0.75rem;
+    margin-bottom: 0.625rem;
+  }
+}
+
+.guide__steps {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide__step {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border: 1px solid var(--gold-hairline);
+  border-radius: 1rem;
+  background: var(--panel-bg);
+}
+
+@media (min-width: 40rem) {
+  .guide__step {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
+    gap: 2rem;
+  }
+}
+
+.guide__step-text p:last-child {
+  margin-bottom: 0;
+}
+
+.guide__number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  margin-right: 0.6em;
+  border-radius: 50%;
+  background: var(--gold-accent);
+  color: #111318;
+  font-weight: 800;
+}
+
+.guide__note {
+  color: var(--text-secondary);
+  font-size: max(0.9375rem, 15px);
+}
+
+.guide__art {
+  display: grid;
+  place-items: center;
+}
+
+/* A phone with the choices that matter on it. */
+.guide-phone {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 13.5rem);
+  padding: 1.5rem 0.875rem 1rem;
+  border: 0.4rem solid #050b08;
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, var(--felt-top), var(--felt-bottom));
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.45);
+  font-weight: 700;
+}
+
+.guide-phone__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--gold-accent);
+  border-radius: 0.625rem;
+  background: rgba(255, 201, 64, 0.14);
+}
+
+.guide-phone__choice::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--gold-accent);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-accent) 45%, transparent 50%);
+}
+
+.guide-phone__button {
+  padding: 0.625rem;
+  border-radius: 0.625rem;
+  background: var(--gold-accent);
+  color: #111318;
+  text-align: center;
+}
+
+.guide-tv {
+  width: min(100%, 19rem);
+}
+
+.guide-tv::after {
+  content: "";
+  display: block;
+  width: 34%;
+  height: 0.5rem;
+  margin: 0 auto;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: #050b08;
+}
+
+.guide-tv__screen {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0.75rem;
+  aspect-ratio: 16 / 9;
+  padding: 0.75rem;
+  overflow: hidden;
+  border: 0.4rem solid #050b08;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, var(--felt-top), var(--felt-bottom));
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.45);
+}
+
+.guide-tv .game-art {
+  --g: 1.5rem;
+  margin: 0;
+}
+
+.guide-tv__code {
+  color: var(--gold-accent);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.guide-tv__qr {
+  width: 6.5rem;
+}
+
+.guide-tv__players {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* The four things a guest does, in a row that wraps. */
+.guide__bet-line {
+  counter-reset: bet;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.guide .guide__bet-line {
+  margin-bottom: 1.25rem;
+}
+
+.guide__bet-line > span {
+  counter-increment: bet;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0.375rem 1.125rem 0.375rem 0.5rem;
+  border-radius: 999rem;
+  background: var(--panel-raised);
+  font-weight: 600;
+}
+
+.guide__bet-line > span::before {
+  content: counter(bet);
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  background: rgba(255, 201, 64, 0.2);
+  color: var(--gold-accent);
+  font-weight: 800;
+}
+
+.guide__games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+
+.guide__game {
+  container-type: inline-size;
+  padding: 1.25rem;
+  border: 1px solid var(--gold-hairline);
+  border-radius: 1rem;
+  background: var(--panel-bg);
+}
+
+.guide__game p:last-child {
+  margin-bottom: 0;
+}
+
+.guide__tips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem 2.5rem;
+  margin: 0;
+}
+
+.guide__tips dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.guide__tips dd {
+  margin: 0.25rem 0 0;
+}
+
+.guide__help {
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 2px solid var(--gold-accent);
+  border-radius: 1rem;
+  background: var(--panel-raised);
+}
+
+.guide__help p {
+  max-width: 60ch;
+}
+
+.guide__help .guide__note {
+  margin: 0;
+}
+
+.guide__footer {
+  margin-top: 2rem;
+}
+
+.guide__footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
